@@ -25,7 +25,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - USDC on Stellar is paused until that account is activated on the Stellar network.
-- The helper is unchanged, so updating from 1.0.x needs no administrator password.
+- The helper's code is unchanged. Release builds are not byte-for-byte reproducible, though, so after
+  updating from 1.0.x the app may show **Helper update available**: click it and enter your password once.
 
 ## [1.0.1] — 2026-12-20
 
