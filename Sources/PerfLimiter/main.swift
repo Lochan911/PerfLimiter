@@ -57,4 +57,10 @@ struct MenuBarLabel: View {
     }
 }
 
-PerfLimiterApp.main()
+// PERFLIMITER_SNAPSHOT_DIR=<dir> renders the real views with live data to PNG files
+// (used for the README screenshots) and exits. Nothing is sent to the helper.
+if let dir = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] {
+    MainActor.assumeIsolated { Snapshot.run(into: dir) }
+} else {
+    PerfLimiterApp.main()
+}

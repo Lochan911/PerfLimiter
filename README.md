@@ -1,5 +1,7 @@
 # PerfLimiter
 
+[![Build](https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml/badge.svg)](https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/Lochan911/PerfLimiter)](https://github.com/Lochan911/PerfLimiter/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20·%20Apple%20Silicon-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
@@ -11,6 +13,18 @@ again and hands control back to macOS.
 
 Built and tested on a MacBook Pro M4 Max (16 CPU cores: 12 performance and 4 efficiency;
 40-core GPU) running macOS 27.3. Other M-series Macs are supported but have not been measured.
+
+<p align="center">
+  <img src="docs/images/popover.png" width="320" alt="PerfLimiter menu-bar window: limit switch, CPU and GPU sliders, live usage and power graphs">
+  &nbsp;&nbsp;
+  <img src="docs/images/settings-monitor.png" width="460" alt="Monitor tab: detected chip, usage and power history">
+</p>
+<p align="center"><sub>Real screenshots from an M4 Max with limits off, rendered by the app itself
+(<code>PERFLIMITER_SNAPSHOT_DIR=docs/images build/PerfLimiter.app/Contents/MacOS/PerfLimiter</code>).</sub></p>
+
+**Contents:** [Measured results](#measured-results) · [What is real](#what-is-real-and-what-is-approximate) ·
+[Install](#install) · [Other M-series Macs](#other-m-series-macs-m1--m5) · [Monitoring](#monitoring) ·
+[How the helper works](#how-the-helper-works) · [Uninstall](#uninstall) · [Contributing](#contributing)
 
 ## Measured results
 
@@ -53,7 +67,8 @@ Tested and **not possible** on this Mac:
 
 ### Download
 
-1. Download `PerfLimiter-1.0.0.zip` from the [latest release](../../releases/latest), unzip it, and move `PerfLimiter.app` to `/Applications`.
+1. Download `PerfLimiter-<version>.zip` from the [latest release](../../releases/latest), unzip it, and move `PerfLimiter.app` to `/Applications`.
+   Optionally check it against the `.sha256` file next to it: `shasum -a 256 -c PerfLimiter-<version>.zip.sha256`.
 2. The app is not notarized by Apple, so macOS blocks it the first time. Right-click the app,
    choose **Open**, then confirm. Or run:
 
@@ -193,9 +208,14 @@ Logs: `/Library/Logs/PerfLimiter-helper.log`.
 
 ## Contributing
 
-Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Results from
-other M-series Macs (`plctl chip` plus `scripts/verify.sh` output) are especially useful.
-Report security problems privately as described in [SECURITY.md](SECURITY.md).
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Results from other M-series Macs are especially useful:
+open a [Results from my Mac](../../issues/new?template=mac_results.yml) issue. Questions go to
+[Discussions](../../discussions). Report security problems privately as described in
+[SECURITY.md](SECURITY.md).
+
+Every push and pull request is built by CI; releases are built and checksummed by the
+[Release workflow](.github/workflows/release.yml) from a version tag. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Disclaimer
 
