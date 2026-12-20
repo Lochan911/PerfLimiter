@@ -185,6 +185,7 @@ struct PopoverView: View {
         HStack(spacing: 4) {
             Image(systemName: symbol).foregroundStyle(color).font(.system(size: 10))
             Text(value).font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.75)
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.3), value: value)
             Text(label).font(.system(size: 10)).foregroundStyle(.secondary)
@@ -195,7 +196,7 @@ struct PopoverView: View {
     private var systemStrip: some View {
         let s = model.sample
         let pressureColor: Color = s.memPressure >= 4 ? .red : s.memPressure >= 2 ? .orange : Palette.free
-        return HStack(spacing: 14) {
+        return HStack(spacing: 10) {
             if s.memTotalGB > 0 {
                 HStack(spacing: 4) {
                     Circle().fill(pressureColor).frame(width: 6, height: 6).help("Memory pressure: \(s.memPressure >= 4 ? "critical" : s.memPressure >= 2 ? "warning" : "normal")")
