@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PerfLimiter: Apple Silicon GPU power limiter, Mac CPU limiter and power &amp; temperature monitor</title>
+<meta name="description" content="Free, open-source menu-bar app for Apple Silicon Macs. Set a real GPU power limit, cap CPU usage, and monitor CPU, GPU, power and temperature on your MacBook or Mac. macOS 14 or later.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://lochan911.github.io/PerfLimiter/">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./assets/site.css">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PerfLimiter">
+<meta property="og:title" content="PerfLimiter: GPU power limiter and CPU limiter for Apple Silicon Macs">
+<meta property="og:description" content="Limit GPU power, manage CPU usage and monitor Apple Silicon performance from your menu bar. Free and open source (MIT).">
+<meta property="og:url" content="https://lochan911.github.io/PerfLimiter/">
+<meta property="og:image" content="https://lochan911.github.io/PerfLimiter/assets/social-preview.png">
+<meta property="og:image:alt" content="PerfLimiter: limit GPU power and CPU usage on Apple Silicon Macs from the menu bar">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PerfLimiter: GPU power limiter and CPU limiter for Apple Silicon Macs">
+<meta name="twitter:description" content="Limit GPU power, manage CPU usage and monitor Apple Silicon performance from your menu bar. Free and open source (MIT).">
+<meta name="twitter:image" content="https://lochan911.github.io/PerfLimiter/assets/social-preview.png">
+<meta name="twitter:image:alt" content="PerfLimiter: limit GPU power and CPU usage on Apple Silicon Macs from the menu bar">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "PerfLimiter",
+  "description": "Menu-bar app for Apple Silicon Macs that limits GPU power with a firmware power target, manages CPU usage with a CPU-time budget, and monitors CPU, GPU and Neural Engine usage, power, clocks and temperature.",
+  "url": "https://lochan911.github.io/PerfLimiter/",
+  "downloadUrl": "https://github.com/Lochan911/PerfLimiter/releases/latest",
+  "operatingSystem": "macOS 14 or later (Apple Silicon)",
+  "applicationCategory": "UtilitiesApplication",
+  "isAccessibleForFree": true,
+  "license": "https://github.com/Lochan911/PerfLimiter/blob/main/LICENSE",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "screenshot": "https://lochan911.github.io/PerfLimiter/images/popover.png",
+  "author": { "@type": "Person", "name": "Lochan911", "url": "https://github.com/Lochan911" },
+  "sameAs": ["https://github.com/Lochan911/PerfLimiter"]
+}
+</script>
+<script src="./assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="PerfLimiter home">
+      <img src="./assets/icon.svg" alt="" width="26" height="26">
+      <span>PerfLimiter</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#demo">Demo</a></li>
+        <li><a href="#measurements">Measurements</a></li>
+        <li><a href="#compatibility">Compatibility</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="#support">Support</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="https://github.com/Lochan911/PerfLimiter/releases/latest" data-download>Download</a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============ Hero ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div>
+      <img class="hero-icon" src="./assets/icon.svg" width="76" height="76" alt="PerfLimiter app icon: a gauge with a needle">
+      <h1 id="hero-title">Your Mac. Your Performance. <span class="grad">Your Control.</span></h1>
+      <p class="lede">Limit GPU power, manage CPU usage and monitor Apple Silicon performance from your menu bar.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/Lochan911/PerfLimiter/releases/latest" data-download id="hero-download">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/Lochan911/PerfLimiter">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          View on GitHub
+        </a>
+        <a class="btn btn-ghost" href="#support">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h10v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z"/><path d="M16 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M6 8a3 3 0 0 1 3-4 3 3 0 0 1 5 0 2.5 2.5 0 0 1 2 4"/></svg>
+          Buy me a beer
+        </a>
+      </div>
+      <p class="meta">Free<span class="dot" aria-hidden="true">·</span>MIT license<span class="dot" aria-hidden="true">·</span>Apple Silicon (M1–M5)<span class="dot" aria-hidden="true">·</span>macOS 14 or later</p>
+      <p class="meta" id="release-meta">Not notarized by Apple: see <a href="#install">install steps</a>.</p>
+      <p class="meta" id="download-count" hidden></p>
+    </div>
+    <figure class="shot">
+      <img src="./images/popover.png" width="300" height="593" fetchpriority="high"
+           alt="PerfLimiter's menu-bar window on an M4 Max: the Limit performance switch, a linked CPU and GPU slider at 10 %, a read-only Neural Engine row, live CPU, GPU and Neural Engine usage graphs with power in watts, and chip temperature, chip power, RAM, fan, whole-Mac power and battery readings.">
+      <figcaption>Real screenshot, rendered by the app on an M4 Max.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ Demo ============ -->
+<section id="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Interactive demo</p>
+      <h2 id="demo-title">See what a limit does to a heavy workload</h2>
+      <p>Move a slider. At 100 %, 50 % and 10 % you see values <strong>measured</strong> on an M4 Max with a synthetic stress load. Levels in between are a straight line between those points, labelled <strong>illustrative estimate</strong>. The "fixed workload" is a job that takes 60 seconds with no limit.</p>
+    </div>
+
+    <div class="demo" id="demo-root">
+      <div class="card demo-panel" data-kind="gpu">
+        <div class="demo-top">
+          <h3 id="gpu-demo-title">GPU power limit</h3>
+          <span class="tag" data-badge>Loading</span>
+        </div>
+        <div class="demo-level" aria-hidden="true"><span data-level-out>50</span><small>%</small></div>
+        <div>
+          <label class="visually-hidden" for="gpu-slider">GPU limit level</label>
+          <input type="range" id="gpu-slider" min="0" max="100" step="10" value="50" aria-describedby="gpu-demo-status">
+          <div class="ticks" aria-hidden="true" data-ticks></div>
+        </div>
+        <dl class="metrics" data-metrics></dl>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="sw" style="background:var(--series-1)"></span>GPU power, % of no limit</li>
+          <li><span class="sw" style="background:var(--series-2)"></span>Throughput, % of no limit</li>
+          <li><span class="sw dash"></span>Estimate between measurements</li>
+        </ul>
+        <svg class="chart" data-chart viewBox="0 0 320 170" role="img" aria-label="Chart of GPU power and throughput against GPU limit level"></svg>
+        <p class="demo-note" id="gpu-demo-status" aria-live="polite" data-status></p>
+      </div>
+
+      <div class="card demo-panel" data-kind="cpu">
+        <div class="demo-top">
+          <h3 id="cpu-demo-title">CPU limit</h3>
+          <span class="tag" data-badge>Loading</span>
+        </div>
+        <div class="demo-level" aria-hidden="true"><span data-level-out>50</span><small>%</small></div>
+        <div>
+          <label class="visually-hidden" for="cpu-slider">CPU limit level</label>
+          <input type="range" id="cpu-slider" min="0" max="100" step="10" value="50" aria-describedby="cpu-demo-status">
+          <div class="ticks" aria-hidden="true" data-ticks></div>
+        </div>
+        <dl class="metrics" data-metrics></dl>
+        <ul class="legend" aria-hidden="true">
+          <li><span class="sw" style="background:var(--series-1)"></span>CPU busy, % of all cores</li>
+          <li><span class="sw" style="background:var(--series-2)"></span>Throughput, % of no limit</li>
+          <li><span class="sw dash"></span>Estimate between measurements</li>
+        </ul>
+        <svg class="chart" data-chart viewBox="0 0 320 170" role="img" aria-label="Chart of CPU busy share and throughput against CPU limit level"></svg>
+        <p class="demo-note" id="cpu-demo-status" aria-live="polite" data-status></p>
+      </div>
+    </div>
+    <p class="demo-note" style="margin-top:16px">Throughput is synthetic: GFLOP/s from a Metal matrix multiply and Mops/s from a 16-thread integer loop. It is not game frame rate, app speed or battery life. CPU power is from powermetrics; at 50 % and below, macOS Low Power Mode is also on.</p>
+    <noscript><p class="muted">The demo needs JavaScript. The same numbers are in the <a href="https://github.com/Lochan911/PerfLimiter#measured-results">README</a>.</p></noscript>
+  </div>
+</section>
+
+<!-- ============ Measurements ============ -->
+<section id="measurements" aria-labelledby="meas-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Real measurements</p>
+      <h2 id="meas-title">Measured, not promised</h2>
+      <p>Every number on this page comes from one Mac (two runs per setting, averaged). Here is exactly what was measured and how, so you can judge it and repeat it.</p>
+    </div>
+    <div class="table-wrap" role="region" aria-labelledby="bench-caption" tabindex="0">
+        <table id="bench-table">
+          <caption id="bench-caption">Stress-load results per setting (loading…)</caption>
+          <thead>
+            <tr><th scope="col">Setting</th><th scope="col" class="num">GPU power</th><th scope="col" class="num">GPU speed</th><th scope="col" class="num">CPU busy</th><th scope="col" class="num">CPU speed</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+    </div>
+    <h3 style="margin-top:32px">Local AI: a real LLM, not a synthetic load</h3>
+    <p class="muted" id="llm-model">Loading…</p>
+    <div class="table-wrap" role="region" aria-labelledby="llm-caption" tabindex="0">
+        <table id="llm-table">
+          <caption id="llm-caption">Local LLM inference per GPU setting</caption>
+          <thead>
+            <tr><th scope="col">Setting</th><th scope="col" class="num">Generation</th><th scope="col" class="num">Prompt processing</th><th scope="col" class="num">GPU power</th><th scope="col" class="num">Chip power</th><th scope="col" class="num">Tokens per joule</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+    </div>
+    <ul class="small muted" id="llm-notes"></ul>
+    <div class="split" style="margin-top:32px">
+      <div>
+        <h3>Test setup</h3>
+        <dl class="facts" id="bench-facts">
+          <dt>Hardware</dt><dd data-f="hardware">—</dd>
+          <dt>macOS</dt><dd data-f="os">—</dd>
+          <dt>App version</dt><dd data-f="app_version">—</dd>
+          <dt>Method</dt><dd data-f="method">—</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Limitations</h3>
+        <ul id="bench-notes">
+          <li>Measured on one Mac only (M4 Max). Other M-series chips are supported but not yet measured.</li>
+        </ul>
+        <p class="small muted">Full method and every row are in <a href="https://github.com/Lochan911/PerfLimiter/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>. Repeat the tests on your own Mac with <code>scripts/benchmark.sh</code>, and share them with a <a href="https://github.com/Lochan911/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Controls ============ -->
+<section id="controls" aria-labelledby="controls-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">How the limits work</p>
+      <h2 id="controls-title">What is real, and what is approximate</h2>
+      <p>Apple Silicon gives third-party apps a real power control for the GPU, but not for the CPU. PerfLimiter says which is which.</p>
+    </div>
+    <div class="grid-2">
+      <article class="card" id="gpu-control" aria-labelledby="gpu-h">
+        <p><span class="tag tag-real">Real</span></p>
+        <h3 id="gpu-h">GPU power control</h3>
+        <p>PerfLimiter sets a <strong>firmware power target</strong> on the GPU driver. The GPU lowers its clock to stay at that target. In testing the cap held within about 1 W.</p>
+        <ul>
+          <li><strong>N %</strong> means N % of the calibrated full-load GPU power. The default is about 1.7 W per GPU core; <strong>Calibrate</strong> measures your Mac.</li>
+          <li><strong>0 %</strong> is a 1 W floor. <strong>100 %</strong> removes the limit.</li>
+          <li>The helper re-applies the cap every 5 seconds if something else changes it.</li>
+          <li>If the GPU driver doesn't accept a power target, the GPU is shown read-only.</li>
+        </ul>
+      </article>
+      <article class="card" id="cpu-control" aria-labelledby="cpu-h">
+        <p><span class="tag tag-approx">Approximate</span></p>
+        <h3 id="cpu-h">CPU control</h3>
+        <p>Apple Silicon has no CPU clock or power cap that a third-party app can set. So the CPU level is a <strong>CPU-time budget</strong>: N % of all cores.</p>
+        <ul>
+          <li>Apps that use more than their share are paused and resumed within every <strong>100 ms</strong> slice. Total CPU use follows the slider, but throttled apps <strong>stutter</strong> rather than run at a lower clock.</li>
+          <li>At 50 % and below, macOS <strong>Low Power Mode</strong> is switched on (a real, single step), and your previous setting is restored later.</li>
+          <li>At 30 % and below, throttled apps get background priority, which keeps them on the efficiency cores.</li>
+          <li>System processes, the window server, Finder, Dock and root processes are never paused.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="muted" style="margin-top:20px"><span class="tag tag-read">Read-only</span>&nbsp; The <strong>Neural Engine</strong> can't be limited: macOS offers no control for it. Its power and estimated activity are shown only.</p>
+  </div>
+</section>
+
+<!-- ============ Monitoring ============ -->
+<section id="monitoring" aria-labelledby="mon-title">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Hardware monitoring</p>
+      <h2 id="mon-title">See what your Mac is doing</h2>
+      <p class="muted">The menu-bar window and Settings → Monitor show live readings, with longer graphs in Settings.</p>
+      <ul class="checks">
+        <li>CPU, GPU and Neural Engine usage, power and clocks</li>
+        <li>Chip temperature, chip power and whole-Mac power</li>
+        <li>Memory used and memory pressure</li>
+        <li>Fan speed and battery, where your Mac has them</li>
+        <li>The busiest apps</li>
+        <li>Optional CPU % (or CPU and GPU %) in the menu bar</li>
+      </ul>
+      <p class="small muted">GPU and Neural Engine power come from Apple's energy counters. On macOS 27 the CPU energy counter reads zero, so while the app is open the helper samples Apple's <code>powermetrics</code> once a second for CPU power. Without the helper, CPU power is an estimate marked "≈".</p>
+    </div>
+    <figure class="screen">
+      <img src="./images/settings-monitor.png" width="560" height="443" loading="lazy" decoding="async"
+           alt="PerfLimiter Settings, Monitor tab: Apple M4 Max with 12 performance and 4 efficiency cores and a 40-core GPU, badges for GPU cap, Neural Engine read-only, SMC power and 2 fans, and history graphs for CPU usage, GPU usage, CPU power and GPU power.">
+      <figcaption>Settings → Monitor on an M4 Max. Real screenshot.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ Compatibility ============ -->
+<section id="compatibility" aria-labelledby="compat-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Compatibility</p>
+      <h2 id="compat-title">Which Macs it runs on</h2>
+      <p>Nothing is hard-coded to one chip. At launch PerfLimiter reads the core counts, GPU, Neural Engine, sensors and fans, and shows a control as read-only if your Mac lacks it.</p>
+    </div>
+    <div class="table-wrap" role="region" aria-labelledby="compat-caption" tabindex="0">
+      <table>
+        <caption id="compat-caption">Support status by Mac</caption>
+        <thead><tr><th scope="col">Mac</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page.</td></tr>
+          <tr><th scope="row">Other Apple Silicon: M1, M2, M3, M4, M5 families</th><td><span class="tag tag-approx">Supported, not yet measured</span></td><td>The code adapts to the chip; results have not been measured. <a href="https://github.com/Lochan911/PerfLimiter/issues/new?template=mac_results.yml">Share yours</a>.</td></tr>
+          <tr><th scope="row">Intel Macs</th><td><span class="tag tag-none">Not supported</span></td><td>PerfLimiter needs Apple Silicon.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin-top:16px">Requires <strong>macOS 14 Sonoma or later</strong> and an administrator account to install the helper once.</p>
+  </div>
+</section>
+
+<!-- ============ Install ============ -->
+<section id="install" aria-labelledby="install-title">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Installation</p>
+      <h2 id="install-title">Install in a few minutes</h2>
+      <p class="muted">PerfLimiter isn't notarized by Apple (that needs a paid developer account), so macOS asks you to confirm it the first time.</p>
+      <p><a class="btn btn-primary" href="https://github.com/Lochan911/PerfLimiter/releases/latest" data-download>Download the latest DMG</a></p>
+      <p class="small muted">Each release file has a <code>.sha256</code> next to it. Check a download with<br><code>shasum -a 256 -c PerfLimiter-&lt;version&gt;.dmg.sha256</code></p>
+      <p class="small muted">Prefer to build it yourself? See <a href="https://github.com/Lochan911/PerfLimiter#build-from-source">Build from source</a>. To remove it, see <a href="https://github.com/Lochan911/PerfLimiter#uninstall">Uninstall</a>.</p>
+    </div>
+    <ol class="steps">
+      <li class="card">
+        <h3>Download and drag to Applications</h3>
+        <p>Open <code>PerfLimiter-&lt;version&gt;.dmg</code> and drag PerfLimiter into Applications.</p>
+      </li>
+      <li class="card">
+        <h3>Allow it to open</h3>
+        <p>Open PerfLimiter once and click <strong>Done</strong>. Then go to <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. Or run once in Terminal:</p>
+        <pre><code>xattr -dr com.apple.quarantine /Applications/PerfLimiter.app</code></pre>
+      </li>
+      <li class="card">
+        <h3>Install the helper</h3>
+        <p>Click the gauge icon in the menu bar, then <strong>Install Helper…</strong>. macOS asks for your administrator password <strong>once</strong>. The command-line tool <code>plctl</code> is installed with it.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ Security ============ -->
+<section id="security" aria-labelledby="sec-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Security &amp; privacy</p>
+      <h2 id="sec-title">A root helper that can do very little</h2>
+      <p>The limits need root, so PerfLimiter installs a small helper (a LaunchDaemon) that the app talks to over XPC. Here is everything it can do.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>What the helper can do</h3>
+        <ul>
+          <li>Set or remove the GPU power target</li>
+          <li>Switch macOS Low Power Mode</li>
+          <li>Pause, resume and change the priority of non-system processes owned by ordinary users</li>
+          <li>Run <code>powermetrics</code> to read power figures</li>
+        </ul>
+        <p class="small muted">It runs no commands supplied by the client, and every level is clamped to a fixed range.</p>
+      </div>
+      <div class="card">
+        <h3>Known limitation</h3>
+        <p>Release builds are <strong>ad-hoc signed</strong>, because there is no Apple Developer ID. The helper accepts clients by code-signing identifier, and with ad-hoc signing a local program could sign itself with the same identifier.</p>
+        <p class="small muted">Such a program could change the limits above, but it could not run code as root. A Developer ID build would close this gap.</p>
+      </div>
+      <div class="card">
+        <h3>Privacy</h3>
+        <ul>
+          <li>No analytics, telemetry, accounts or ads in the app.</li>
+          <li>The app makes no network requests of its own. Its source is public.</li>
+          <li>This website sets no cookies and has no analytics. Your browser asks GitHub's public API for release details, as any GitHub page would.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3>Failsafes, so your Mac is never left throttled</h3>
+      <ul>
+        <li>If the app crashes, the helper removes every limit.</li>
+        <li>If the helper is killed, a watchdog resumes every paused app.</li>
+        <li>If the helper restarts 4 times within 2 minutes, it enters safe mode and releases everything.</li>
+        <li>On shutdown or uninstall, the helper releases every live limit before it exits.</li>
+      </ul>
+      <p class="small muted" style="margin:0">Report security problems privately, as described in the <a href="https://github.com/Lochan911/PerfLimiter/blob/main/SECURITY.md">security policy</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">FAQ</p>
+      <h2 id="faq-title">Straight answers</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Is it notarized?</summary>
+        <div class="a"><p>No. Notarization needs a paid Apple developer account, and releases are ad-hoc signed. macOS blocks the app the first time; allow it in <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>. Every release file has a SHA-256 checksum, and you can build it from source instead.</p></div>
+      </details>
+      <details>
+        <summary>Will it hurt my Mac?</summary>
+        <div class="a"><p>PerfLimiter only lowers limits. It never overclocks and never raises anything above what macOS allows. Failsafes release the limits if the app or helper crashes. It does use undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
+      </details>
+      <details>
+        <summary>How do I turn it off?</summary>
+        <div class="a"><p>Switch off <strong>Limit performance</strong> in the menu, or run <code>plctl off</code>. That removes the GPU cap, restores your previous Low Power Mode settings, resumes every paused app and stops the pause/resume loop. To remove it completely, use <strong>Settings → Helper → Uninstall…</strong> and delete the app.</p></div>
+      </details>
+      <details>
+        <summary>Does it limit the Neural Engine?</summary>
+        <div class="a"><p>No. macOS offers no limit for the Neural Engine. PerfLimiter only shows its power and an estimated activity level.</p></div>
+      </details>
+      <details>
+        <summary>Does it improve battery life?</summary>
+        <div class="a"><p>Battery life has not been measured. Lower GPU power is not the same as proportionally longer battery life: work also takes longer, and the rest of the Mac keeps using power. The measured GPU results do show more work per watt at lower limits, but that is the GPU alone, under a synthetic load.</p></div>
+      </details>
+      <details>
+        <summary>Why do apps stutter at low CPU levels?</summary>
+        <div class="a"><p>Because the CPU limit is a time budget, not a clock limit. Apps over their share are paused and resumed within every 100 ms slice. That keeps total CPU use near the slider, but a throttled app runs in bursts.</p></div>
+      </details>
+      <details>
+        <summary>Will it work on my M1, M2, M3 or M5 Mac?</summary>
+        <div class="a"><p>It's built to: the app detects the chip's cores, GPU, sensors and fans at launch. But it has only been measured on an M4 Max. If you try it, please share results with a <a href="https://github.com/Lochan911/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue. Intel Macs are not supported.</p></div>
+      </details>
+      <details>
+        <summary>Why does it need my administrator password?</summary>
+        <div class="a"><p>Setting the GPU power target and Low Power Mode, and pausing other apps, needs root. The helper is installed once with one password prompt, and the app never asks again.</p></div>
+      </details>
+      <details>
+        <summary>Do the limits survive sleep and restart?</summary>
+        <div class="a"><p>Yes. Your settings are saved and re-applied after a restart and after waking from sleep. Before sleep, every paused app is resumed.</p></div>
+      </details>
+      <details>
+        <summary>Is it really free?</summary>
+        <div class="a"><p>Yes. It's open source under the MIT license, with no ads, subscriptions, accounts or locked features. Support is entirely optional.</p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Release history ============ -->
+<section id="releases" aria-labelledby="rel-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Release history</p>
+      <h2 id="rel-title">What's new</h2>
+      <p>Releases are built and checksummed by GitHub Actions from a version tag.</p>
+    </div>
+    <div class="releases" id="release-list" aria-live="polite">
+      <p class="muted" id="release-fallback">See the <a href="https://github.com/Lochan911/PerfLimiter/blob/main/CHANGELOG.md">changelog</a> and <a href="https://github.com/Lochan911/PerfLimiter/releases">all releases on GitHub</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Support ============ -->
+<section id="support" aria-labelledby="support-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Buy me a beer</p>
+      <h2 id="support-title">Support PerfLimiter</h2>
+      <p>PerfLimiter is free and open source. If it makes your Mac experience better, consider supporting its development.</p>
+    </div>
+
+    <div class="card support-card" id="donate" hidden>
+      <div class="qr-box" id="qr-box"><p>Loading QR code…</p></div>
+      <div>
+        <fieldset>
+          <legend>Asset</legend>
+          <div class="chips" id="asset-chips"></div>
+        </fieldset>
+        <label class="label" for="network-select">Network</label>
+        <select id="network-select"></select>
+
+        <div class="small muted" id="wallet-unavailable" hidden></div>
+
+        <div id="address-area">
+          <p class="label" style="margin-top:18px" id="address-label">Address</p>
+          <div class="address-row">
+            <code class="address" id="address" aria-labelledby="address-label"></code>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-btn">Copy</button>
+          </div>
+          <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+          <p class="warning" id="network-warning"><strong>Send only <span data-asset>…</span> on <span data-network>…</span> to this address.</strong> Sending a different asset, or using a different network, can lose the funds.</p>
+          <p class="small muted">After pasting, check that the first and last characters match. Contributions are voluntary and go straight to the developer's wallet. Crypto transfers can't be reversed.</p>
+        </div>
+
+        <div class="support-more">
+          <details>
+            <summary>I don't have crypto</summary>
+            <div class="small muted" style="margin-top:8px">
+              <p>You can buy crypto in an exchange or wallet app you already use, then send it from that app to the address above. Pick the same asset <em>and</em> network shown here. Exchanges may charge fees and ask you to verify your identity. PerfLimiter doesn't receive any of your details.</p>
+              <div id="onramp-providers" data-status="filled">
+                <ul>
+                  <li><strong><a href="https://www.coinbase.com/" rel="noopener noreferrer">Coinbase</a></strong>: buy with a debit card in the Coinbase app, then use <strong>Send</strong> to the address above. The card fee is about 3.99 %, and an identity check is needed. Sending on Solana or Base usually costs cents in network fees.</li>
+                  <li><strong><a href="https://www.moonpay.com/buy" rel="noopener noreferrer">MoonPay</a></strong> (alternative): buys and sends straight to the address you paste. Minimum $20 / €20 / £20; fees about 4.5 % with a $3.99 minimum, so it suits tips of $20 or more. Not available in some regions.</li>
+                </ul>
+                <p>Tips under about $5 lose a large share to card fees. Fees change, so check the total in the app before you pay. These are independent services, linked without any referral code.</p>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+    <p class="muted" id="donate-fallback">The wallet list couldn't be loaded here. The same addresses are in the app under <strong>Settings → Support</strong>.</p>
+
+    <div class="grid-3" style="margin-top:20px">
+      <div class="card"><h3>Star the repository</h3><p class="small muted">It helps other people find the project.</p><a href="https://github.com/Lochan911/PerfLimiter">GitHub</a></div>
+      <div class="card"><h3>Share your results</h3><p class="small muted">Measurements from other M-series Macs are especially useful.</p><a href="https://github.com/Lochan911/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a></div>
+      <div class="card"><h3>Report a bug</h3><p class="small muted">Bug reports and pull requests are welcome.</p><a href="https://github.com/Lochan911/PerfLimiter/issues">Issues</a></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><strong>PerfLimiter</strong> · MIT License © 2026 Lochan911</p>
+      <p class="small">Not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p>
+    </div>
+    <nav aria-label="Project links">
+      <ul>
+        <li><a href="https://github.com/Lochan911/PerfLimiter">GitHub</a></li>
+        <li><a href="https://github.com/Lochan911/PerfLimiter/releases">Releases</a></li>
+        <li><a href="https://github.com/Lochan911/PerfLimiter/issues">Issues</a></li>
+        <li><a href="https://github.com/Lochan911/PerfLimiter/blob/main/SECURITY.md">Security policy</a></li>
+        <li><a href="https://github.com/Lochan911/PerfLimiter/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/Lochan911/PerfLimiter/blob/main/LICENSE">License</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

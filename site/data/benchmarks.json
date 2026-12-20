@@ -1,0 +1,173 @@
+{
+  "hardware": "MacBook Pro, Apple M4 Max (12P + 4E CPU cores, 40-core GPU, 48 GB)",
+  "os": "macOS 27.3",
+  "app_version": "1.1.0",
+  "date": "2026-12-20",
+  "method": "scripts/benchmark.sh: synthetic loads from plbench (Metal matrix multiply for GPU, 16-thread integer loop for CPU). Each setting runs 22 s; after 8 s to settle, 10 s are averaged from PerfLimiter's helper telemetry (powermetrics GPU/CPU power, SMC chip and whole-Mac power, SoC temperature) and plbench throughput. 2 runs per setting, 15 s rest between runs, on AC power. '100 %' rows are limits off.",
+  "measured": true,
+  "gpu": [
+    {
+      "level": 25,
+      "power_w": 20.1,
+      "gflops": 1474,
+      "soc_c": 55.8,
+      "chip_w": 27.6,
+      "mac_w": 35.8,
+      "runs": 2,
+      "cap_w": 21.0,
+      "setting": "GPU limit 25 %"
+    },
+    {
+      "level": 50,
+      "power_w": 33.4,
+      "gflops": 1883,
+      "soc_c": 57.4,
+      "chip_w": 46.8,
+      "mac_w": 58.0,
+      "runs": 2,
+      "cap_w": 35.0,
+      "setting": "GPU limit 50 %"
+    },
+    {
+      "level": 75,
+      "power_w": 53.2,
+      "gflops": 2240,
+      "soc_c": 55.9,
+      "chip_w": 74.1,
+      "mac_w": 89.4,
+      "runs": 2,
+      "cap_w": 56.0,
+      "setting": "GPU limit 75 %"
+    },
+    {
+      "level": 100,
+      "power_w": 67.1,
+      "gflops": 2382,
+      "soc_c": 50.2,
+      "chip_w": 91.3,
+      "mac_w": 109.1,
+      "runs": 2,
+      "setting": "Limits off (macOS default)",
+      "power_range": "66.4–67.8 W"
+    }
+  ],
+  "cpu": [
+    {
+      "level": 25,
+      "busy_pct": 24.4,
+      "mops": 428,
+      "cpu_w": 0.3,
+      "soc_c": 46.1,
+      "mac_w": 4.2,
+      "runs": 2,
+      "setting": "CPU limit 25 %"
+    },
+    {
+      "level": 50,
+      "busy_pct": 48.1,
+      "mops": 2224,
+      "cpu_w": 7.6,
+      "soc_c": 49.0,
+      "mac_w": 11.9,
+      "runs": 2,
+      "setting": "CPU limit 50 %"
+    },
+    {
+      "level": 75,
+      "busy_pct": 76.5,
+      "mops": 4513,
+      "cpu_w": 24.7,
+      "soc_c": 50.8,
+      "mac_w": 30.5,
+      "runs": 2,
+      "setting": "CPU limit 75 %"
+    },
+    {
+      "level": 100,
+      "busy_pct": 93.1,
+      "mops": 5591,
+      "cpu_w": 31.2,
+      "soc_c": 51.3,
+      "mac_w": 36.6,
+      "runs": 2,
+      "setting": "Limits off (macOS default)"
+    }
+  ],
+  "notes": [
+    "Synthetic throughput is not game FPS or LLM tokens per second.",
+    "Lower GPU power is not the same as proportionally longer battery life.",
+    "CPU 50 % and below also switch on macOS Low Power Mode; 25 % keeps the load on the 4 efficiency cores, which is why power drops so far.",
+    "Whole-Mac power includes the display and everything else that was running.",
+    "Temperatures were not controlled for (room temperature, run order); treat them as indicative only."
+  ],
+  "llm": {
+    "model": "Qwen4-35B-A3B, 4-bit MLX (mixture of experts, about 3B active parameters), served by oMLX",
+    "method": "scripts/llm-benchmark.py: same prompts at each level, temperature 0, 2 runs. Prefill: a ~4,500-token prompt (time to first token). Decode: 1,500 generated tokens. A unique first line defeats prompt caching. Power is PerfLimiter's helper telemetry sampled every second during generation.",
+    "results": [
+      {
+        "level": 100,
+        "setting": "Limits off (macOS default)",
+        "decode_tok_s": 138.7,
+        "prefill_tok_s": 1576,
+        "prompt_tokens": 4509,
+        "output_tokens": 1500,
+        "time_1500_tokens_s": 10.8,
+        "gpu_w": 33.0,
+        "chip_w": 86.0,
+        "mac_w": 94.4,
+        "soc_c": 55.0,
+        "tok_per_joule_chip": 1.61,
+        "runs": 2
+      },
+      {
+        "level": 50,
+        "setting": "GPU limit 50 %",
+        "decode_tok_s": 136.7,
+        "prefill_tok_s": 1391,
+        "prompt_tokens": 4507,
+        "output_tokens": 1500,
+        "time_1500_tokens_s": 11.0,
+        "gpu_w": 38.4,
+        "chip_w": 81.7,
+        "mac_w": 93.0,
+        "soc_c": 59.1,
+        "tok_per_joule_chip": 1.67,
+        "runs": 2
+      },
+      {
+        "level": 25,
+        "setting": "GPU limit 25 %",
+        "decode_tok_s": 132.9,
+        "prefill_tok_s": 1132,
+        "prompt_tokens": 4506,
+        "output_tokens": 1500,
+        "time_1500_tokens_s": 11.3,
+        "gpu_w": 22.8,
+        "chip_w": 66.2,
+        "mac_w": 73.6,
+        "soc_c": 61.1,
+        "tok_per_joule_chip": 2.01,
+        "runs": 2
+      },
+      {
+        "level": 10,
+        "setting": "GPU limit 10 %",
+        "decode_tok_s": 82.4,
+        "prefill_tok_s": 556,
+        "prompt_tokens": 4508,
+        "output_tokens": 1500,
+        "time_1500_tokens_s": 18.2,
+        "gpu_w": 8.1,
+        "chip_w": 32.1,
+        "mac_w": 39.6,
+        "soc_c": 59.3,
+        "tok_per_joule_chip": 2.57,
+        "runs": 2
+      }
+    ],
+    "notes": [
+      "Token generation is limited mostly by memory bandwidth, so it slows far less than GPU power drops until the limit gets low.",
+      "Chip power includes CPU, GPU, memory and the rest of the SoC; this model also streamed some weights from the SSD."
+    ]
+  }
+}

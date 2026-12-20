@@ -19,6 +19,15 @@ The helper (`com.perflimiter.helper`, a LaunchDaemon) can only:
 
 It runs no commands supplied by the client. All levels are clamped to a fixed range.
 
+## Donations
+
+PerfLimiter never handles money. The Buy me a beer screen shows a wallet address and QR code, and the
+supporter pays from their own wallet or exchange. The app never asks for seed phrases, private keys,
+passwords or codes, never says a payment succeeded, and sends no data except one price request to
+CoinGecko (`api.coingecko.com`, no identifiers) when the crypto page is open. Addresses come only from
+`Resources/donate/wallets.json` and are verified as described in the README. If you ever see an
+address that differs from that file, please report it privately as above.
+
 ## Known limitation
 
 Release builds are **ad-hoc signed**, because there is no Apple Developer ID. The helper accepts

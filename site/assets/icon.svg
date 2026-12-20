@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" role="img" aria-labelledby="t">
+  <title id="t">PerfLimiter icon: a gauge with a needle on a blue-to-violet tile</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#296bfa"/>
+      <stop offset="1" stop-color="#9e47f2"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)"/>
+  <g fill="none" stroke-linecap="round" stroke-width="64">
+    <path d="M258.3 646.3 A270 270 0 1 1 765.7 646.3" stroke="#fff" stroke-opacity=".25"/>
+    <path d="M258.3 646.3 A270 270 0 0 1 488.5 285" stroke="#ffb333"/>
+  </g>
+  <path d="M512 554 L385.8 373.8" stroke="#fff" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="512" cy="554" r="48" fill="#fff"/>
+</svg>

@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-20
+
+### Added
+- **New Buy me a beer flow:** pick $3, $5, $10, $25 or your own amount, then **Send cryptocurrency**
+  (coin and network pickers, QR code, live estimate from CoinGecko with its age, Copy address,
+  Open in wallet for Bitcoin, Ethereum, Base, BNB Smart Chain and Solana) or **I don't have crypto**
+  (a short guide to buying from Coinbase or MoonPay, with their minimums and fees).
+- Every wallet is checked by network: the network must be on a fixed list, the address must pass
+  that network's checksum (bech32, Base58Check, EIP-55, Stellar strkey, Solana key length), and the
+  QR picture must match its SHA-256 and decode to exactly the address. A failing wallet is switched
+  off on its own and the others keep working.
+- `plwallets`: runs those checks plus self-tests (including a tampered QR) in CI and before every release.
+- Settings → General: hide the Buy me a beer button. Settings → About: version, licence and links.
+- `scripts/benchmark.sh` and `scripts/llm-benchmark.py`, with results in [docs/benchmarks.md](docs/benchmarks.md):
+  GPU 50 % halves GPU power under a synthetic load and keeps 79 % of the throughput; with a local
+  35B LLM, GPU 25 % uses 23 % less chip power for 4 % slower generation.
+- Website: <https://lochan911.github.io/PerfLimiter/>.
+- README: troubleshooting, compatibility table, why the helper needs administrator rights.
+
+### Changed
+- USDC on Stellar is paused until that account is activated on the Stellar network.
+- The helper is unchanged, so updating from 1.0.x needs no administrator password.
+
 ## [1.0.1] — 2026-12-20
 
 ### Fixed
@@ -38,5 +61,6 @@ First public release.
 - **`plbench` and `scripts/verify.sh`** to measure each level on your own Mac.
 - **Buy me a beer:** crypto QR codes, shown only after a fingerprint check and a check that the QR reads back as exactly the listed address.
 
+[1.1.0]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Lochan911/PerfLimiter/releases/tag/v1.0.0

@@ -1,47 +1,63 @@
-# PerfLimiter
+<p align="center">
+  <img src="docs/images/banner.png" width="860" alt="PerfLimiter: Your Mac. Your Performance. Your Control. Menu-bar CPU and GPU limiter for Apple Silicon">
+</p>
 
-[![Build](https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml/badge.svg)](https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/Lochan911/PerfLimiter)](https://github.com/Lochan911/PerfLimiter/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20·%20Apple%20Silicon-lightgrey)
-![Swift](https://img.shields.io/badge/Swift-6-orange)
-
-A menu-bar app for Apple Silicon Macs that limits how hard the CPU and GPU run, from 0 % to
-100 % in 10 % steps. It also shows live CPU, GPU and Neural Engine usage, power, clocks,
-temperature, memory, fans and battery. One switch, **Limit performance**, turns every limit off
-again and hands control back to macOS.
-
-Built and tested on a MacBook Pro M4 Max (16 CPU cores: 12 performance and 4 efficiency;
-40-core GPU) running macOS 27.3. Other M-series Macs are supported but have not been measured.
+<p align="center"><b>A free, open-source menu-bar app that limits GPU power, manages CPU usage and monitors
+Apple Silicon performance, with one switch back to macOS.</b></p>
 
 <p align="center">
-  <img src="docs/images/popover.png" width="320" alt="PerfLimiter menu-bar window: limit switch, CPU and GPU sliders, live usage and power graphs">
-  &nbsp;&nbsp;
-  <img src="docs/images/settings-monitor.png" width="460" alt="Monitor tab: detected chip, usage and power history">
+  <a href="https://github.com/Lochan911/PerfLimiter/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-DMG-111?style=for-the-badge&logo=apple"></a>
 </p>
-<p align="center"><sub>Real screenshots from an M4 Max with limits off, rendered by the app itself
-(<code>PERFLIMITER_SNAPSHOT_DIR=docs/images build/PerfLimiter.app/Contents/MacOS/PerfLimiter</code>).</sub></p>
 
-**Contents:** [Measured results](#measured-results) · [What is real](#what-is-real-and-what-is-approximate) ·
-[Install](#install) · [Other M-series Macs](#other-m-series-macs-m1--m5) · [Monitoring](#monitoring) ·
-[How the helper works](#how-the-helper-works) · [Uninstall](#uninstall) · [Contributing](#contributing)
+<p align="center">
+  <a href="https://github.com/Lochan911/PerfLimiter/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Lochan911/PerfLimiter"></a>
+  <a href="https://github.com/Lochan911/PerfLimiter/releases"><img alt="Release file downloads" src="https://img.shields.io/github/downloads/Lochan911/PerfLimiter/total?label=release%20downloads"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>
+  <a href="#buy-me-a-beer"><img alt="Buy me a beer" src="https://img.shields.io/badge/Buy_me_a_beer-🍺-f5a623"></a>
+  <a href="https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml"><img alt="Build" src="https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml/badge.svg"></a>
+  <img alt="macOS 14+ on Apple Silicon" src="https://img.shields.io/badge/macOS_14+-Apple_Silicon-lightgrey">
+</p>
+
+<p align="center"><a href="https://lochan911.github.io/PerfLimiter/">Website</a> ·
+<a href="docs/benchmarks.md">Benchmarks</a> · <a href="#install">Install</a> · <a href="#troubleshooting">Troubleshooting</a> ·
+<a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" width="720" alt="Demo: GPU at full load uses 67 W; with PerfLimiter at 50 % it uses 33 W and keeps 79 % of the speed; one switch hands control back to macOS">
+</p>
+
+## What it does
+
+- **Limit GPU power (real):** set the GPU driver's own firmware power target from 0 % to 100 % in 10 % steps.
+- **Limit CPU usage (approximate):** a CPU-time budget, plus macOS Low Power Mode and efficiency-core confinement at lower levels.
+- **One switch back to macOS:** **Limit performance** off removes every limit, and failsafes make sure a crash never leaves your Mac throttled.
+- **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
+- **Honest about what's real:** the Neural Engine is read-only because macOS has no control for it, and every control says whether it is real or approximate.
 
 ## Measured results
 
-Stress load (16-thread CPU loop, Metal matrix multiply). Power figures come from `powermetrics`.
+MacBook Pro M4 Max (40-core GPU), macOS 27.3, mean of 2 runs. Full method, CPU results and limitations are in
+**[docs/benchmarks.md](docs/benchmarks.md)**.
 
-| Setting | CPU busy | CPU speed | GPU power | GPU speed |
-|---|---|---|---|---|
-| No limit | 100 % | 5,300 Mops/s | 65–69 W | 2,380 GFLOP/s |
-| CPU 50 % | 52 % | 2,150 Mops/s | — | — |
-| CPU 10 % | 13 % | 120 Mops/s | — | — |
-| GPU 50 % | — | — | 35.9 W (cap 35 W) | 1,890 GFLOP/s |
-| GPU 10 % | — | — | 7.1 W (cap 7 W) | 640 GFLOP/s |
-| Linked 50 % | 49 % | 2,130 Mops/s | 8 W (cap 35 W) | 690 GFLOP/s |
-| Turned off | 100 % | 5,470 Mops/s | 52 W | 2,070 GFLOP/s |
+| Workload | Limits off | GPU 50 % | GPU 25 % |
+|---|---:|---:|---:|
+| **Synthetic GPU load:** GPU power | 67.1 W | 33.4 W (−50 %) | 20.1 W (−70 %) |
+| Synthetic GPU load: throughput | 2,382 GFLOP/s | 1,883 (79 % kept) | 1,474 (62 % kept) |
+| Synthetic GPU load: work per joule | 35.5 GFLOP/J | 56.4 (+59 %) | 73.3 (+107 %) |
+| **Local LLM (35B MoE, 4-bit MLX):** generation | 138.7 tok/s | 136.7 tok/s | 132.9 tok/s (−4 %) |
+| Local LLM: chip power | 86.0 W | 81.7 W | 66.2 W (−23 %) |
+| Local LLM: tokens per joule | 1.61 | 1.67 | 2.01 (+25 %) |
 
-The GPU cap holds within about 1 W. After the helper restarts (the same path as a reboot), the
-saved limit comes back by itself. Run `scripts/verify.sh` to repeat these tests on your Mac.
+Synthetic throughput isn't game FPS, and lower power isn't proportionally longer battery life. The GPU cap holds
+within about 1 W, and a saved limit comes back by itself after a restart.
+
+<p align="center">
+  <img src="docs/images/popover.png" width="300" alt="PerfLimiter menu-bar window: limit switch, CPU and GPU sliders, live usage and power graphs">
+  &nbsp;&nbsp;
+  <img src="docs/images/settings-monitor.png" width="440" alt="Monitor tab: detected chip, usage and power history">
+</p>
+<p align="center"><sub>Real screenshots, rendered by the app itself
+(<code>PERFLIMITER_SNAPSHOT_DIR=&lt;dir&gt; PerfLimiter.app/Contents/MacOS/PerfLimiter</code>).</sub></p>
 
 ## What is real and what is approximate
 
@@ -121,7 +137,11 @@ whether a Neural Engine exists, and which SMC power sensors and fans exist. Then
 - **Frequency tables** fall back to the older device-tree key names used by M1/M2.
 - **Fans, battery and whole-Mac power** appear only where the Mac has them (a MacBook Air has no fan).
 
-Tested only on an M4 Max (macOS 27.3). On other chips the code adapts, but this has not been measured.
+| Mac | Status |
+|---|---|
+| M4 Max, macOS 27.3 | **Measured** (all results above) |
+| Other M1 – M5 chips, macOS 14 or later | Supported: the app adapts to the hardware it finds, but this has **not been measured** yet. [Share your results](../../issues/new?template=mac_results.yml). |
+| Intel Macs | Not supported |
 
 ## Monitoring
 
@@ -140,11 +160,28 @@ estimate vs 24 W real).
 
 ## Buy me a beer
 
-Settings → Support (or **Buy me a beer** in the popover) uses the same design as DENBOX-AI:
+PerfLimiter is free and open source, and every feature is included. If it makes your Mac experience better,
+consider supporting its development. It's entirely optional and never unlocks anything.
 
-- **Crypto:** 9 options, BTC by default. It shows the owner's QR code and address, and the supporter pays from their own wallet. A code is shown only if the picture's SHA-256 matches `Resources/donate/wallets.json` **and** Apple's QR detector reads it back as exactly the listed address. "Copied" is shown only after the clipboard is read back and matches.
-- **Card, Apple Pay and PayPal:** off until `Resources/donate/payment-links.json` exists with the owner's own Stripe or PayPal link. Only `https://` links on buy.stripe.com, donate.stripe.com, www.paypal.com, paypal.me and www.paypal.me are accepted.
-- The app never says a payment succeeded and never asks twice.
+Open **Buy me a beer** in the menu-bar window or go to **Settings → Support**. Pick $3, $5, $10, $25 or your own
+amount, then:
+
+- **Send cryptocurrency:** pick a coin and network to get the QR code and address, an estimated amount (CoinGecko
+  price with its age), **Copy address**, and **Open in wallet** where a standard exists (BIP-21, EIP-681, Solana Pay).
+  The lowest fees are USDC on Solana or ETH on Base.
+- **I don't have crypto:** a short beginner guide to buying from a well-known provider (Coinbase, or MoonPay for
+  $20 and up) and sending it from there, with each provider's real minimums and fees.
+
+How it stays safe:
+
+- Addresses come only from [`Resources/donate/wallets.json`](Resources/donate/wallets.json). An address is shown
+  only if its network is in an explicit list, the address passes that network's checksum, the QR picture's SHA-256
+  matches, and Apple's QR detector reads the picture back as exactly that address. A wallet that fails is turned
+  off on its own, and the others keep working. `plwallets` runs these checks in CI and before every release.
+- "Copied" appears only after the clipboard is read back. Nothing is sent automatically: you confirm the payment
+  in your own wallet, and the app never claims a payment went through.
+- PerfLimiter never prompts for tips. You can hide the button for good in **Settings → General**.
+- USDC on Stellar is paused until that account is activated on the Stellar network.
 
 ## Building with Xcode
 
@@ -187,6 +224,24 @@ Switch off **Limit performance** in the menu (or run `plctl off`). This:
 - resumes every paused app and clears background priority,
 - stops the pause/resume loop.
 
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "PerfLimiter can't be opened" on first launch | It isn't notarized. Go to **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/PerfLimiter.app`. |
+| Sliders are greyed out | Install the helper: menu-bar window → **Install Helper…** (one administrator password). |
+| "Helper update available" | A new version changed the helper. Click **Update Helper…** (one password). |
+| The Mac feels slow and you're not sure why | Switch **Limit performance** off, or run `plctl off`. Everything returns to macOS. |
+| An app stutters | That's how the approximate CPU limit works (pause/resume). Raise the CPU level or turn limits off. |
+| GPU slider missing | This Mac's GPU driver doesn't accept a power target, so the GPU is shown read-only. |
+| Something else | Check `/Library/Logs/PerfLimiter-helper.log` and open a [bug report](../../issues/new?template=bug_report.yml). |
+
+### Why the helper needs administrator rights
+
+Setting the GPU power target, switching Low Power Mode and pausing other users' apps all need root. The helper does
+only those things plus reading `powermetrics`, runs no commands sent by clients, and clamps every level. See
+[SECURITY.md](SECURITY.md) for exactly what it can do and the known limitation of ad-hoc signing.
+
 ## Uninstall
 
 In the app: **Settings ▸ Helper ▸ Uninstall…** (one admin prompt), then quit the app and
@@ -205,7 +260,10 @@ from the saved state, and removes the plist, the helper, `plctl`, the state fold
 ## Verify it yourself
 
 ```bash
-scripts/verify.sh     # stress loads at 100 / 50 / 10 % for CPU, GPU and linked, then "off"
+scripts/verify.sh          # quick check: 100 / 50 / 10 % for CPU, GPU and linked, then "off", plus a restart test
+scripts/benchmark.sh all   # the numbers in docs/benchmarks.md (2 runs per setting)
+scripts/llm-benchmark.py --url http://127.0.0.1:8000/v1 --model <id>   # any local OpenAI-compatible LLM server
+swift run -c release plwallets Resources/donate                         # wallet and QR checks
 ```
 
 Logs: `/Library/Logs/PerfLimiter-helper.log`.
