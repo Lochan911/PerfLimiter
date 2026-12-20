@@ -30,6 +30,7 @@ private struct GeneralTab: View {
                     Text("CPU %").tag("cpu")
                     Text("CPU % and GPU %").tag("cpugpu")
                 }
+                Toggle("Show “Buy me a beer” in the menu-bar window", isOn: $model.showSupportButton)
                 Text("While limits are on, the menu bar always shows the active levels. Limits also come back after a restart: the helper starts at boot and reapplies them, even before you log in.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -232,6 +233,7 @@ private struct HelperTab: View {
 }
 
 private struct AboutTab: View {
+    @EnvironmentObject var model: AppModel
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -243,6 +245,17 @@ private struct AboutTab: View {
                 row("Neural Engine", "N/A", .gray, "macOS exposes no control for the Neural Engine. PerfLimiter shows its power and an activity estimate only.")
                 Text("Tested and not possible: CPU core offlining (cpuctl, refused by the kernel), the CLPC power-target API (needs an Apple-only entitlement).")
                     .font(.caption).foregroundStyle(.secondary)
+                Divider().padding(.vertical, 4)
+                Text("PerfLimiter \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · MIT License")
+                    .font(.callout.weight(.medium))
+                Text("PerfLimiter is free and open source. If it makes your Mac experience better, consider supporting its development.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Link("Website", destination: URL(string: "https://lochan911.github.io/PerfLimiter/")!)
+                    Link("Source code", destination: URL(string: "https://github.com/Lochan911/PerfLimiter")!)
+                    Button("Buy me a beer") { model.donation.page = .home; model.settingsTab = "support" }
+                }
+                .controlSize(.small)
             }
             .padding(20)
         }

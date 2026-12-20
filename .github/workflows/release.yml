@@ -27,6 +27,11 @@ jobs:
       - name: Verify signature
         run: codesign --verify --deep --strict build/PerfLimiter.app
 
+      - name: Verify donation wallets
+        run: |
+          swift build -c release --product plwallets
+          .build/release/plwallets build/PerfLimiter.app/Contents/Resources/donate
+
       - name: Package DMG and zip
         run: |
           v="${GITHUB_REF_NAME#v}"

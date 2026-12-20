@@ -1,0 +1,18 @@
+{
+  "checked": "2026-12-20",
+  "note": "Provider fees and minimums change; check the provider's page before buying. PerfLimiter has no partnership with these providers and earns nothing from them.",
+  "providers": [
+    {
+      "name": "Coinbase",
+      "role": "recommended",
+      "url": "https://www.coinbase.com/",
+      "note": "Buy with a debit card in the Coinbase app, then Send. Works for BTC, ETH, ETH on Base, SOL and USDC on Solana. Card fee about 3.99%; identity check required. Sending on Solana or Base costs cents."
+    },
+    {
+      "name": "MoonPay",
+      "role": "alternative",
+      "url": "https://www.moonpay.com/buy",
+      "note": "Sends straight to the address you paste. Minimum purchase $20 / €20 / £20 and fees about 4.5% (at least $3.99), so it suits tips of $20 or more. Not available in every region."
+    }
+  ]
+}

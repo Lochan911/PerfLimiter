@@ -40,17 +40,9 @@ jobs:
           test -f build/PerfLimiter.app/Contents/Library/LaunchServices/com.perflimiter.helper
           test -f build/PerfLimiter.app/Contents/Resources/donate/wallets.json
 
-      - name: Check donation QR fingerprints
-        run: |
-          cd Resources/donate
-          python3 - <<'PY'
-          import hashlib, json
-          wallets = json.load(open("wallets.json"))["wallets"]
-          bad = [w["id"] for w in wallets
-                 if hashlib.sha256(open(w["qr"], "rb").read()).hexdigest() != w["sha256"]]
-          assert not bad, f"QR fingerprint mismatch: {bad}"
-          print(f"{len(wallets)} QR images match wallets.json")
-          PY
+      - name: Verify donation wallets
+        # Approved addresses, network checksums, QR fingerprints and QR read-back.
+        run: .build/release/plwallets Resources/donate
 
       - name: Build DMG
         run: scripts/make-dmg.sh build/PerfLimiter.app "dev-${GITHUB_SHA::7}" .

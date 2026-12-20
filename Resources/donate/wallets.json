@@ -71,7 +71,8 @@
       "address": "GB4ANTTJ4NN7G6KWGGO3TTCCLYOH45J6PMS2DUDN2TDLSBOO66PU7JEI",
       "qr": "qr/usdc-stellar.jpeg",
       "sha256": "9d6d4887d127c244fce36c2383d960edccf05726c67f368b0d4298c80ffc685f",
-      "qr_payload_verified": true
+      "qr_payload_verified": true,
+      "disabled": "This Stellar account is not activated yet (checked 2026-12-20: no account on the network), so a USDC payment to it would fail. Please use another option."
     },
     {
       "id": "usdc-arc",

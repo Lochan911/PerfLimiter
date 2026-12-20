@@ -23,12 +23,25 @@ enum Snapshot {
     }
 
     private static func renderTabs(_ tabs: [String], model: AppModel, dir: String) {
-        guard let tab = tabs.first else { NSApp.terminate(nil); return }
+        guard let tab = tabs.first else { renderSupport([.home, .crypto, .noCrypto], model: model, dir: dir); return }
         model.settingsTab = tab
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             MainActor.assumeIsolated {
                 render(SettingsView().environmentObject(model), name: "settings-\(tab)", in: dir)
                 renderTabs(Array(tabs.dropFirst()), model: model, dir: dir)
+            }
+        }
+    }
+
+    private static func renderSupport(_ pages: [DonationModel.Page], model: AppModel, dir: String) {
+        guard let page = pages.first else { NSApp.terminate(nil); return }
+        model.donation.load()
+        model.donation.page = page
+        if page == .crypto { model.donation.prices.refreshIfNeeded() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (page == .crypto ? 4 : 1)) {
+            MainActor.assumeIsolated {
+                render(SupportView(donation: model.donation).frame(width: 560, height: 470), name: "support-\(page)", in: dir)
+                renderSupport(Array(pages.dropFirst()), model: model, dir: dir)
             }
         }
     }

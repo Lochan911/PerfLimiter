@@ -50,6 +50,10 @@ final class AppModel: ObservableObject {
     @Published var settingsTab = "general"
     @Published var showTopApps = false
     /// What the menu bar shows while limits are off: "icon", "cpu" or "cpugpu".
+    /// The "Buy me a beer" button in the menu-bar window. Turning it off is permanent until turned back on.
+    @Published var showSupportButton = UserDefaults.standard.object(forKey: "showSupportButton") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showSupportButton, forKey: "showSupportButton") }
+    }
     @Published var menuBarStyle = UserDefaults.standard.string(forKey: "menuBarStyle") ?? "icon" {
         didSet { UserDefaults.standard.set(menuBarStyle, forKey: "menuBarStyle") }
     }

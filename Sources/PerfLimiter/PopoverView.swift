@@ -23,10 +23,12 @@ struct PopoverView: View {
                 Button { model.settingsTab = "general"; NSApp.activate(ignoringOtherApps: true); openSettings() } label: {
                     Label("Settings…", systemImage: "gearshape")
                 }
-                Button { model.settingsTab = "support"; NSApp.activate(ignoringOtherApps: true); openSettings() } label: {
-                    Label("Buy me a beer", systemImage: "mug.fill")
+                if model.showSupportButton {
+                    Button { model.donation.page = .home; model.settingsTab = "support"; NSApp.activate(ignoringOtherApps: true); openSettings() } label: {
+                        Label("Buy me a beer", systemImage: "mug.fill")
+                    }
+                    .help("PerfLimiter is free. Tips are welcome, never required. You can hide this in Settings.")
                 }
-                .help("PerfLimiter is free. Tips are welcome, never required.")
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
             }

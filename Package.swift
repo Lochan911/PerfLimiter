@@ -9,14 +9,17 @@ let package = Package(
         .executable(name: "com.perflimiter.helper", targets: ["PerfLimiterHelper"]),
         .executable(name: "plctl", targets: ["plctl"]),
         .executable(name: "plbench", targets: ["plbench"]),
+        .executable(name: "plwallets", targets: ["plwallets"]),
     ],
     targets: [
+        .target(name: "DonationKit"),
         .target(name: "PerfLimiterShared", linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("Metal")]),
-        .executableTarget(name: "PerfLimiter", dependencies: ["PerfLimiterShared"],
+        .executableTarget(name: "PerfLimiter", dependencies: ["PerfLimiterShared", "DonationKit"],
                           linkerSettings: [.linkedFramework("ServiceManagement")]),
         .executableTarget(name: "PerfLimiterHelper", dependencies: ["PerfLimiterShared"]),
         .executableTarget(name: "plctl", dependencies: ["PerfLimiterShared"]),
         .executableTarget(name: "plbench", linkerSettings: [.linkedFramework("Metal")]),
+        .executableTarget(name: "plwallets", dependencies: ["DonationKit"]),
     ],
     swiftLanguageModes: [.v5]
 )
