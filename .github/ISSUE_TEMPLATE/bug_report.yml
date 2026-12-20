@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. If the Mac is stuck slow, open PerfLimiter and switch **Limit performance** off, or run `plctl off`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Set GPU to 50 %
+        2. Run …
+    validations:
+      required: true
+  - type: textarea
+    id: chip
+    attributes:
+      label: Output of `plctl chip`
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "27.3"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PerfLimiter version
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Helper log
+      description: Last lines of `/Library/Logs/PerfLimiter-helper.log`, if relevant.
+      render: text

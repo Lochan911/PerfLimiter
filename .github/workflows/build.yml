@@ -4,15 +4,59 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    name: Build (macOS, Apple Silicon)
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Swift version
-        run: swift --version
+      - uses: actions/checkout@v7
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          swift --version
+
       - name: Build all targets
         run: swift build -c release
+
       - name: Build app bundle
         run: scripts/build-app.sh
+
+      - name: Check bundle and signature
+        run: |
+          codesign --verify --deep --strict build/PerfLimiter.app
+          test -x build/PerfLimiter.app/Contents/MacOS/PerfLimiter
+          test -x build/PerfLimiter.app/Contents/MacOS/plctl
+          test -f build/PerfLimiter.app/Contents/Library/LaunchServices/com.perflimiter.helper
+          test -f build/PerfLimiter.app/Contents/Resources/donate/wallets.json
+
+      - name: Check donation QR fingerprints
+        run: |
+          cd Resources/donate
+          python3 - <<'PY'
+          import hashlib, json
+          wallets = json.load(open("wallets.json"))["wallets"]
+          bad = [w["id"] for w in wallets
+                 if hashlib.sha256(open(w["qr"], "rb").read()).hexdigest() != w["sha256"]]
+          assert not bad, f"QR fingerprint mismatch: {bad}"
+          print(f"{len(wallets)} QR images match wallets.json")
+          PY
+
+      - name: Zip app
+        run: ditto -c -k --keepParent build/PerfLimiter.app PerfLimiter-${{ github.sha }}.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PerfLimiter-${{ github.sha }}
+          path: PerfLimiter-${{ github.sha }}.zip
+          retention-days: 14

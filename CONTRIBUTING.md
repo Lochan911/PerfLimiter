@@ -1,6 +1,7 @@
 # Contributing to PerfLimiter
 
-Thanks for helping. A few notes keep things smooth.
+Thanks for helping. A few notes keep things smooth. Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Build and test
 
@@ -15,11 +16,9 @@ The Command Line Tools alone are enough. Xcode is not required.
 
 ## Results from other Macs
 
-Results from Macs other than the M4 Max are the most useful contribution. Open an issue with:
-
-1. the output of `plctl chip`,
-2. the output of `scripts/verify.sh`,
-3. your macOS version.
+Results from Macs other than the M4 Max are the most useful contribution. Open a
+[**Results from my Mac**](../../issues/new?template=mac_results.yml) issue with the output of
+`plctl chip`, the output of `scripts/verify.sh`, and your macOS version.
 
 ## Ground rules
 
@@ -32,3 +31,11 @@ Results from Macs other than the M4 Max are the most useful contribution. Open a
 
 - Keep one change per pull request, and describe how you tested it. Include measurements if the change affects a limit.
 - Update `CHANGELOG.md` under an "Unreleased" heading.
+- CI must pass: it builds every target, builds the app bundle, checks its signature and checks
+  the donation QR fingerprints.
+
+## Releases
+
+Maintainers bump `CFBundleShortVersionString` in `Resources/Info.plist`, move the
+"Unreleased" notes in `CHANGELOG.md` under the new version, then push a `vX.Y.Z` tag.
+The Release workflow builds the app, attaches the zip and its SHA-256, and publishes the notes.
