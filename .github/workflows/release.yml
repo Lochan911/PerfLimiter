@@ -27,12 +27,15 @@ jobs:
       - name: Verify signature
         run: codesign --verify --deep --strict build/PerfLimiter.app
 
-      - name: Package
+      - name: Package DMG and zip
         run: |
-          name="PerfLimiter-${GITHUB_REF_NAME#v}.zip"
-          ditto -c -k --keepParent build/PerfLimiter.app "$name"
-          shasum -a 256 "$name" > "$name.sha256"
-          cat "$name.sha256"
+          v="${GITHUB_REF_NAME#v}"
+          scripts/make-dmg.sh build/PerfLimiter.app "$v" .
+          ditto -c -k --keepParent build/PerfLimiter.app "PerfLimiter-$v.zip"
+          for f in "PerfLimiter-$v.dmg" "PerfLimiter-$v.zip"; do
+            shasum -a 256 "$f" > "$f.sha256"
+            cat "$f.sha256"
+          done
 
       - name: Release notes from CHANGELOG
         run: |
@@ -43,7 +46,7 @@ jobs:
             on {print}
           ' CHANGELOG.md > notes.md
           test -s notes.md || { echo "No CHANGELOG entry for $v"; exit 1; }
-          printf '\n---\n**Install:** unzip, move PerfLimiter to Applications, then run\n`xattr -dr com.apple.quarantine /Applications/PerfLimiter.app` (the build is ad-hoc signed).\nVerify the download with `shasum -a 256 -c PerfLimiter-%s.zip.sha256`.\n' "$v" >> notes.md
+          sed "s/VERSION/$v/g" .github/release-install.md >> notes.md
 
       - name: Publish
         env:
@@ -52,4 +55,5 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "PerfLimiter $v" --notes-file notes.md \
+            "PerfLimiter-$v.dmg" "PerfLimiter-$v.dmg.sha256" \
             "PerfLimiter-$v.zip" "PerfLimiter-$v.zip.sha256"

@@ -13,8 +13,9 @@ All notable changes to this project are documented here. The format follows
 - Screenshots in the README, rendered from the real app by `PERFLIMITER_SNAPSHOT_DIR=<dir>`.
 - Continuous integration: every push and pull request is built on a GitHub Apple Silicon runner,
   the bundle signature is checked, and the donation QR fingerprints are verified.
-- Release automation: pushing a `vX.Y.Z` tag builds the app, attaches the zip and its SHA-256,
-  and takes the release notes from this file.
+- **DMG installer:** open it and drag PerfLimiter into Applications (`scripts/make-dmg.sh`).
+- Release automation: pushing a `vX.Y.Z` tag builds the app, attaches the DMG, the zip and their
+  SHA-256 files, and takes the release notes from this file.
 - Issue forms, a pull request template, a code of conduct, Dependabot for workflow actions,
   and an `.editorconfig`.
 

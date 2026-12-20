@@ -52,11 +52,11 @@ jobs:
           print(f"{len(wallets)} QR images match wallets.json")
           PY
 
-      - name: Zip app
-        run: ditto -c -k --keepParent build/PerfLimiter.app PerfLimiter-${{ github.sha }}.zip
+      - name: Build DMG
+        run: scripts/make-dmg.sh build/PerfLimiter.app "dev-${GITHUB_SHA::7}" .
 
       - uses: actions/upload-artifact@v7
         with:
-          name: PerfLimiter-${{ github.sha }}
-          path: PerfLimiter-${{ github.sha }}.zip
+          name: PerfLimiter-dev-${{ github.sha }}
+          path: PerfLimiter-dev-*.dmg
           retention-days: 14

@@ -67,14 +67,18 @@ Tested and **not possible** on this Mac:
 
 ### Download
 
-1. Download `PerfLimiter-<version>.zip` from the [latest release](../../releases/latest), unzip it, and move `PerfLimiter.app` to `/Applications`.
-   Optionally check it against the `.sha256` file next to it: `shasum -a 256 -c PerfLimiter-<version>.zip.sha256`.
-2. The app is not notarized by Apple, so macOS blocks it the first time. Right-click the app,
-   choose **Open**, then confirm. Or run:
+1. Download **`PerfLimiter-<version>.dmg`** from the [latest release](../../releases/latest).
+2. Open it and drag **PerfLimiter** into **Applications**.
+3. PerfLimiter isn't notarized by Apple (that needs a paid developer account), so macOS blocks it
+   the first time. Open it once, click **Done**, then go to **System Settings → Privacy & Security**
+   and click **Open Anyway**. Or run once:
 
    ```bash
    xattr -dr com.apple.quarantine /Applications/PerfLimiter.app
    ```
+
+The release also has a `.zip` with the same app. Each file has a `.sha256` next to it, so you can
+check a download with `shasum -a 256 -c PerfLimiter-<version>.dmg.sha256`.
 
 ### Build from source
 
