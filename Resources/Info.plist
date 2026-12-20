@@ -2,18 +2,31 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>com.perflimiter.app</string>
-	<key>CFBundleName</key><string>PerfLimiter</string>
-	<key>CFBundleDisplayName</key><string>PerfLimiter</string>
-	<key>CFBundleExecutable</key><string>PerfLimiter</string>
-	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.0.0</string>
-	<key>CFBundleVersion</key><string>1</string>
-	<key>CFBundleIconFile</key><string>AppIcon</string>
-	<key>LSMinimumSystemVersion</key><string>14.0</string>
-	<key>LSUIElement</key><true/>
-	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
-	<key>NSHumanReadableCopyright</key><string>PerfLimiter</string>
-	<key>NSHighResolutionCapable</key><true/>
+	<key>CFBundleDisplayName</key>
+	<string>PerfLimiter</string>
+	<key>CFBundleExecutable</key>
+	<string>PerfLimiter</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.perflimiter.app</string>
+	<key>CFBundleName</key>
+	<string>PerfLimiter</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.1</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>PerfLimiter</string>
 </dict>
 </plist>

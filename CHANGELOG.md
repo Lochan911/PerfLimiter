@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-20
+
+### Fixed
+- The memory reading in the menu-bar window no longer wraps onto two lines on Macs with large RAM.
+
+### Added
+- Screenshots in the README, rendered from the real app by `PERFLIMITER_SNAPSHOT_DIR=<dir>`.
+- Continuous integration: every push and pull request is built on a GitHub Apple Silicon runner,
+  the bundle signature is checked, and the donation QR fingerprints are verified.
+- Release automation: pushing a `vX.Y.Z` tag builds the app, attaches the zip and its SHA-256,
+  and takes the release notes from this file.
+- Issue forms, a pull request template, a code of conduct, Dependabot for workflow actions,
+  and an `.editorconfig`.
+
 ## [1.0.0] — 2026-12-20
 
 First public release.
@@ -22,3 +36,6 @@ First public release.
 - **`plctl` command-line tool:** `status`, `set`, `off`, `watch`, `pm`, `chip`, `restart`, `shutdown`.
 - **`plbench` and `scripts/verify.sh`** to measure each level on your own Mac.
 - **Buy me a beer:** crypto QR codes, shown only after a fingerprint check and a check that the QR reads back as exactly the listed address.
+
+[1.0.1]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/Lochan911/PerfLimiter/releases/tag/v1.0.0
