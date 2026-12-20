@@ -1,0 +1,86 @@
+{
+  "default": "btc",
+  "wallets": [
+    {
+      "id": "btc",
+      "asset": "BTC",
+      "network": "Bitcoin",
+      "address": "bc1qm3g4r4atgx02znkguka3gwc96vvgrsr8dfafpd",
+      "qr": "qr/btc.jpeg",
+      "sha256": "ded672d17ddeb232ce6b0a7587cb78297dc45871bc19854d2bd435d23443fcc8",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "usdt-tron",
+      "asset": "USDT",
+      "network": "TRON (TRC-20)",
+      "address": "TYPhbQ2Ns41AehbecbHhT8XWMMF5ocXFbp",
+      "qr": "qr/usdt-tron.jpeg",
+      "sha256": "76318d178cbc317231d28087710cab259d37abbc2c631095a75f21bf7e147a12",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "usdc-solana",
+      "asset": "USDC",
+      "network": "Solana (SPL)",
+      "address": "FRYG9ezST2YBkYfP815kVTag58WrXEGnzvoWCpQKxJWo",
+      "qr": "qr/usdc-solana.jpeg",
+      "sha256": "d5b3b3bc982622cdbedbf45c38f02b116655027dbcaf62345d08e0645b72230e",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "eth-mainnet",
+      "asset": "ETH",
+      "network": "Ethereum Mainnet",
+      "address": "0x6363E26381820f72a0Af321f75CdbfC8Ea1777E1",
+      "qr": "qr/eth-mainnet.jpeg",
+      "sha256": "b881638ad94ed57a24e17bcdad08a39def84f359a43585aa6b0c0c6ba1334f6c",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "sol",
+      "asset": "SOL",
+      "network": "Solana",
+      "address": "FRYG9ezST2YBkYfP815kVTag58WrXEGnzvoWCpQKxJWo",
+      "qr": "qr/sol.jpeg",
+      "sha256": "d5b3b3bc982622cdbedbf45c38f02b116655027dbcaf62345d08e0645b72230e",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "bnb",
+      "asset": "BNB",
+      "network": "BNB Smart Chain (BEP-20)",
+      "address": "0x6363E26381820f72a0Af321f75CdbfC8Ea1777E1",
+      "qr": "qr/bnb.jpeg",
+      "sha256": "86f10a4b7f5aff43dca7d57fc8ed9def12e5283f8e8c6dd9e87c5bfe45e83dc4",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "eth-base",
+      "asset": "ETH",
+      "network": "Base",
+      "address": "0x6363E26381820f72a0Af321f75CdbfC8Ea1777E1",
+      "qr": "qr/eth-base.jpeg",
+      "sha256": "b0a467ffb8d84c55682a4db35c5ae5f7746783ee17f3d3e27fcce09bcad393e0",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "usdc-stellar",
+      "asset": "USDC",
+      "network": "Stellar",
+      "address": "GB4ANTTJ4NN7G6KWGGO3TTCCLYOH45J6PMS2DUDN2TDLSBOO66PU7JEI",
+      "qr": "qr/usdc-stellar.jpeg",
+      "sha256": "9d6d4887d127c244fce36c2383d960edccf05726c67f368b0d4298c80ffc685f",
+      "qr_payload_verified": true
+    },
+    {
+      "id": "usdc-arc",
+      "asset": "USDC",
+      "network": "Arc",
+      "address": "0x6363E26381820f72a0Af321f75CdbfC8Ea1777E1",
+      "qr": "qr/usdc-arc.jpeg",
+      "sha256": "63ca27c50cee276096ed00795e229bfd1b0e011411edbfd7393a292c1162d3c3",
+      "qr_payload_verified": true
+    }
+  ]
+}

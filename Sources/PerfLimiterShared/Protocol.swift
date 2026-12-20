@@ -1,0 +1,114 @@
+// Protocol.swift — the contract between PerfLimiter.app / plctl and the root helper.
+import Foundation
+
+public enum PL {
+    public static let helperLabel = "com.perflimiter.helper"
+    public static let machService = "com.perflimiter.helper"
+    public static let appBundleID = "com.perflimiter.app"
+    public static let ctlIdentifier = "com.perflimiter.plctl"
+    public static let helperVersion = "1.0.0"
+    public static let helperPath = "/Library/PrivilegedHelperTools/com.perflimiter.helper"
+    public static let daemonPlistPath = "/Library/LaunchDaemons/com.perflimiter.helper.plist"
+    public static let stateDir = "/Library/Application Support/PerfLimiter"
+    public static let statePath = stateDir + "/state.json"
+    public static let logPath = "/Library/Logs/PerfLimiter-helper.log"
+    /// The allowed levels: 0, 10, … 100.
+    public static let levels = Array(stride(from: 0, through: 100, by: 10))
+}
+
+/// What happens to active limits when the app goes away.
+public enum AppExitPolicy: String, Codable, Sendable, CaseIterable {
+    case keep       // limits stay (and come back after a reboot)
+    case release    // limits are removed
+}
+
+/// The user's requested limits. Stored by the helper at PL.statePath so it survives reboot.
+public struct LimitConfig: Codable, Sendable, Equatable {
+    /// false = "Let macOS manage": nothing is applied, everything restored.
+    public var enabled: Bool = false
+    public var linked: Bool = false
+    public var cpuLevel: Int = 100      // 0...100 step 10
+    public var gpuLevel: Int = 100
+    /// GPU power that counts as "100 %". Starts as an estimate from the GPU core count
+    /// (≈ 68 W on a 40-core M4 Max); Calibrate measures the real value.
+    public var gpuReferenceWatts: Double = ChipInfo.current.estimatedGPUPeakWatts
+    /// Lowest GPU cap the helper will ever set (keeps the desktop responsive at 0 %).
+    public var gpuFloorWatts: Double = 1
+    /// Also switch macOS Low Power Mode on when the CPU level is ≤ this value (nil = never).
+    public var lowPowerModeAtOrBelow: Int? = 50
+    /// Duty-cycle (pause/resume) heavy apps so their CPU time matches the level.
+    public var dutyCycleEnabled: Bool = true
+    /// Throttled apps are also confined to the efficiency cores when CPU ≤ this level.
+    public var efficiencyCoresAtOrBelow: Int = 30
+    /// Extra process names that must never be paused.
+    public var excludedApps: [String] = []
+    public var onAppQuit: AppExitPolicy = .keep
+    /// On an app crash (connection lost without a goodbye) limits are always released
+    /// unless this is true.
+    public var keepOnAppCrash: Bool = false
+    public init() {}
+
+    public var effectiveCPU: Int { cpuLevel }
+    public var effectiveGPU: Int { linked ? cpuLevel : gpuLevel }
+
+    public static func clampLevel(_ v: Int) -> Int { min(100, max(0, Int((Double(v) / 10).rounded()) * 10)) }
+}
+
+/// One mechanism's live state, reported back to the UI so it can show exactly what is applied.
+public struct MechanismStatus: Codable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var title: String
+    public var kind: Kind
+    public var available: Bool
+    public var active: Bool
+    public var detail: String
+    public enum Kind: String, Codable, Sendable { case real, approximate, readOnly }
+    public init(id: String, title: String, kind: Kind, available: Bool, active: Bool, detail: String) {
+        self.id = id; self.title = title; self.kind = kind; self.available = available; self.active = active; self.detail = detail
+    }
+}
+
+public struct HelperStatus: Codable, Sendable, Equatable {
+    public var version: String = PL.helperVersion
+    public var config = LimitConfig()
+    public var applied: Bool = false
+    public var mechanisms: [MechanismStatus] = []
+    public var onlineCores: Int = 0
+    public var totalCores: Int = 0
+    public var gpuCapW: Double? = nil
+    public var lowPowerMode: Bool = false
+    public var throttledProcesses: [String] = []
+    public var lastEvent: String = ""
+    public var safeMode: Bool = false
+    public init() {}
+}
+
+/// XPC interface exported by the helper. Payloads are JSON (LimitConfig / HelperStatus).
+@objc public protocol PerfLimiterHelperProtocol {
+    func status(reply: @escaping (Data) -> Void)
+    /// Applies (or, with enabled = false, fully releases) a configuration and persists it.
+    func apply(config: Data, reply: @escaping (Data) -> Void)
+    /// Removes every limit, restores power settings, persists enabled = false.
+    func releaseAll(reply: @escaping (Data) -> Void)
+    /// The app calls this every few seconds; lets the helper detect crashes.
+    func heartbeat(reply: @escaping (Bool) -> Void)
+    /// Sent by the app on a normal quit, so the helper can tell a quit from a crash.
+    func appWillQuit(reply: @escaping (Bool) -> Void)
+    /// A one-shot `powermetrics` sample (CPU/GPU/ANE power and clocks), root only.
+    func powermetricsSnapshot(reply: @escaping (String) -> Void)
+    /// A telemetry sample taken as root (CPU energy counters need root on recent macOS).
+    func telemetry(reply: @escaping (Data) -> Void)
+    /// Stops the daemon after releasing everything (used by the uninstaller).
+    func shutdown(reply: @escaping (Bool) -> Void)
+    /// Stops and lets launchd start the helper again, exactly as after a reboot (limits stay on).
+    func restart(reply: @escaping (Bool) -> Void)
+}
+
+public extension LimitConfig {
+    func json() -> Data { (try? JSONEncoder().encode(self)) ?? Data() }
+    static func from(_ d: Data) -> LimitConfig? { try? JSONDecoder().decode(LimitConfig.self, from: d) }
+}
+public extension HelperStatus {
+    func json() -> Data { (try? JSONEncoder().encode(self)) ?? Data() }
+    static func from(_ d: Data) -> HelperStatus? { try? JSONDecoder().decode(HelperStatus.self, from: d) }
+}

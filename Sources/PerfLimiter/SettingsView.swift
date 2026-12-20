@@ -1,0 +1,256 @@
+// SettingsView.swift — the settings window.
+import SwiftUI
+import PerfLimiterShared
+
+struct SettingsView: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        TabView(selection: $model.settingsTab) {
+            GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
+            LimitsTab().tabItem { Label("Limits", systemImage: "slider.horizontal.3") }.tag("limits")
+            MonitorTab().tabItem { Label("Monitor", systemImage: "waveform.path.ecg") }.tag("monitor")
+            HelperTab().tabItem { Label("Helper", systemImage: "lock.shield") }.tag("helper")
+            AboutTab().tabItem { Label("How it works", systemImage: "info.circle") }.tag("about")
+            SupportView(donation: model.donation).tabItem { Label("Support", systemImage: "mug.fill") }.tag("support")
+        }
+        .animation(.easeInOut(duration: 0.2), value: model.settingsTab)
+        .environmentObject(model)
+        .frame(width: 560, height: 470)
+    }
+}
+
+private struct GeneralTab: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Open PerfLimiter at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                Picker("Menu bar shows", selection: $model.menuBarStyle) {
+                    Text("Icon only").tag("icon")
+                    Text("CPU %").tag("cpu")
+                    Text("CPU % and GPU %").tag("cpugpu")
+                }
+                Text("While limits are on, the menu bar always shows the active levels. Limits also come back after a restart: the helper starts at boot and reapplies them, even before you log in.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
+                Picker("When PerfLimiter quits", selection: Binding(get: { model.config.onAppQuit }, set: { v in model.update { $0.onAppQuit = v } })) {
+                    Text("Keep limits (and reapply after restart)").tag(AppExitPolicy.keep)
+                    Text("Remove limits").tag(AppExitPolicy.release)
+                }
+                Toggle("Keep limits if PerfLimiter crashes", isOn: Binding(get: { model.config.keepOnAppCrash }, set: { v in model.update { $0.keepOnAppCrash = v } }))
+                Text("Failsafe: unless you turn this on, an unexpected crash of the app removes every limit so your Mac can't be left stuck throttled. Paused apps are always resumed if the helper itself dies.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { Text("Safety") }
+        }
+        .formStyle(.grouped)
+        .disabled(!model.helperReachable)
+    }
+}
+
+private struct LimitsTab: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("GPU 100 % equals") {
+                    HStack {
+                        TextField("", value: Binding(get: { model.config.gpuReferenceWatts }, set: { v in model.update { $0.gpuReferenceWatts = v } }),
+                                  format: .number.precision(.fractionLength(0)))
+                            .frame(width: 60).multilineTextAlignment(.trailing)
+                        Text("W")
+                        Button(model.calibrating ? "Measuring…" : "Calibrate") { model.calibrateGPU() }
+                            .disabled(model.calibrating || !model.helperReachable)
+                    }
+                }
+                if !model.calibrationMessage.isEmpty {
+                    Text(model.calibrationMessage).font(.caption).foregroundStyle(.secondary)
+                }
+                LabeledContent("GPU 0 % floor") {
+                    HStack {
+                        TextField("", value: Binding(get: { model.config.gpuFloorWatts }, set: { v in model.update { $0.gpuFloorWatts = v } }),
+                                  format: .number.precision(.fractionLength(1)))
+                            .frame(width: 60).multilineTextAlignment(.trailing)
+                        Text("W")
+                    }
+                }
+                Text("The GPU limit is a firmware power target: at 50 % with 70 W as 100 %, the GPU is held at 35 W. Calibrate runs a 6-second full GPU load to measure your Mac's real maximum.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { Text("GPU") }
+
+            Section {
+                Picker("Low Power Mode at CPU", selection: Binding(get: { model.config.lowPowerModeAtOrBelow ?? -1 },
+                                                                    set: { v in model.update { $0.lowPowerModeAtOrBelow = v < 0 ? nil : v } })) {
+                    Text("Never").tag(-1)
+                    ForEach([90, 80, 70, 60, 50, 40, 30, 20, 10, 0], id: \.self) { Text("≤ \($0) %").tag($0) }
+                }
+                Toggle("Pause and resume heavy apps to hold the CPU budget", isOn: Binding(get: { model.config.dutyCycleEnabled }, set: { v in model.update { $0.dutyCycleEnabled = v } }))
+                Picker("Move throttled apps to efficiency cores at CPU", selection: Binding(get: { model.config.efficiencyCoresAtOrBelow },
+                                                                                             set: { v in model.update { $0.efficiencyCoresAtOrBelow = v } })) {
+                    Text("Never").tag(-1)
+                    ForEach([90, 70, 50, 30, 20, 10, 0], id: \.self) { Text("≤ \($0) %").tag($0) }
+                }
+                LabeledContent("Never pause") {
+                    TextField("App names, comma separated", text: Binding(
+                        get: { model.config.excludedApps.joined(separator: ", ") },
+                        set: { v in model.update { $0.excludedApps = v.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } } }))
+                }
+                Text("Apple Silicon has no CPU clock or power cap that third-party apps can set. The CPU level is enforced as a CPU-time budget: apps using more than their share are paused for a fraction of every 100 ms. System processes and the window server are never paused.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { Text("CPU") }
+        }
+        .formStyle(.grouped)
+        .disabled(!model.helperReachable)
+    }
+}
+
+private struct MonitorTab: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        let s = model.sample
+        ScrollView {
+            VStack(spacing: 10) {
+                chipCard
+                chart("CPU usage", Palette.cpu, model.cpuHistory.values, 1, String(format: "%.0f %%", s.cpuUsage * 100))
+                chart("GPU usage", Palette.gpu, model.gpuHistory.values, 1, String(format: "%.0f %%", s.gpuUsage * 100))
+                chart(s.cpuPowerEstimated ? "CPU power (≈ chip − GPU − ANE)" : "CPU power", Palette.cpu, model.cpuPowerHistory.values, nil, s.cpuPowerW.watts)
+                chart("GPU power", Palette.gpu, model.gpuPowerHistory.values, nil, s.gpuPowerW.watts, guide: s.gpuCapW)
+                chart("Neural Engine activity (estimate)", Palette.ane, model.aneHistory.values, 1, s.anePowerW.watts)
+                chart("SoC temperature", Palette.temp, model.tempHistory.values, nil, String(format: "%.1f °C", s.socTempC))
+                if s.memTotalGB > 0 {
+                    chart("Memory used" + (s.swapUsedGB > 0.05 ? String(format: " · swap %.1f GB", s.swapUsedGB) : ""), .teal,
+                          model.memHistory.values, 1, String(format: "%.1f / %.0f GB", s.memUsedGB, s.memTotalGB))
+                }
+                if s.systemPowerW > 0 {
+                    chart("Whole Mac power (SMC)", .yellow, model.systemPowerHistory.values, nil, s.systemPowerW.watts)
+                }
+                if !s.fanRPM.isEmpty {
+                    Card {
+                        HStack {
+                            Text("Fans").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(s.fanRPM.map { $0 < 1 ? "off" : String(format: "%.0f rpm", $0) }.joined(separator: " · "))
+                                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        }
+                    }
+                }
+                if s.totalCores > 0 {
+                    Card {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Per core").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                            HStack(alignment: .bottom, spacing: 3) {
+                                ForEach(Array(s.perCoreUsage.enumerated()), id: \.offset) { _, u in
+                                    RoundedRectangle(cornerRadius: 2).fill(Palette.cpu.opacity(0.25 + 0.75 * u))
+                                        .frame(height: max(3, 40 * u))
+                                }
+                            }
+                            .frame(height: 40, alignment: .bottom)
+                        }
+                    }
+                }
+            }
+            .padding()
+        }
+    }
+    private var chipCard: some View {
+        let c = model.chip
+        return Card {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Image(systemName: "cpu.fill").foregroundStyle(Palette.cpu)
+                    Text(c.name).font(.system(size: 13, weight: .semibold))
+                    Text(c.modelID).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(String(format: "%.0f GB", c.memoryGB)).font(.caption).foregroundStyle(.secondary)
+                }
+                Text("\(c.performanceCores) performance + \(c.efficiencyCores) efficiency cores · \(c.gpuCores)-core GPU (\(c.gpuDriver.isEmpty ? "unknown driver" : c.gpuDriver))")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    Badge(text: c.hasGPUPowerCap ? "GPU CAP" : "GPU READ-ONLY", color: c.hasGPUPowerCap ? Palette.free : .gray)
+                    Badge(text: c.hasNeuralEngine ? "ANE READ-ONLY" : "NO ANE", color: .gray)
+                    Badge(text: c.hasSMCPower ? "SMC POWER" : "NO SMC POWER", color: c.hasSMCPower ? Palette.free : .gray)
+                    if c.fanCount > 0 { Badge(text: "\(c.fanCount) FAN\(c.fanCount > 1 ? "S" : "")", color: .gray) }
+                }
+            }
+        }
+    }
+
+    private func chart(_ title: String, _ color: Color, _ v: [Double], _ max: Double?, _ now: String, guide: Double? = nil) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(now).font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .contentTransition(.numericText())
+                        .animation(.easeOut(duration: 0.3), value: now)
+                }
+                Sparkline(values: v, color: color, maxValue: max ?? Swift.max((v.max() ?? 1) * 1.15, guide ?? 0, 1), guide: guide).frame(height: 46)
+            }
+        }
+    }
+}
+
+private struct HelperTab: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Status") {
+                    HStack(spacing: 6) {
+                        Circle().fill(model.helperReachable ? Palette.free : (model.helperInstalled ? Palette.limited : .gray)).frame(width: 8, height: 8)
+                        Text(model.helperReachable ? "Running (v\(model.helperStatus?.version ?? "?"))" : model.helperInstalled ? "Installed, not responding" : "Not installed")
+                    }
+                }
+                LabeledContent("Location") { Text(PL.helperPath).font(.caption).textSelection(.enabled) }
+                HStack {
+                    Button(model.helperInstalled ? "Reinstall Helper…" : "Install Helper…") { model.installHelper() }
+                    Button("Uninstall…", role: .destructive) { model.uninstallHelper() }.disabled(!model.helperInstalled)
+                    if model.installing { ProgressView().controlSize(.small) }
+                }
+                .disabled(model.installing)
+                if !model.installMessage.isEmpty { Text(model.installMessage).font(.caption).foregroundStyle(.secondary) }
+            } header: { Text("Privileged helper") } footer: {
+                Text("The helper is a LaunchDaemon. It reapplies your limits after sleep and restart, resumes any paused app if it stops for any reason, and releases everything when it is uninstalled.")
+            }
+            Section {
+                Button(model.loadingPM ? "Sampling…" : "Take a powermetrics sample") {
+                    model.loadingPM = true
+                    model.helper.powermetrics { out in
+                        model.pm = out.split(separator: "\n").filter {
+                            $0.contains("Power") || $0.contains("frequency") || $0.contains("active residency")
+                        }.joined(separator: "\n")
+                        model.loadingPM = false
+                    }
+                }
+                .disabled(!model.helperReachable || model.loadingPM)
+                if !model.pm.isEmpty { Text(model.pm).font(.system(size: 10, design: .monospaced)).textSelection(.enabled) }
+            } header: { Text("Diagnostics") }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AboutTab: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("What is real, what is approximate").font(.title3.weight(.semibold))
+                row("GPU", "REAL", Palette.free, "A firmware power target on the GPU (AGX “SetMaxGPUAbsolutePower”). The GPU changes its clock to stay at the target. Measured on this Mac: 20 W cap → 20.0 W, 5 W → 5.0 W.")
+                row("CPU – Low Power Mode", "REAL", Palette.free, "macOS's own Low Power Mode (pmset powermode 1) lowers CPU and GPU clocks system-wide. It is a single step, so it's used for lower levels.")
+                row("CPU – efficiency cores", "REAL", Palette.free, "At low levels the throttled apps get Darwin background priority, which keeps them on the efficiency cores only.")
+                row("CPU – budget", "APPROX", Palette.limited, "Apple Silicon has no settable CPU clock or power cap. The level is enforced as a CPU-time budget by pausing and resuming heavy apps in 100 ms slices. Total CPU usage follows the slider; the effect on apps is stutter rather than a slower clock.")
+                row("Neural Engine", "N/A", .gray, "macOS exposes no control for the Neural Engine. PerfLimiter shows its power and an activity estimate only.")
+                Text("Tested and not possible: CPU core offlining (cpuctl, refused by the kernel), the CLPC power-target API (needs an Apple-only entitlement).")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(20)
+        }
+    }
+    private func row(_ t: String, _ badge: String, _ c: Color, _ d: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack { Text(t).font(.headline); Badge(text: badge, color: c) }
+            Text(d).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
