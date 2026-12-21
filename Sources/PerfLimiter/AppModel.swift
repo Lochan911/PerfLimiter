@@ -143,6 +143,14 @@ final class AppModel: ObservableObject {
 
     // Hardware page
     @Published var fans: [FanInfo] = []
+    /// What the Mac's own controller calls each fan (read once; nil where it gives no name).
+    private(set) lazy var fanControllerNames: [String?] = (0..<chip.fanCount).map { Fans.controllerName($0) }
+    /// "More settings" under the fan control is open.
+    @Published var fanMoreShown = false
+    /// Left and right are shown the other way round (the Mac does not say which fan is which).
+    @Published var fanSidesSwapped = UserDefaults.standard.bool(forKey: "fan.sidesSwapped") {
+        didSet { UserDefaults.standard.set(fanSidesSwapped, forKey: "fan.sidesSwapped") }
+    }
     @Published var hardware: [HardwareItem] = []
 
     // Charge reminder — a reminder, never a charge limit.
@@ -274,18 +282,23 @@ final class AppModel: ObservableObject {
         let watching = panelVisible || settingsVisible
         if sec % 3 == 0 { observeUserControls() }
         if sec % ((watching || config.enabled || optimizeOn) ? 3 : 12) == 0 { refreshStatus() }
-        if settingsVisible, settingsTab == "hardware", sec % 3 == 0 { refreshFans() }
+        if fansOnScreen, sec % 3 == 0 { refreshFans() }
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
         if sec % 300 == 0 { flushHistory() }
         if panelVisible, showTopApps, sec % 2 == 0 { topProcesses = top.sample(limit: 5) }
     }
 
+    /// The fan controls are visible (panel, or the Limits or Hardware page of Settings).
+    private var fansOnScreen: Bool {
+        chip.fanCount > 0 && (panelVisible || (settingsVisible && (settingsTab == "hardware" || settingsTab == "limits")))
+    }
+
     /// A window opened or closed: bring what it shows up to date at once.
     private func visibilityChanged() {
         if panelVisible || settingsVisible { refreshStatus() }
         if panelVisible, showTopApps { _ = top.sample(limit: 5) } else if !topProcesses.isEmpty { topProcesses = [] }
-        if settingsVisible, settingsTab == "hardware" { refreshFans() }
+        if fansOnScreen { refreshFans() }
     }
 
     private func updateMenuBar() {

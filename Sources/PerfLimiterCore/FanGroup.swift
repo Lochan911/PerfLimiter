@@ -1,7 +1,8 @@
 // FanGroup.swift — all fans as one decision, with the safety rules around it.
 //
 // Rules, each covered by a test with a simulated fan controller:
-//   • All fans or none. If one fan refuses, every fan goes back to macOS.
+//   • All fans or none. If one fan refuses, every fan goes back to macOS. Each fan may be
+//     given its own speed, but never one fan held next to one that macOS manages.
 //   • Fans are taken from macOS only when the chip temperature can be read and is moderate,
 //     and macOS itself reports no thermal pressure.
 //   • While a speed is held: hand back when the chip is hot, when macOS reports serious thermal
@@ -53,7 +54,8 @@ public struct FanSafety: Sendable {
 
 public final class FanGroup {
     public enum Outcome: Equatable, Sendable {
-        case applied(Int)
+        /// The speed asked for each fan, in fan order.
+        case applied([Int])
         case released(pending: Int)
         /// Not attempted (temperature rules, no fans, a fan the person took back).
         case refused(String)
@@ -86,10 +88,22 @@ public final class FanGroup {
 
     /// One fixed speed for every fan, or (nil) back to macOS.
     public func apply(rpm: Int?, token: SessionToken) -> Outcome {
-        guard let rpm else { return .released(pending: releaseAll()) }
+        apply(speeds: rpm.map { Array(repeating: $0, count: adapters.count) }, token: token)
+    }
+
+    /// One fixed speed per fan, in fan order, or (nil) back to macOS. Still all fans or none:
+    /// each fan may have its own speed, but a fan is never left with macOS next to a held one
+    /// (the controller's unlock is system-wide, and a single fan cannot be handed back alone).
+    public func apply(speeds: [Int]?, token: SessionToken) -> Outcome {
+        guard let speeds else { return .released(pending: releaseAll()) }
         guard !adapters.isEmpty else { return .refused("This Mac reports no controllable fans.") }
+        guard speeds.count == adapters.count else {
+            let p = releaseAll()
+            return Outcome.refused("This Mac has \(adapters.count) fan\(adapters.count == 1 ? "" : "s"), but \(speeds.count) speed\(speeds.count == 1 ? " was" : "s were") given. The fans stay with macOS.")
+                .withPending(p)
+        }
         if !isHolding, let why = safety.engageRefusal(sensors()) { return .refused(why) }
-        for a in adapters {
+        for (a, rpm) in zip(adapters, speeds) {
             switch core.apply(a.descriptor.key, .number(Double(rpm)), token: token) {
             case .applied: continue
             case .stale:
@@ -111,7 +125,7 @@ public final class FanGroup {
             }
         }
         hot = 0; blind = 0
-        return .applied(rpm)
+        return .applied(speeds)
     }
 
     /// Hands every fan back. Returns how many hand-backs could not be confirmed yet.
@@ -165,5 +179,31 @@ private extension FanGroup.Outcome {
     func withPending(_ p: Int) -> FanGroup.Outcome {
         if p > 0, case .refused(let why) = self { return .failed(why, pending: p) }
         return self
+    }
+}
+
+/// What to call each fan in the interface.
+public enum FanNames {
+    /// - `controller`: the names the Mac itself reports, per fan (nil where it reports none).
+    /// - `laptop`: true on a notebook, where two fans sit left and right of the hinge.
+    ///
+    /// The Mac's own names win. Without them, two fans in a notebook are called left and right
+    /// in the controller's order (fan 1 = left on the MacBook Pro models this order is known
+    /// from); `confirmed` is false then, and the interface says so. Anything else is numbered.
+    /// Fans are never named after the CPU or GPU: on Apple Silicon both cool the same chip.
+    public static func names(controller: [String?], laptop: Bool) -> (names: [String], confirmed: Bool) {
+        let n = controller.count
+        if n > 0, controller.allSatisfy({ $0 != nil }), Set(controller.map { $0!.lowercased() }).count == n {
+            return (controller.map { pretty($0!) }, true)
+        }
+        if n == 1 { return (["Fan"], true) }
+        if n == 2, laptop { return (["Left fan", "Right fan"], false) }
+        return ((0..<n).map { "Fan \($0 + 1)" }, true)
+    }
+    private static func pretty(_ raw: String) -> String {
+        let l = raw.lowercased()
+        if l.contains("left") { return "Left fan" }
+        if l.contains("right") { return "Right fan" }
+        return raw.prefix(1).uppercased() + raw.dropFirst() + (l.contains("fan") ? "" : " fan")
     }
 }

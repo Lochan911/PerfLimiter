@@ -57,10 +57,15 @@ func show(_ s: HelperStatus) {
     if !s.lastEvent.isEmpty { print("Last event: \(s.lastEvent)") }
 }
 
-/// --fan 3000 = fixed speed in RPM, --fan auto = macOS manages the fans.
+/// --fan 3000 = one fixed speed in RPM for every fan, --fan 3000,2400 = one speed per fan
+/// (in the order `plctl fans` lists them), --fan auto = macOS manages the fans.
 func applyFanFlag(_ c: inout LimitConfig) {
     guard let i = args.firstIndex(of: "--fan"), i + 1 < args.count else { return }
-    c.fanRPM = args[i + 1] == "auto" ? nil : Int(args[i + 1])
+    c.clearFanRequest()
+    let parts = args[i + 1].split(separator: ",").map { Int($0.trimmingCharacters(in: .whitespaces)) }
+    if args[i + 1] == "auto" { return }
+    guard !parts.isEmpty, !parts.contains(nil) else { print("--fan needs a speed in RPM, a list such as 3000,2400, or auto."); exit(1) }
+    if parts.count == 1 { c.fanRPM = parts[0] } else { c.fanRPMs = parts.compactMap { $0 } }
 }
 
 func value(_ flag: String) -> Int? {
@@ -189,6 +194,7 @@ case "fan-probe":
     // Read-only: which fan keys this Mac's SMC has, and their current values.
     let smc = SMC.shared
     print("Fans reported: \(smc.fanCount)")
+    for i in 0..<smc.fanCount { print("Fan \(i + 1) name from the controller: \(Fans.controllerName(i) ?? "none reported")") }
     var keys = ["FNum", "Ftst", "FS! "]
     for i in 0..<max(smc.fanCount, 1) { for suffix in ["Ac", "Mn", "Mx", "Tg", "Md", "md", "Sf", "St", "Dc"] { keys.append("F\(i)\(suffix)") } }
     for k in keys {
@@ -326,9 +332,10 @@ default:
 
     Changes something (everything is given back by `plctl off`, after --minutes, and when the helper stops;
     the fans also before the Mac sleeps):
-      set [--cpu N] [--gpu N] [--link|--unlink] [--fan RPM|auto] [--minutes M]
+      set [--cpu N] [--gpu N] [--link|--unlink] [--fan RPM|RPM,RPM|auto] [--minutes M]
                           CPU % is approximate (apps are paused and resumed); GPU % is a real power target;
-                          --fan is experimental. Default --minutes 60.
+                          --fan is experimental: one speed for every fan, or one per fan in the
+                          order `plctl fans` lists them. Default --minutes 60.
       off                 stop managing and give everything back to macOS
       retry               try again to put back a setting that could not be restored
 

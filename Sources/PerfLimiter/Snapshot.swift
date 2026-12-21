@@ -17,7 +17,21 @@ enum Snapshot {
         // Let telemetry fill the graphs before rendering.
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
             MainActor.assumeIsolated {
+                // PERFLIMITER_SNAPSHOT_FAN=custom|each: draw the fan control in that state. Only the
+                // picture changes: a snapshot run cannot send anything to the helper.
+                if let fan = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_FAN"], !model.fans.isEmpty {
+                    model.fanMoreShown = true
+                    if fan == "each" {
+                        var st = model.helperStatus ?? HelperStatus(); st.perFanSpeeds = true; model.helperStatus = st
+                        model.config.fanRPM = nil; model.config.fanRPMs = model.fans.indices.map { $0 == 0 ? 2000 : 4200 }
+                    } else { model.config.fanRPMs = nil; model.config.fanRPM = 3000 }
+                }
                 render(PopoverView().environmentObject(model), name: "popover", in: dir)
+                if ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_FAN"] != nil {
+                    // The Fans section sits below the fold of the Limits page; draw it by itself.
+                    render(Form { FanSettingsSection() }.formStyle(.grouped).frame(width: 820, height: 780).environmentObject(model),
+                           name: "settings-fans", in: dir)
+                }
                 renderTabs((ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_TABS"] ?? "monitor").split(separator: ",").map(String.init), model: model, dir: dir)
             }
         }

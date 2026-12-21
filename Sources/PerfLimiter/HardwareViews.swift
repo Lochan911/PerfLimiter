@@ -47,7 +47,7 @@ enum HardwareInventory {
         out.append(HardwareItem(id: "mem", symbol: "memorychip", name: "Memory", detail: String(format: "%.0f GB, shared by CPU and GPU", chip.memoryGB),
                                 control: .readOnly("macOS manages memory. PerfLimiter shows use and pressure only.")))
         for f in fans {
-            out.append(HardwareItem(id: "fan-\(f.index)", symbol: "fan", name: "Fan \(f.index + 1)",
+            out.append(HardwareItem(id: "fan-\(f.index)", symbol: "fan", name: fans.count == 1 ? "Fan" : "Fan \(f.index + 1)",
                                     detail: String(format: "%.0f–%.0f RPM", f.minRPM, f.maxRPM), control: .fans))
         }
         if fans.isEmpty {
@@ -150,50 +150,26 @@ struct HardwareTab: View {
             if fans.isEmpty {
                 Text("This Mac reports no controllable fans.").foregroundStyle(.secondary)
             } else {
-                let lo = fans.map(\.minRPM).max() ?? 0, hi = fans.map(\.maxRPM).min() ?? 0
-                Toggle("Hold a fixed fan speed", isOn: Binding(get: { model.config.fanRPM != nil },
-                                                               set: { model.setFanRPM($0 ? Int(((lo + hi) / 2 / 50).rounded() * 50) : nil) }))
-                    .disabled(!model.helperReachable)
-                if let rpm = model.config.fanRPM {
-                    HStack {
-                        Slider(value: Binding(get: { Double(rpm) }, set: { model.setFanRPM(Int(($0 / 50).rounded() * 50)) }), in: lo...hi)
-                        Text("\(rpm) RPM").monospacedDigit().frame(width: 80, alignment: .trailing)
-                    }
-                    HStack {
-                        Button("Lowest (\(Int(lo)))") { model.setFanRPM(Int(lo.rounded(.up))) }
-                        Button("Middle") { model.setFanRPM(Int(((lo + hi) / 2 / 50).rounded() * 50)) }
-                        Button("Full (\(Int(hi)))") { model.setFanRPM(Int(hi.rounded(.down))) }
-                    }.controlSize(.small)
-                }
-                ForEach(fans, id: \.index) { f in
-                    HStack {
-                        Text("Fan \(f.index + 1)")
-                        Spacer()
-                        Text(f.isManual ? String(format: "fixed · now %.0f RPM · target %.0f", f.actualRPM, f.targetRPM)
-                                        : f.actualRPM < 1 ? "managed by macOS · off" : String(format: "managed by macOS · %.0f RPM", f.actualRPM))
+                ForEach(model.fansInDisplayOrder, id: \.index) { f in
+                    LabeledContent(model.fanName(f.index)) {
+                        Text(f.isManual ? "fixed at \(Int(f.targetRPM).formatted()) RPM · now \(Int(f.actualRPM).formatted()) RPM"
+                                        : f.actualRPM < 1 ? "managed by macOS · off" : "managed by macOS · \(Int(f.actualRPM).formatted()) RPM")
                             .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
-                Text(stateLine).font(.caption).foregroundStyle(model.config.fanRPM != nil && !model.config.enabled ? Color.orange : Color.secondary)
-                Text("Experimental. macOS normally runs the fans itself. While a fixed speed is held macOS no longer adjusts them, so a low speed makes the Mac run hotter and slower under load. PerfLimiter keeps the speed inside the fans' own range, hands them back to macOS above \(Int(Fans.guardCelsius)) °C, and always hands them back on Off, Quit or a crash. Switching on takes about 8 seconds: macOS needs that long to let go of the fans.")
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text(model.fanStateLine).font(.caption).foregroundStyle(model.fanStateNeedsAttention ? Color.orange : Color.secondary)
+                    Spacer()
+                    Button("Fan settings…") { model.settingsTab = "limits" }.controlSize(.small)
+                }
             }
-        } header: { Text("Fan speed") }
-    }
-    private var stateLine: String {
-        guard model.config.fanRPM != nil else { return "macOS manages the fans." }
-        if !model.config.enabled { return "Saved, but not applied: PerfLimiter is off. Switch \"Limit performance\" on to hold this speed." }
-        let fields = (model.helperStatus?.fields ?? []).filter { $0.key.field == "fan.speed" }
-        if fields.contains(where: { $0.state == .userOverride }) { return "Something else changed the fans, so PerfLimiter let go of them." }
-        if fields.contains(where: { $0.state == .restorePending }) { return "The fans have not been handed back yet — see \"What's being applied\" to retry." }
-        if !fields.isEmpty, fields.allSatisfy({ $0.state == .applied }) { return "Fixed speed is being held." }
-        return model.fans.contains(where: \.isManual) ? "Applying…" : "Not held right now: the fan controller has not accepted the fixed speed. macOS manages the fans."
+        } header: { Text("Fans") }
     }
 
     @ViewBuilder private func controlLine(_ item: HardwareItem) -> some View {
         switch item.control {
         case .limitsPage(let t), .displayPage(let t), .batteryPage(let t): Text("Control: \(t)").font(.caption)
-        case .fans: Text("Control: fixed speed, above").font(.caption)
+        case .fans: Text("Control: Auto or a fixed speed (experimental)").font(.caption)
         case .readOnly(let why): Text("Read-only — \(why)").font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -202,7 +178,8 @@ struct HardwareTab: View {
         case .limitsPage: Button("Limits") { model.settingsTab = "limits" }.controlSize(.small)
         case .displayPage: Button("General") { model.settingsTab = "general" }.controlSize(.small)
         case .batteryPage: Button("Battery") { model.settingsTab = "battery" }.controlSize(.small)
-        case .fans, .readOnly: EmptyView()
+        case .fans: Button("Limits") { model.settingsTab = "limits" }.controlSize(.small)
+        case .readOnly: EmptyView()
         }
     }
 }

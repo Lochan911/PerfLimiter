@@ -143,6 +143,10 @@ struct PopoverView: View {
                           systemImage: "tortoise.fill")
                         .font(.system(size: 10.5)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
+                if model.chip.fanCount > 0, !model.fans.isEmpty {
+                    Divider().opacity(0.5)
+                    FanPanelRow()
+                }
                 if model.chip.hasNeuralEngine {
                     readOnlyRow("brain", Palette.ane, "Neural Engine", "No limit possible",
                                 "macOS offers no way to limit the Neural Engine. Its usage is shown below, read-only.")

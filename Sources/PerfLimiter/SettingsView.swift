@@ -163,6 +163,8 @@ private struct LimitsTab: View {
                 Text("Apple Silicon has no CPU clock or power cap that third-party apps can set. The CPU level is enforced as a CPU-time budget: apps using more than their share are paused for a fraction of every 100 ms. System processes and the window server are never paused.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("CPU") }
+
+            FanSettingsSection()
         }
         .formStyle(.grouped)
         .disabled(!model.helperReachable)
@@ -305,7 +307,7 @@ private struct AboutTab: View {
                 row("CPU – Low Power Mode", "REAL", Palette.free, "macOS's own Low Power Mode (pmset powermode 1) lowers CPU and GPU clocks system-wide. It is a single step, so it's used for lower levels.")
                 row("CPU – efficiency cores", "REAL", Palette.free, "At low levels the throttled apps get Darwin background priority, which keeps them on the efficiency cores only.")
                 row("CPU – budget", "APPROX", Palette.limited, "Apple Silicon has no settable CPU clock or power cap. The level is enforced as a CPU-time budget by pausing and resuming heavy apps in 100 ms slices. Total CPU usage follows the slider; the effect on apps is stutter rather than a slower clock.")
-                row("Fan speed", "EXPERIMENTAL", Palette.limited, "One fixed speed for all fans, inside the range this Mac reports. Off until you set a speed. macOS takes the fans back on Off, Quit, sleep, a hot chip, or when the temperature cannot be read. Tested on one Mac model only.")
+                row("Fan speed", "EXPERIMENTAL", Palette.limited, "Auto (macOS) or Custom: one fixed speed for all fans, or one per fan, inside the range this Mac reports. Auto until you choose Custom. macOS takes the fans back on Off, Quit, sleep, a hot chip, or when the temperature cannot be read. Tested on one Mac model only.")
                 row("Display brightness ceiling", "EXPERIMENTAL", Palette.limited, "Built-in display only. It only lowers brightness; change brightness yourself and PerfLimiter lets go.")
                 row("Battery", "READ-ONLY", .gray, "Health facts are read and the charge reminder is a notification. PerfLimiter does not stop charging or set a charge limit.")
                 row("Neural Engine", "N/A", .gray, "macOS exposes no control for the Neural Engine. PerfLimiter shows its power and an activity estimate only.")

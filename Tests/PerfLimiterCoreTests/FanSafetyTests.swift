@@ -93,7 +93,7 @@ struct FanSafetyTests {
     @Test("Hot chip twice in a row: fans handed back; one hot reading alone is not enough")
     func hotChip() {
         let r = Rig()
-        #expect(r.group.apply(rpm: 3000, token: r.token) == .applied(3000))
+        #expect(r.group.apply(rpm: 3000, token: r.token) == .applied([3000, 3000]))
         r.sensors.celsius = 97
         #expect(r.group.guardTick() == nil)
         r.sensors.celsius = 70
@@ -130,7 +130,7 @@ struct FanSafetyTests {
         let r = Rig()
         _ = r.group.apply(rpm: 2000, token: r.token)
         r.sensors.celsius = 90
-        #expect(r.group.apply(rpm: 5000, token: r.token) == .applied(5000))
+        #expect(r.group.apply(rpm: 5000, token: r.token) == .applied([5000, 5000]))
         #expect(r.bus.number("F0Tg") == 5000 && r.bus.number("F1Tg") == 5000)
     }
 
@@ -139,7 +139,7 @@ struct FanSafetyTests {
         let r = Rig()
         _ = r.group.apply(rpm: 2000, token: r.token)
         let pauses = r.bus.pauses
-        for i in 1...20 { #expect(r.group.apply(rpm: 2000 + i * 100, token: r.token) == .applied(2000 + i * 100)) }
+        for i in 1...20 { #expect(r.group.apply(rpm: 2000 + i * 100, token: r.token) == .applied([2000 + i * 100, 2000 + i * 100])) }
         #expect(r.bus.number("F0Tg") == 4000 && r.bus.number("F1Tg") == 4000)
         #expect(r.bus.pauses == pauses)
         #expect(!r.bus.writes.contains("Ftst=0"))
@@ -225,7 +225,7 @@ struct FanSafetyTests {
         guard case .refused = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must refuse"); return }
         #expect(r.withMacOS)
         r.sensors.celsius = 45
-        #expect(r.group.apply(rpm: 3000, token: r.token) == .applied(3000))
+        #expect(r.group.apply(rpm: 3000, token: r.token) == .applied([3000, 3000]))
     }
 
     @Test("A session that ended (expired authorization, Off) cannot set the fans")
@@ -253,4 +253,90 @@ struct FanSafetyTests {
         #expect(r.core.status().filter { $0.key.field == "fan.speed" }.allSatisfy { $0.state == .userOverride && $0.note.contains("could not be set again") })
         #expect(r.withMacOS)
     }
+    // MARK: one speed per fan
+
+    @Test("Each fan can hold its own speed, and both are held")
+    func perFanSpeeds() {
+        let r = Rig()
+        #expect(r.group.apply(speeds: [2000, 4200], token: r.token) == .applied([2000, 4200]))
+        #expect(r.bus.number("F0Tg") == 2000)
+        #expect(r.bus.number("F1Tg") == 4200)
+        #expect(r.manual == [true, true])
+        #expect(r.group.isHolding)
+    }
+
+    @Test("Changing one fan's speed while held leaves the other alone and does not wait again")
+    func perFanChangeIsImmediate() {
+        let r = Rig()
+        _ = r.group.apply(speeds: [2000, 2000], token: r.token)
+        let pausesBefore = r.bus.pauses
+        #expect(r.group.apply(speeds: [2000, 5000], token: r.token) == .applied([2000, 5000]))
+        #expect(r.bus.number("F0Tg") == 2000)
+        #expect(r.bus.number("F1Tg") == 5000)
+        #expect(r.bus.pauses == pausesBefore)           // no new unlock wait: the fans are already held
+    }
+
+    @Test("Per-fan speeds are kept inside each fan's own range")
+    func perFanSpeedsAreClamped() {
+        let r = Rig()
+        _ = r.group.apply(speeds: [100, 99999], token: r.token)
+        #expect(r.bus.number("F0Tg") == 1350)
+        #expect(r.bus.number("F1Tg") == 5777)
+    }
+
+    @Test("The wrong number of speeds is refused and nothing is written")
+    func wrongNumberOfSpeeds() {
+        let r = Rig()
+        guard case .refused(let why) = r.group.apply(speeds: [3000], token: r.token) else { Issue.record("must refuse"); return }
+        #expect(why.contains("2 fans"))
+        #expect(r.bus.writes.isEmpty)
+        #expect(r.withMacOS)
+    }
+
+    @Test("The wrong number of speeds while fans are held hands every fan back")
+    func wrongNumberOfSpeedsWhileHeld() {
+        let r = Rig()
+        _ = r.group.apply(speeds: [3000, 3000], token: r.token)
+        switch r.group.apply(speeds: [3000, 3000, 3000], token: r.token) {
+        case .refused, .failed: break
+        default: Issue.record("must not apply")
+        }
+        #expect(r.withMacOS)
+    }
+
+    @Test("With per-fan speeds, one fan refusing still hands every fan back")
+    func perFanAllOrNone() {
+        let r = Rig()
+        r.bus.refuseTargetFor = [1]
+        guard case .failed = r.group.apply(speeds: [2000, 4000], token: r.token) else { Issue.record("must fail"); return }
+        #expect(r.withMacOS)
+    }
+
+    @Test("Auto after per-fan speeds gives both fans back to macOS")
+    func perFanRelease() {
+        let r = Rig()
+        _ = r.group.apply(speeds: [2000, 4000], token: r.token)
+        #expect(r.group.apply(speeds: nil, token: r.token) == .released(pending: 0))
+        #expect(r.withMacOS)
+        #expect(r.fanRecords == 0)
+    }
+
+    // MARK: what the fans are called
+
+    @Test("Fan names: the Mac's own names win; otherwise left and right in a notebook, marked unconfirmed; never CPU or GPU")
+    func fanNames() {
+        let own = FanNames.names(controller: ["Left side", "Right side"], laptop: true)
+        #expect(own.names == ["Left fan", "Right fan"] && own.confirmed)
+        let guess = FanNames.names(controller: [nil, nil], laptop: true)
+        #expect(guess.names == ["Left fan", "Right fan"] && !guess.confirmed)
+        let desktop = FanNames.names(controller: [nil, nil], laptop: false)
+        #expect(desktop.names == ["Fan 1", "Fan 2"] && desktop.confirmed)
+        #expect(FanNames.names(controller: [nil], laptop: true).names == ["Fan"])
+        #expect(FanNames.names(controller: [nil, nil, nil], laptop: true).names == ["Fan 1", "Fan 2", "Fan 3"])
+        // Two fans the Mac gives the same name are not told apart by that name.
+        #expect(!FanNames.names(controller: ["Main", "Main"], laptop: true).confirmed)
+        #expect(FanNames.names(controller: ["Exhaust", "Intake"], laptop: false).names == ["Exhaust fan", "Intake fan"])
+        for n in [own, guess, desktop] { #expect(!n.names.contains { $0.contains("CPU") || $0.contains("GPU") }) }
+    }
+
 }

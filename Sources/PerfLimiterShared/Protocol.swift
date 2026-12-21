@@ -59,7 +59,20 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     public var automatic: Bool? = nil
     /// Fixed fan speed in RPM for every fan (nil = macOS manages the fans). Experimental.
     public var fanRPM: Int? = nil
+    /// One fixed speed per fan, in the Mac's fan order. Used instead of `fanRPM` when set.
+    /// Needs a helper that reports `perFanSpeeds`; an older helper ignores it.
+    public var fanRPMs: [Int]? = nil
     public init() {}
+
+    /// True when a fixed fan speed is asked for, in either form.
+    public var wantsFixedFans: Bool { fanRPM != nil || !(fanRPMs ?? []).isEmpty }
+    /// What to hold on a Mac with `count` fans: the per-fan speeds when given, else `fanRPM`
+    /// for every fan, else nil (macOS manages the fans).
+    public func fanSpeeds(count: Int) -> [Int]? {
+        if let each = fanRPMs, !each.isEmpty { return each }
+        return fanRPM.map { Array(repeating: $0, count: count) }
+    }
+    public mutating func clearFanRequest() { fanRPM = nil; fanRPMs = nil }
 
     public var effectiveCPU: Int { cpuLevel }
     public var effectiveGPU: Int { linked ? cpuLevel : gpuLevel }
@@ -103,6 +116,8 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     public var rejected: String? = nil
     /// Seconds until the helper turns everything off unless a client checks in again.
     public var leaseSeconds: Double? = nil
+    /// True from helpers that can hold a different speed on each fan (nil from older ones).
+    public var perFanSpeeds: Bool? = nil
     public init() {}
     public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }
 }

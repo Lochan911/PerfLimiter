@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (fan control; tested with a simulated fan controller, not yet on hardware)
+- A fan control next to the CPU and GPU limits in the menu-bar panel and in Settings → Limits: Auto (macOS runs
+  the fans) or Custom (a fixed speed), the live speed of each fan, and a slider that changes the speed as it moves.
+- Settings → Limits → Fans → More settings: "Set each fan separately" gives each fan its own speed. Both fans are
+  still held together; one fan is never left with macOS next to a held one.
+- The fans are called "Left fan" and "Right fan" on a notebook with two fans, not "CPU fan" and "GPU fan": on Apple
+  Silicon both cool the same chip. The Mac this was built on does not report which fan is which, so the order
+  follows the usual MacBook Pro one and a "Swap left and right" switch is there in case it is the other way round.
+- `plctl set --fan 3000,2400` sets one speed per fan.
+- As before, a fixed speed is held only while "Limit performance" is on.
+
 ### Fixed (fan safety; tested with a simulated fan controller, not yet on hardware)
 - A missing or unreadable chip temperature was treated as a cool chip. A fixed fan speed is now refused
   without a temperature reading, and handed back if the reading disappears while a speed is held.
