@@ -206,6 +206,13 @@ private final class IOReportSampler {
 @_silgen_name("IOHIDServiceClientCopyEvent") private func IOHIDServiceClientCopyEvent(_ s: AnyObject, _ t: Int64, _ a: Int32, _ b: Int64) -> Unmanaged<AnyObject>?
 @_silgen_name("IOHIDEventGetFloatValue") private func IOHIDEventGetFloatValue(_ e: AnyObject, _ f: Int32) -> Double
 
+/// Hottest chip temperature, for safety checks outside the telemetry stream. 0 = no sensor found.
+public final class TemperatureProbe {
+    private let reader = TempReader()
+    public init() {}
+    public func maxCelsius() -> Double { reader.read().max }
+}
+
 private final class TempReader {
     private var services: [AnyObject] = []
     private var client: AnyObject?

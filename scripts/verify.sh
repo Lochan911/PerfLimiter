@@ -43,7 +43,7 @@ echo "== Let macOS manage"
 run "off" "off" "both"
 $CTL status
 pmset -g custom | grep -E "Power:|powermode"
-echo "== Restart check (same path as a reboot): set GPU 30 %, restart the helper, limit must come back"
+echo "== Restart check (same path as a reboot): set GPU 30 %, restart the helper. Since 2.0 the limit stays off unless \"Resume limits after a normal restart\" is on"
 $CTL set --unlink --cpu 100 --gpu 30 >/dev/null
 $CTL restart
 sleep 9

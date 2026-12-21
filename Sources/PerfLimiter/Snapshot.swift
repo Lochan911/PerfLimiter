@@ -1,6 +1,7 @@
 // Snapshot.swift — renders the popover and settings tabs to PNG for documentation.
 import SwiftUI
 import AppKit
+import PerfLimiterShared
 
 @MainActor
 enum Snapshot {
@@ -10,13 +11,14 @@ enum Snapshot {
         app.appearance = NSAppearance(named: .darkAqua)
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let model = Shared.model
+        if let r = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_RANGE"], let range = HistoryRange(rawValue: r) { model.historyRange = range }
         let wait = Double(ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_WAIT"] ?? "") ?? 20
 
         // Let telemetry fill the graphs before rendering.
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
             MainActor.assumeIsolated {
                 render(PopoverView().environmentObject(model), name: "popover", in: dir)
-                renderTabs(["monitor"], model: model, dir: dir)
+                renderTabs((ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_TABS"] ?? "monitor").split(separator: ",").map(String.init), model: model, dir: dir)
             }
         }
         app.run()

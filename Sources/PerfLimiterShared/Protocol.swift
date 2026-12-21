@@ -1,16 +1,19 @@
 // Protocol.swift — the contract between PerfLimiter.app / plctl and the root helper.
 import Foundation
+@_exported import PerfLimiterCore
 
 public enum PL {
     public static let helperLabel = "com.perflimiter.helper"
     public static let machService = "com.perflimiter.helper"
     public static let appBundleID = "com.perflimiter.app"
     public static let ctlIdentifier = "com.perflimiter.plctl"
-    public static let helperVersion = "1.0.0"
+    public static let helperVersion = "2.0.0"
     public static let helperPath = "/Library/PrivilegedHelperTools/com.perflimiter.helper"
     public static let daemonPlistPath = "/Library/LaunchDaemons/com.perflimiter.helper.plist"
     public static let stateDir = "/Library/Application Support/PerfLimiter"
     public static let statePath = stateDir + "/state.json"
+    /// Write-ahead record of every system change the helper owns (root only).
+    public static let journalPath = stateDir + "/journal.json"
     public static let logPath = "/Library/Logs/PerfLimiter-helper.log"
     /// The allowed levels: 0, 10, … 100.
     public static let levels = Array(stride(from: 0, through: 100, by: 10))
@@ -46,6 +49,16 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     /// On an app crash (connection lost without a goodbye) limits are always released
     /// unless this is true.
     public var keepOnAppCrash: Bool = false
+    /// The management session this request belongs to (from `beginSession`). A request with an
+    /// old number is ignored: Off ends the session, so nothing sent before Off can apply after it.
+    public var session: UInt64? = nil
+    /// "Resume after a normal restart". Off unless the person switches it on.
+    public var resumeAfterRestart: Bool? = nil
+    /// True when Optimize (not a person's hand) sent this request. An automatic request never
+    /// takes back a control the person changed themselves.
+    public var automatic: Bool? = nil
+    /// Fixed fan speed in RPM for every fan (nil = macOS manages the fans). Experimental.
+    public var fanRPM: Int? = nil
     public init() {}
 
     public var effectiveCPU: Int { cpuLevel }
@@ -80,7 +93,18 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     public var throttledProcesses: [String] = []
     public var lastEvent: String = ""
     public var safeMode: Bool = false
+    /// Per-control truth: original, requested, applied, method (nil from helpers before 2.0).
+    public var fields: [FieldStatus]? = nil
+    /// monitoring / managing / restoring / recoveryPending / disabled.
+    public var coreMode: String? = nil
+    public var session: UInt64? = nil
+    public var events: [CoreEvent]? = nil
+    /// Why the last request was ignored, if it was.
+    public var rejected: String? = nil
+    /// Seconds until the helper turns everything off unless a client checks in again.
+    public var leaseSeconds: Double? = nil
     public init() {}
+    public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }
 }
 
 /// XPC interface exported by the helper. Payloads are JSON (LimitConfig / HelperStatus).
@@ -88,6 +112,14 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     func status(reply: @escaping (Data) -> Void)
     /// Applies (or, with enabled = false, fully releases) a configuration and persists it.
     func apply(config: Data, reply: @escaping (Data) -> Void)
+    /// Starts a management session and returns its number (0 = refused). Every `apply` that
+    /// switches limits on must carry this number. `minutes` is how long the helper may keep
+    /// managing if no client checks in again (the app renews it by heartbeat).
+    func beginSession(minutes: Int, reply: @escaping (UInt64) -> Void)
+    /// Tries unfinished restores again.
+    func retryRestore(reply: @escaping (Data) -> Void)
+    /// Gives up one unfinished restore without writing anything (field, scope).
+    func giveUpRestore(field: String, scope: String, reply: @escaping (Data) -> Void)
     /// Removes every limit, restores power settings, persists enabled = false.
     func releaseAll(reply: @escaping (Data) -> Void)
     /// The app calls this every few seconds; lets the helper detect crashes.

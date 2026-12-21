@@ -7,11 +7,27 @@ struct PopoverView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        Group {
+            if model.panelVisible || model.alwaysDraw {
+                content.background(GeometryReader { g in
+                    Color.clear
+                        .onAppear { model.panelHeight = g.size.height }
+                        .onChange(of: g.size.height) { _, h in model.panelHeight = h }
+                })
+            } else {
+                Color.clear.frame(width: 360, height: model.panelHeight)
+            }
+        }
+        .background(WindowVisibilityReader { v in if model.panelVisible != v { model.panelVisible = v } })
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             if !model.helperInstalled || model.helperOutdated {
                 installCard.transition(.move(edge: .top).combined(with: .opacity))
             }
+            if let t = model.reminderText { ReminderBanner(text: t) }
             controls
             graphs
             footerStats
@@ -30,7 +46,8 @@ struct PopoverView: View {
                     .help("PerfLimiter is free. Tips are welcome, never required. You can hide this in Settings.")
                 }
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
+                Button("Quit & restore") { NSApp.terminate(nil) }
+                    .help("Restores everything PerfLimiter changed, then quits.")
             }
             .buttonStyle(.borderless)
             .font(.system(size: 12))
@@ -56,7 +73,7 @@ struct PopoverView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text("PerfLimiter").font(.system(size: 14, weight: .semibold))
-                Text(model.isLimiting ? "Limits are applied by force" : "macOS manages performance")
+                Text(model.managerLine)
                     .font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
             Spacer()
@@ -249,6 +266,9 @@ struct PopoverView: View {
                     ForEach(st.mechanisms) { MechanismRow(m: $0) }
                     if !st.lastEvent.isEmpty {
                         Text(st.lastEvent).font(.system(size: 10)).foregroundStyle(.secondary).padding(.top, 2)
+                    }
+                    if !st.restorePending.isEmpty {
+                        Button("Retry restore") { model.retryRestore() }.controlSize(.small)
                     }
                 } else {
                     Text("Helper not connected.").font(.system(size: 11)).foregroundStyle(.secondary)

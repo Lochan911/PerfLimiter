@@ -11,14 +11,54 @@ if argv.count >= 3, argv[1] == "--watchdog", let p = Int32(argv[2]) {
     Watchdog.runChild(parent: p)
 }
 if argv.count >= 2, argv[1] == "--recover" {
-    // Used by the uninstaller: resume anything paused, remove our GPU cap, restore Low Power Mode.
+    // Used by the uninstaller: resume anything paused, then undo every journaled change that is
+    // still ours (ownership-checked, verified). Exit status 3 = something could not be restored.
     Journal.recover(reason: "--recover")
+    let core = ControlCoordinator(adapters: [GPUCapAdapter(), PowerModeAdapter(.ac), PowerModeAdapter(.battery)] + HelperAdapters.fans(),
+                                  store: FileJournalStore(path: PL.journalPath), log: { Log.write("recover: \($0)") })
+    core.start()
+    let r = core.turnOff(reason: "--recover", to: .disabled)
     if let d = FileManager.default.contents(atPath: PL.statePath),
        let st = try? JSONDecoder().decode(PersistedState.self, from: d) {
-        if st.gpuApplied { GPUCap.remove() }
-        if st.lpmApplied { PowerMode.set(st.savedPowerMode ?? PowerMode.Values(ac: 0, battery: 0)) }
+        if st.gpuApplied { GPUCap.remove() }                 // helper 1.x leftovers
+        if st.lpmApplied, PowerMode.isLow { PowerMode.set(st.savedPowerMode ?? PowerMode.Values(ac: 0, battery: 0)) }
     }
-    exit(0)
+    for i in r.pending { print("restore pending: \(i.key) — \(i.outcome)") }
+    exit(core.ownedCount == 0 ? 0 : 3)
+}
+if argv.count >= 2, argv[1] == "--selftest-core" {
+    // Developer self-test of the REAL adapters. As root it applies a 50 % GPU cap for two seconds
+    // and gives it back; without root every write is refused by macOS, and the test checks that
+    // this is reported as a failure and leaves nothing behind. Journal goes to a temp file.
+    let path = NSTemporaryDirectory() + "perflimiter-selftest-\(getpid()).json"
+    let gpu = GPUCapAdapter(), ac = PowerModeAdapter(.ac), batt = PowerModeAdapter(.battery)
+    let core = ControlCoordinator(adapters: [gpu, ac, batt], store: FileJournalStore(path: path), log: { print("  core: \($0)") })
+    core.start()
+    func snap(_ label: String) {
+        let g = (try? gpu.readBack())?.value.description ?? "unreadable"
+        let v = PowerMode.read()
+        print("\(label.padding(toLength: 26, withPad: " ", startingAt: 0)) GPU target: \(g)   energy mode ac=\(v.ac.map(String.init) ?? "-") battery=\(v.battery.map(String.init) ?? "-")")
+    }
+    print("running as \(getuid() == 0 ? "root" : "an ordinary user (writes will be refused by macOS)")")
+    snap("before")
+    let before = (try? gpu.readBack())?.value, modeBefore = PowerMode.read()
+    let t = core.beginSession()!
+    let watts = ChipInfo.current.estimatedGPUPeakWatts * 0.5
+    let g = core.apply(Keys.gpu, .number((watts * 1000).rounded()), token: t)
+    let m = argv.contains("--lpm") ? core.apply(Keys.lpmAC, .number(1), token: t) : ApplyOutcome.skipped("not requested (--lpm)")
+    print("apply GPU cap \(Int(watts)) W → \(g)\napply Low Power (ac) → \(m)")
+    snap("while managing")
+    let hold = argv.firstIndex(of: "--hold").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 2
+    var slept = 0.0
+    while slept < hold { Thread.sleep(forTimeInterval: 1); slept += 1; _ = core.observe() }   // keep-alive, as the helper does
+    let r = core.turnOff(reason: "selftest")
+    for i in r.items { print("restore \(i.key): \(i.outcome)") }
+    snap("after Off")
+    try? FileManager.default.removeItem(atPath: path)
+    let same = (try? gpu.readBack())?.value == before && PowerMode.read() == modeBefore
+    let ok = same && r.clean && core.ownedCount == 0
+    print(ok ? "PASS: state after Off equals state before; nothing left owned." : "FAIL")
+    exit(ok ? 0 : 1)
 }
 if argv.count >= 4, argv[1] == "--selftest-duty", let lvl = Int(argv[2]), let secs = Double(argv[3]) {
     // Developer self-test: runs only the CPU budget loop, as the current user, then releases.
@@ -56,8 +96,17 @@ final class Session: NSObject, PerfLimiterHelperProtocol {
         reply(Engine.shared.apply(c).json())
     }
     func releaseAll(reply: @escaping (Data) -> Void) { reply(Engine.shared.releaseAll(reason: "requested").json()) }
+    func beginSession(minutes: Int, reply: @escaping (UInt64) -> Void) { reply(Engine.shared.begin(minutes: minutes)) }
+    func retryRestore(reply: @escaping (Data) -> Void) { reply(Engine.shared.retryRestore().json()) }
+    func giveUpRestore(field: String, scope: String, reply: @escaping (Data) -> Void) {
+        // Only keys of controls this helper owns are accepted; nothing is derived from the strings.
+        let key = FieldKey(field, scope: scope)
+        guard Keys.all.contains(key) else { reply(Engine.shared.status().json()); return }
+        reply(Engine.shared.giveUp(key).json())
+    }
     func heartbeat(reply: @escaping (Bool) -> Void) {
         if !isApp { isApp = true; Engine.shared.appConnected() }
+        Engine.shared.heartbeat()
         reply(true)
     }
     func appWillQuit(reply: @escaping (Bool) -> Void) { saidGoodbye = true; reply(true) }

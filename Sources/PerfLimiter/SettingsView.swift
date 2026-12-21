@@ -8,6 +8,10 @@ struct SettingsView: View {
         TabView(selection: $model.settingsTab) {
             GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
             LimitsTab().tabItem { Label("Limits", systemImage: "slider.horizontal.3") }.tag("limits")
+            OptimizeTab().tabItem { Label("Optimize", systemImage: "wand.and.stars") }.tag("optimize")
+            BatteryTab().tabItem { Label("Battery", systemImage: "battery.75percent") }.tag("battery")
+            HistoryTab().tabItem { Label("History", systemImage: "chart.xyaxis.line") }.tag("history")
+            HardwareTab().tabItem { Label("Hardware", systemImage: "fan") }.tag("hardware")
             MonitorTab().tabItem { Label("Monitor", systemImage: "waveform.path.ecg") }.tag("monitor")
             HelperTab().tabItem { Label("Helper", systemImage: "lock.shield") }.tag("helper")
             AboutTab().tabItem { Label("How it works", systemImage: "info.circle") }.tag("about")
@@ -15,7 +19,7 @@ struct SettingsView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: model.settingsTab)
         .environmentObject(model)
-        .frame(width: 560, height: 470)
+        .frame(width: 820, height: 560)
     }
 }
 
@@ -31,21 +35,74 @@ private struct GeneralTab: View {
                     Text("CPU % and GPU %").tag("cpugpu")
                 }
                 Toggle("Show “Buy me a beer” in the menu-bar window", isOn: $model.showSupportButton)
-                Text("While limits are on, the menu bar always shows the active levels. Limits also come back after a restart: the helper starts at boot and reapplies them, even before you log in.")
+                Text("While limits are on, the menu bar always shows the active levels. Closing this window keeps PerfLimiter running; Quit & restore gives the Mac back to macOS.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
-                Picker("When PerfLimiter quits", selection: Binding(get: { model.config.onAppQuit }, set: { v in model.update { $0.onAppQuit = v } })) {
-                    Text("Keep limits (and reapply after restart)").tag(AppExitPolicy.keep)
-                    Text("Remove limits").tag(AppExitPolicy.release)
-                }
-                Toggle("Keep limits if PerfLimiter crashes", isOn: Binding(get: { model.config.keepOnAppCrash }, set: { v in model.update { $0.keepOnAppCrash = v } }))
-                Text("Failsafe: unless you turn this on, an unexpected crash of the app removes every limit so your Mac can't be left stuck throttled. Paused apps are always resumed if the helper itself dies.")
+                Toggle("Resume limits after a normal restart", isOn: Binding(get: { model.config.resumeAfterRestart == true }, set: { v in model.update { $0.resumeAfterRestart = v } }))
+                Text("Off by default. Turning PerfLimiter off, quitting it, a crash, or a setting that could not be restored always blocks resuming. Quitting the app restores everything it changed; paused apps are resumed even if the helper itself dies.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Safety") }
+            Section {
+                Toggle("Dim the built-in display while PerfLimiter is on", isOn: $model.brightnessCeilingOn)
+                if model.brightnessCeilingOn {
+                    LabeledContent("At most \(Int(model.brightnessCeiling)) %") {
+                        Slider(value: $model.brightnessCeiling, in: 10...100, step: 5).frame(width: 180)
+                            .accessibilityLabel("Brightness ceiling").accessibilityValue("\(Int(model.brightnessCeiling)) percent")
+                    }
+                }
+                Text("A ceiling only lowers brightness, never raises it. Change brightness yourself and PerfLimiter lets go of it; turning PerfLimiter off puts back the brightness you had — unless you changed it in between. Experimental: uses the same undocumented system path as the brightness keys.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { Text("Display") }
+            ChangesSection()
         }
         .formStyle(.grouped)
         .disabled(!model.helperReachable)
+    }
+}
+
+/// Control by control: what it was, what was asked, what is really applied, and how.
+struct ChangesSection: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        Section {
+            Text(model.managerLine).font(.callout.weight(.medium))
+            ForEach((model.helperStatus?.fields ?? []) + model.userFields, id: \.key) { f in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(f.title)
+                        Text(f.capability.rawValue).font(.caption2).padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(.quaternary, in: Capsule())
+                        Spacer()
+                        Text(label(f.state)).font(.caption).foregroundStyle(f.state == .restorePending ? .orange : .secondary)
+                    }
+                    Text("Original \(text(f.original, f))  ·  Requested \(text(f.requested, f))  ·  Applied \(text(f.applied, f))")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(f.note.isEmpty ? f.method : f.note).font(.caption2).foregroundStyle(.tertiary)
+                    if f.state == .restorePending {
+                        HStack {
+                            Button("Retry") { model.retryRestore() }
+                            Button("Leave it as it is") { model.giveUpRestore(f.key) }
+                        }.controlSize(.small)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: { Text("What PerfLimiter has changed") }
+    }
+    private func label(_ s: FieldState) -> String {
+        switch s {
+        case .managedByMacOS: return "Managed by macOS"
+        case .applied: return "Applied and verified"
+        case .userOverride: return "You changed it — left alone"
+        case .restorePending: return "Restore pending"
+        }
+    }
+    private func text(_ v: ControlValue?, _ f: FieldStatus) -> String {
+        guard let v else { return "—" }
+        if f.key.field == "gpu.cap", let n = v.number { return String(format: "%.1f W", n / 1000) }
+        if f.key.field == "power.mode", let n = v.number { return ["Automatic", "Low Power", "High Power"][min(max(Int(n), 0), 2)] }
+        return v.description
     }
 }
 
