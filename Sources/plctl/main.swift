@@ -311,6 +311,31 @@ case "watch":
                      s.anePowerW, s.pClusterMHz, s.gpuMHz, s.socTempC, s.socPowerW, s.systemPowerW))
     }
 default:
-    print("usage: plctl status | set [--cpu N] [--gpu N] [--link] [--fan RPM|auto] | off | fans | watch [s] [--helper] | pm | chip | restart | shutdown")
+    print("""
+    plctl — command-line control for PerfLimiter (talks to the same helper as the app)
+
+    Read only:
+      status              what is applied now, control by control
+      chip                this Mac's chip and what can be limited on it
+      fans                fan speeds, range and who controls them
+      battery             charge, capacity, cycles, condition
+      display             built-in display brightness and whether it can be set
+      watch [s]           one line of readings per second
+      pm                  one CPU power reading from powermetrics
+      selftest            checks the restore logic on pretend hardware; touches nothing on this Mac
+
+    Changes something (everything is given back by `plctl off`, after --minutes, and when the helper stops;
+    the fans also before the Mac sleeps):
+      set [--cpu N] [--gpu N] [--link|--unlink] [--fan RPM|auto] [--minutes M]
+                          CPU % is approximate (apps are paused and resumed); GPU % is a real power target;
+                          --fan is experimental. Default --minutes 60.
+      off                 stop managing and give everything back to macOS
+      retry               try again to put back a setting that could not be restored
+
+    Helper:
+      restart | shutdown  restart the helper, or stop it after giving everything back
+
+    What each control really does, and where it was tested: docs/capabilities.md
+    """)
 }
 exit(0)

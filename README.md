@@ -64,6 +64,8 @@ within about 1 W. These figures were measured with version 1.1.0.
 
 ## What is real and what is approximate
 
+The full table, with what was checked on which Mac and what each word in the app means, is in [docs/capabilities.md](docs/capabilities.md).
+
 | Control | Kind | How it works |
 |---|---|---|
 | **GPU limit** | **Real** | A firmware power target on the GPU driver (`AGXAccelerator` ← `{SetMaxGPUAbsolutePower: true, AbsoluteTarget: mW}`). The GPU lowers its clock to stay at the target. *N %* = *N %* of the calibrated full-load GPU power (default: about 1.7 W per GPU core; **Calibrate** measures it). 0 % = 1 W floor. 100 % = `-1000` (no limit). |
@@ -243,6 +245,7 @@ Switch off **Limit performance** in the menu (or run `plctl off`). This:
 | "Helper update available" | A new version changed the helper. Click **Update Helper…** (one password). |
 | The Mac feels slow and you're not sure why | Switch **Limit performance** off, or run `plctl off`. Everything returns to macOS. |
 | An app stutters | That's how the approximate CPU limit works (pause/resume). Raise the CPU level or turn limits off. |
+| The whole Mac is very slow at CPU 10–20 % | Expected: that level leaves apps a small share of the CPU. Use 40 % or more for normal work, or limit only the GPU (unlink the sliders). |
 | GPU slider missing | This Mac's GPU driver doesn't accept a power target, so the GPU is shown read-only. |
 | Something else | Check `/Library/Logs/PerfLimiter-helper.log` and open a [bug report](../../issues/new?template=bug_report.yml). |
 

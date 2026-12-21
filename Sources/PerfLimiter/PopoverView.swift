@@ -86,7 +86,7 @@ struct PopoverView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label(model.helperOutdated ? "Helper update available" : "Install the helper to set limits",
                       systemImage: "lock.shield").font(.system(size: 12, weight: .semibold))
-                Text("A small background service runs as root so limits can be applied without typing your password each time. You'll be asked once.")
+                Text("A small background service runs with administrator (root) rights, because macOS only lets root set GPU power, Low Power Mode and fan speed. macOS asks for your administrator password once. It changes nothing until you switch limits on, and gives everything back when you switch them off or quit. Monitoring works without it.")
                     .font(.system(size: 10.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button(model.helperOutdated ? "Update Helper…" : "Install Helper…") { model.installHelper() }
@@ -136,6 +136,12 @@ struct PopoverView: View {
                         }
                     }
                     .transition(.asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)), removal: .opacity))
+                }
+                if model.config.cpuLevel <= 20 {
+                    Label(model.config.enabled ? "At this CPU level the whole Mac feels very slow. Raise it, or switch Limit performance off."
+                                               : "A CPU level this low makes the whole Mac feel very slow once limits are on.",
+                          systemImage: "tortoise.fill")
+                        .font(.system(size: 10.5)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 }
                 if model.chip.hasNeuralEngine {
                     readOnlyRow("brain", Palette.ane, "Neural Engine", "No limit possible",
