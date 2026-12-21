@@ -2,7 +2,20 @@
 import Foundation
 import SwiftUI
 import ServiceManagement
+import Combine
 import PerfLimiterShared
+
+/// What the menu-bar item shows. Kept apart from AppModel so the item is redrawn only when
+/// this actually changes: redrawing it once a second cost more than everything else the idle
+/// app did (profiled: over half of its CPU time with all windows closed).
+struct MenuBarContent: Equatable {
+    var symbol = "gauge.with.dots.needle.67percent"
+    var text: String?
+    var bold = false
+}
+@MainActor final class MenuBarState: ObservableObject {
+    @Published var content = MenuBarContent()
+}
 
 struct History {
     var values: [Double] = []
@@ -45,7 +58,16 @@ final class AppModel: ObservableObject {
     // UI state (kept here: the Command Line Tools SDK lacks the @State macro plugin)
     @Published var showDetails = false
     /// True while the menu-bar panel is on screen. A hidden panel draws nothing.
-    @Published var panelVisible = false
+    @Published var panelVisible = false { didSet { if panelVisible != oldValue { visibilityChanged() } } }
+    /// True while the settings window is on screen. Hidden, it draws nothing either.
+    @Published var settingsVisible = false { didSet { if settingsVisible != oldValue { visibilityChanged() } } }
+    let menuBar = MenuBarState()
+    /// Asks the always-present menu-bar item to open the settings window (it owns the SwiftUI action).
+    let openSettingsRequests = PassthroughSubject<Void, Never>()
+    private var menuBarSink: AnyCancellable?
+    /// PERFLIMITER_MEASURE=1: a second, passive copy for overhead measurements. It reads like
+    /// the real app but changes nothing: no helper commands, no history file, no notifications.
+    nonisolated static let measureMode = ProcessInfo.processInfo.environment["PERFLIMITER_MEASURE"] == "1"
     /// Last measured height of the menu-bar panel, so the empty stand-in has the same size.
     var panelHeight: CGFloat = 620
     /// Picture-rendering runs draw into off-screen windows: always draw there.
@@ -164,10 +186,45 @@ final class AppModel: ObservableObject {
             launchAtLogin = SMAppService.mainApp.status == .enabled
         }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
+            MainActor.assumeIsolated { self?.tick() }
         }
+        timer?.tolerance = 0.1                     // lets macOS line this timer up with others
         heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.beat() }
+            MainActor.assumeIsolated { self?.beat() }
+        }
+        heartbeatTimer?.tolerance = 0.5
+        menuBarSink = objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateMenuBar() }
+        }
+        if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
+            // Opens the menu-bar panel the way a click does, so its cost can be measured unattended.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                MainActor.assumeIsolated {
+                    func button(_ v: NSView?) -> NSStatusBarButton? {
+                        guard let v else { return nil }
+                        if let b = v as? NSStatusBarButton { return b }
+                        for sub in v.subviews { if let b = button(sub) { return b } }
+                        return nil
+                    }
+                    for w in NSApp.windows { if let b = button(w.contentView) { b.performClick(nil); break } }
+                }
+            }
+        }
+        if Self.measureMode, let open = ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"], open.hasPrefix("settings") {
+            let tab = open.split(separator: ":").dropFirst().first.map(String.init) ?? "general"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                MainActor.assumeIsolated { self?.settingsTab = tab; self?.openSettingsRequests.send() }
+            }
+            // PERFLIMITER_THEN=minimize|close: what the window costs once it is out of sight.
+            if let then = ProcessInfo.processInfo.environment["PERFLIMITER_THEN"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
+                    MainActor.assumeIsolated {
+                        for w in NSApp.windows where w.isVisible && w.styleMask.contains(.titled) {
+                            if then == "minimize" { w.miniaturize(nil) } else { w.close() }
+                        }
+                    }
+                }
+            }
         }
         startUserControls()
         loadHistory()
@@ -182,7 +239,20 @@ final class AppModel: ObservableObject {
 
     // MARK: telemetry
 
+    private var measureTicks = 0
+    private var measureSince = Date()
+
     private func tick() {
+        if Self.measureMode {
+            // Proof that the readings keep coming once a second while nothing is on screen.
+            measureTicks += 1
+            let dt = Date().timeIntervalSince(measureSince)
+            if dt >= 30 {
+                FileHandle.standardError.write(Data(String(format: "MEASURE: %d readings in %.1f s, panel %@, settings %@\n", measureTicks, dt,
+                                                           panelVisible ? "open" : "closed", settingsVisible ? "open" : "closed").utf8))
+                measureTicks = 0; measureSince = Date()
+            }
+        }
         if helperReachable {
             helper.telemetry { [weak self] s in
                 guard let self else { return }
@@ -192,11 +262,36 @@ final class AppModel: ObservableObject {
             ingest(localMonitor.sample())
         }
         let sec = Int(Date().timeIntervalSince1970)
-        if sec % 3 == 0 { refreshStatus(); observeUserControls(); refreshFans() }
+        // Read only what somebody is looking at. Safety does not depend on any of this: the
+        // helper checks its own limits, temperature and authorization by itself.
+        let watching = panelVisible || settingsVisible
+        if sec % 3 == 0 { observeUserControls() }
+        if sec % ((watching || config.enabled || optimizeOn) ? 3 : 12) == 0 { refreshStatus() }
+        if settingsVisible, settingsTab == "hardware", sec % 3 == 0 { refreshFans() }
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
         if sec % 300 == 0 { flushHistory() }
-        if sec % 2 == 0 { topProcesses = top.sample(limit: 5) }
+        if panelVisible, showTopApps, sec % 2 == 0 { topProcesses = top.sample(limit: 5) }
+    }
+
+    /// A window opened or closed: bring what it shows up to date at once.
+    private func visibilityChanged() {
+        if panelVisible || settingsVisible { refreshStatus() }
+        if panelVisible, showTopApps { _ = top.sample(limit: 5) } else if !topProcesses.isEmpty { topProcesses = [] }
+        if settingsVisible, settingsTab == "hardware" { refreshFans() }
+    }
+
+    private func updateMenuBar() {
+        var c = MenuBarContent()
+        if config.enabled && helperReachable {
+            c.symbol = "gauge.with.dots.needle.33percent"
+            c.text = config.linked ? "\(config.cpuLevel)%" : "\(config.cpuLevel)·\(config.gpuLevel)"
+            c.bold = true
+        } else if menuBarStyle != "icon" {
+            c.text = menuBarStyle == "cpu" ? String(format: "%.0f%%", sample.cpuUsage * 100)
+                : String(format: "%.0f·%.0f", sample.cpuUsage * 100, sample.gpuUsage * 100)
+        }
+        if menuBar.content != c { menuBar.content = c }
     }
 
     private func ingest(_ s: TelemetrySample) {
@@ -227,8 +322,8 @@ final class AppModel: ObservableObject {
         guard helperInstalled else { return }
         helper.status { [weak self] s in
             guard let self, let s else { return }
-            self.helperStatus = s
-            self.helperReachable = true
+            if self.helperStatus != s { self.helperStatus = s }
+            if !self.helperReachable { self.helperReachable = true }
             if !self.syncedFromHelper || !self.applying && self.applyWork == nil {
                 // Adopt the helper's truth unless the user is mid-edit.
                 if self.syncedFromHelper, self.config.enabled, !s.config.enabled, !s.lastEvent.isEmpty {

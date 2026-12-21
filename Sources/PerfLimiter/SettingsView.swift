@@ -5,6 +5,14 @@ import PerfLimiterShared
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
+        Group {
+            if model.settingsVisible || model.alwaysDraw { tabs } else { Color.clear }
+        }
+        .frame(width: 820, height: 560)
+        .background(WindowVisibilityReader { v in if model.settingsVisible != v { model.settingsVisible = v } })
+    }
+
+    private var tabs: some View {
         TabView(selection: $model.settingsTab) {
             GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
             LimitsTab().tabItem { Label("Limits", systemImage: "slider.horizontal.3") }.tag("limits")
@@ -19,7 +27,6 @@ struct SettingsView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: model.settingsTab)
         .environmentObject(model)
-        .frame(width: 820, height: 560)
     }
 }
 
@@ -299,7 +306,12 @@ private struct AboutTab: View {
                 row("CPU – Low Power Mode", "REAL", Palette.free, "macOS's own Low Power Mode (pmset powermode 1) lowers CPU and GPU clocks system-wide. It is a single step, so it's used for lower levels.")
                 row("CPU – efficiency cores", "REAL", Palette.free, "At low levels the throttled apps get Darwin background priority, which keeps them on the efficiency cores only.")
                 row("CPU – budget", "APPROX", Palette.limited, "Apple Silicon has no settable CPU clock or power cap. The level is enforced as a CPU-time budget by pausing and resuming heavy apps in 100 ms slices. Total CPU usage follows the slider; the effect on apps is stutter rather than a slower clock.")
+                row("Fan speed", "EXPERIMENTAL", Palette.limited, "One fixed speed for all fans, inside the range this Mac reports. Off until you set a speed. macOS takes the fans back on Off, Quit, sleep, a hot chip, or when the temperature cannot be read. Tested on one Mac model only.")
+                row("Display brightness ceiling", "EXPERIMENTAL", Palette.limited, "Built-in display only. It only lowers brightness; change brightness yourself and PerfLimiter lets go.")
+                row("Battery", "READ-ONLY", .gray, "Health facts are read and the charge reminder is a notification. PerfLimiter does not stop charging or set a charge limit.")
                 row("Neural Engine", "N/A", .gray, "macOS exposes no control for the Neural Engine. PerfLimiter shows its power and an activity estimate only.")
+                Text("“Applied and verified” in Limits means PerfLimiter read the value back from the Mac after setting it. “≈” marks an estimate. “—” means this Mac does not report the value.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Text("Tested and not possible: CPU core offlining (cpuctl, refused by the kernel), the CLPC power-target API (needs an Apple-only entitlement).")
                     .font(.caption).foregroundStyle(.secondary)
                 Divider().padding(.vertical, 4)

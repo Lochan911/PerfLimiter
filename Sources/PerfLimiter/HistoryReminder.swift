@@ -7,7 +7,7 @@ import PerfLimiterShared
 extension AppModel {
     /// History is read-only in snapshot and developer test runs, so nothing simulated is ever saved
     /// and two copies of the app never write the same file.
-    static let historyWritable = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] == nil && !devMode
+    static let historyWritable = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] == nil && !devMode && !measureMode
 
     // MARK: history
 
@@ -173,7 +173,7 @@ final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
     static let shared = ReminderNotifier()
     /// The notification system needs a real app bundle; a bare test binary has none.
     static let available = Bundle.main.bundleIdentifier != nil && Bundle.main.bundlePath.hasSuffix(".app")
-        && ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] == nil
+        && ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] == nil && !AppModel.measureMode
 
     func setUp() {
         guard Self.available else { return }

@@ -29,7 +29,7 @@ final class HelperClient {
     }
     /// A run that only renders pictures of the app (documentation snapshots) must never change
     /// anything on the Mac: every writing call below does nothing in such a run.
-    static let readOnly = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] != nil
+    static let readOnly = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] != nil || AppModel.measureMode
     private static func blocked(_ what: String) {
         let stack = Thread.callStackSymbols.dropFirst(2).prefix(14).joined(separator: "\n")
         FileHandle.standardError.write(Data("READ-ONLY RUN: ignored \(what)\n\(stack)\n".utf8))
