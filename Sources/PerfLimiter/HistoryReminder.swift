@@ -108,10 +108,24 @@ extension AppModel {
         hardware = HardwareInventory.scan(chip: chip, fans: fans)
     }
     /// nil = macOS manages the fans. Applies while PerfLimiter is on; saved otherwise.
-    func setFanRPM(_ rpm: Int?) {
+    func setFanRPM(_ requested: Int?) {
+        // Never ask for more or less than every fan can do.
+        var rpm = requested
+        if let r = requested, let lo = fans.map(\.minRPM).max(), let hi = fans.map(\.maxRPM).min(), hi > lo {
+            rpm = Int(min(hi.rounded(.down), max(lo.rounded(.up), Double(r))))
+        }
         guard rpm != config.fanRPM else { return }
         update { $0.fanRPM = rpm }
-        logEvent(.mode, rpm.map { "Fixed fan speed set to \($0) RPM" + (config.enabled ? "." : " (saved; applies when PerfLimiter is on).") } ?? "Fans handed back to macOS.")
+        // One note per adjustment, not one per slider step.
+        sliderNoteWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.logEvent(.mode, self.config.fanRPM.map { "Fixed fan speed set to \($0) RPM" + (self.config.enabled ? "." : " (saved; applies when PerfLimiter is on).") } ?? "Fans handed back to macOS.")
+            }
+        }
+        sliderNoteWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: w)
     }
 
     // MARK: charge reminder
