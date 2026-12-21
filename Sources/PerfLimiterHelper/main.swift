@@ -118,12 +118,9 @@ final class Session: NSObject, PerfLimiterHelperProtocol {
     }
     func telemetry(reply: @escaping (Data) -> Void) {
         TelemetryService.q.async {
-            TelemetryService.monitor.cpuCounterTrusted = CPUPowerStream.shared.counterSettled
             var sample = TelemetryService.monitor.sample()
             sample.gpuCapW = Engine.shared.heldGPUCapW
-            if let w = CPUPowerStream.shared.current(counterW: sample.cpuPowerEstimated ? 0 : sample.cpuPowerW) {
-                sample.cpuPowerW = w; sample.cpuPowerEstimated = false
-            }
+            if let w = CPUPowerStream.shared.current() { sample.cpuPowerW = w; sample.cpuPowerEstimated = false }
             reply((try? JSONEncoder().encode(sample)) ?? Data())
         }
     }

@@ -208,16 +208,17 @@ final class AppModel: ObservableObject {
         }
         FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
-            // Opens the menu-bar panel the way a click does, so its cost can be measured unattended.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            // The real panel only opens for a real click (macOS 27 ignores a simulated one), so the
+            // same view, on the same live model, is put in an ordinary window to measure its cost.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 MainActor.assumeIsolated {
-                    func button(_ v: NSView?) -> NSStatusBarButton? {
-                        guard let v else { return nil }
-                        if let b = v as? NSStatusBarButton { return b }
-                        for sub in v.subviews { if let b = button(sub) { return b } }
-                        return nil
-                    }
-                    for w in NSApp.windows { if let b = button(w.contentView) { b.performClick(nil); break } }
+                    guard let self else { return }
+                    let w = NSWindow(contentViewController: NSHostingController(rootView: PopoverView().environmentObject(self)))
+                    w.title = "PerfLimiter panel (measuring)"
+                    w.isReleasedWhenClosed = false
+                    w.setFrameTopLeftPoint(NSPoint(x: 40, y: (NSScreen.main?.visibleFrame.maxY ?? 900) - 40))
+                    w.orderFrontRegardless()
+                    self.measureWindow = w
                 }
             }
         }
@@ -258,6 +259,7 @@ final class AppModel: ObservableObject {
     // MARK: telemetry
 
     private var measureTicks = 0
+    private var measureWindow: NSWindow?
     private var measureSince = Date()
 
     private func tick() {

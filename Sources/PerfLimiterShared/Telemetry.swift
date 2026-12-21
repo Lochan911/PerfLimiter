@@ -318,9 +318,6 @@ public final class TelemetryMonitor {
     private let ticks = CPUTicks()
     /// Peak ANE power used to turn ANE watts into an activity estimate.
     public var anePeakW: Double = 8.0
-    /// False while the CPU energy counter is known to be only partly filled (the helper's power
-    /// sampler has just started): the reading is then estimated and marked as such.
-    public var cpuCounterTrusted = true
     /// Non-CPU part of chip power at idle, in W (learned; nil until first idle moment).
     private var idleFloor: Double? = UserDefaults.standard.object(forKey: TelemetryMonitor.floorKey) as? Double
     private static let floorKey = "PerfLimiter.chipIdleFloorW.\(ChipInfo.current.modelID)"
@@ -334,7 +331,6 @@ public final class TelemetryMonitor {
         s.onlineCores = Int(sysconf(_SC_NPROCESSORS_ONLN))
         s.cpuUsage = per.isEmpty ? 0 : per.reduce(0, +) / Double(per.count)
         ior.fill(&s)
-        if !cpuCounterTrusted { s.cpuPowerW = 0 }
         s.gpuUsage = AGX.utilization()
         s.aneActivity = min(s.anePowerW / anePeakW, 1)
         let t = temps.read()
