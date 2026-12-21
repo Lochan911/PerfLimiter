@@ -41,6 +41,10 @@ prompt caching. **Prompt processing** uses a ~4,500-token prompt (time to first 
 | GPU 30 % (cap 21 W) | 132.9 tok/s (−4 %) | 1,132 tok/s (−28 %) | 11.3 s | 22.8 W | 66.2 W (−23 %) | 2.01 (+25 %) |
 | GPU 10 % (cap 7 W) | 82.4 tok/s (−41 %) | 556 tok/s (−65 %) | 18.2 s | 8.1 W | 32.1 W (−63 %) | 2.57 (+60 %) |
 
+**Re-check (3 more runs, same day):** limits off 139.1 tok/s, 1,582 tok/s prompt, 87.8 W chip; GPU 30 % 133.2 tok/s,
+1,123 tok/s prompt, 65.8 W chip. Across all 5 runs at GPU 30 %, generation was 130.7–135.6 tok/s (mean −4.2 %) and
+chip power −23 to −25 %. Results will vary if something else is using the GPU at the same time.
+
 Why the shape: generating tokens is limited mostly by memory bandwidth, so it barely slows until the GPU limit gets
 low. Prompt processing is compute-bound and slows sooner. This model draws only about 33 W of GPU power by itself,
 so at 50 % (35 W) the cap barely applies. In that run the 1-second average went slightly above the cap while the
