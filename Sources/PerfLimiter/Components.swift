@@ -78,14 +78,11 @@ struct MetricCard: View {
                     if readOnly { Badge(text: "READ-ONLY", color: .gray) }
                     Spacer()
                     Text(power).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.secondary)
-                        .contentTransition(.numericText())
                 }
                 HStack(alignment: .bottom, spacing: 10) {
                     Text("\(Int((usage * 100).rounded()))%")
                         .font(.system(size: 22, weight: .semibold, design: .rounded).monospacedDigit())
                         .frame(width: 64, alignment: .leading)
-                        .contentTransition(.numericText())
-                        .animation(.easeOut(duration: 0.35), value: Int((usage * 100).rounded()))
                     Sparkline(values: history, color: color, maxValue: 1).frame(height: 34)
                 }
                 if let footnote {

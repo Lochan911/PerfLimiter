@@ -211,8 +211,6 @@ struct PopoverView: View {
             Image(systemName: symbol).foregroundStyle(color).font(.system(size: 10))
             Text(value).font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.3), value: value)
             Text(label).font(.system(size: 10)).foregroundStyle(.secondary)
         }
     }

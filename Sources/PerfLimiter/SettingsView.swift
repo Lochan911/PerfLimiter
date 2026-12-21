@@ -246,9 +246,8 @@ private struct MonitorTab: View {
                 HStack {
                     Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                     Spacer()
+                    // No number-roll animation: it re-rendered the page many times a second (profiled).
                     Text(now).font(.system(size: 12, weight: .semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                        .animation(.easeOut(duration: 0.3), value: now)
                 }
                 Sparkline(values: v, color: color, maxValue: max ?? Swift.max((v.max() ?? 1) * 1.15, guide ?? 0, 1), guide: guide).frame(height: 46)
             }

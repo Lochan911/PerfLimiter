@@ -21,6 +21,17 @@ All notable changes to this project are documented here. The format follows
 - A control that cannot be set again after the system moved it is given back instead of staying listed as applied.
 - `plctl fan-lab` refuses to start without a temperature reading or on a warm chip, and stops if the chip gets hot.
 
+### Performance (measured on one Mac, limits off, a passive copy of the new build next to the installed 2.0.0)
+- With all windows closed the app now uses about 0.08 % of one CPU core (2.0.0: 3.3 %, 15-minute test), still
+  taking one reading a second. The menu-bar item is redrawn only when what it shows changes.
+- Settings draws nothing while it is not on screen, and the process list and fan state are read only while shown.
+- The Monitor tab uses about 2.4 % while open (it was 24 %): live readings no longer animate every second.
+  Other Settings tabs measure 1.9 to 2.8 %.
+- Not improved yet: the helper (up to 3 %) and Apple's `powermetrics`, which it runs for CPU power while the app
+  is open (about 3.6 %). The open menu-bar panel of the new build has not been measured. Settings uses 280 to
+  310 MB of memory on the Monitor and History tabs.
+- `scripts/measure-overhead.sh` repeats these measurements; `PERFLIMITER_MEASURE=1` starts a passive copy for them.
+
 ### Security
 - The helper refuses connections from accounts that are neither the person logged in at the Mac, an
   administrator, nor root. (Not yet run on hardware: needs a helper update.)
