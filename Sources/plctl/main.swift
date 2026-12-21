@@ -1,7 +1,10 @@
 // plctl — command-line client for the PerfLimiter helper.
 //   plctl status                 show requested + applied limits
 //   plctl set [--cpu N] [--gpu N] [--link] [--no-lpm] [--no-duty]   apply limits (N = 0…100, step 10)
-//   plctl off                    let macOS manage (removes everything)
+//   plctl off                    let macOS manage (removes everything, verifies, reports)
+//   plctl retry                  try unfinished restores again
+//   plctl selftest               run the restore tests on pretend hardware (changes nothing)
+//       set --minutes N          how long the helper may keep managing without the app (default 60)
 //   plctl watch [seconds] [--helper]  live telemetry (--helper: sampled by the root helper, includes CPU watts)
 //   plctl pm                     one powermetrics sample, taken by the root helper
 //   plctl chip                   what this Mac has and which controls exist
@@ -42,6 +45,15 @@ func show(_ s: HelperStatus) {
         let tag = m.kind == .real ? "real" : m.kind == .approximate ? "approx" : "n/a"
         print(String(format: "  [%@] %-6@ %-30@ %@", m.active ? "x" : " ", tag, m.title, m.detail))
     }
+    if let fields = s.fields {
+        print("State:     \(s.coreMode ?? "?")\(s.leaseSeconds.map { String(format: "  (authorization: %.0f s left)", $0) } ?? "")")
+        for f in fields {
+            func t(_ v: ControlValue?) -> String { v.map { "\($0)" } ?? "—" }
+            print("  \(f.title.padding(toLength: 30, withPad: " ", startingAt: 0)) \(f.state.rawValue.padding(toLength: 15, withPad: " ", startingAt: 0)) original \(t(f.original))  requested \(t(f.requested))  applied \(t(f.applied))  [\(f.capability.rawValue): \(f.method)]")
+            if !f.note.isEmpty { print("      \(f.note)") }
+        }
+    }
+    if let r = s.rejected { print("Rejected:  \(r)") }
     if !s.lastEvent.isEmpty { print("Last event: \(s.lastEvent)") }
 }
 
@@ -56,6 +68,10 @@ case "status":
 case "set":
     var c = HelperStatus.from(wait { helper().status(reply: $0) })!.config
     c.enabled = true
+    // An explicit command opens a new management session; the helper ignores anything older.
+    let gen: UInt64 = wait { helper().beginSession(minutes: value("--minutes") ?? 60, reply: $0) }
+    guard gen != 0 else { print("The helper refused to start managing (see: plctl status)."); exit(4) }
+    c.session = gen
     if let v = value("--cpu") { c.cpuLevel = v }
     if let v = value("--gpu") { c.gpuLevel = v }
     if let v = value("--gpu-ref") { c.gpuReferenceWatts = Double(v) }
@@ -68,6 +84,63 @@ case "set":
     show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
 case "off":
     show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!)
+case "retry":
+    show(HelperStatus.from(wait { helper().retryRestore(reply: $0) })!)
+case "selftest":
+    // The restore invariant on pretend hardware. Touches nothing on this Mac.
+    let hw = FakeAdapter("display.brightness", scope: "fake", hardware: .number(72), title: "Brightness", unit: "%")
+    hw.ceilingOnly = true
+    let core = ControlCoordinator(adapters: [hw], store: MemoryJournalStore(), clock: VirtualClock())
+    core.start()
+    let t = core.beginSession()!
+    _ = core.apply(hw.descriptor.key, .number(55), token: t)
+    hw.hardware = .number(68)
+    core.observe()
+    let r = core.turnOff(reason: "selftest")
+    let ok = hw.hardware == .number(68) && r.clean && core.ownedCount == 0
+    print(ok ? "selftest passed: 72 → 55 → you set 68 → Off kept 68, nothing left owned." : "selftest FAILED")
+    exit(ok ? 0 : 1)
+case "display":
+    // Read-only: what the brightness control can see on this Mac.
+    let ad = BuiltinBrightnessAdapter()
+    print("Built-in display brightness: \((try? ad.read())?.value.description ?? "unreadable") %  ·  control: \(ad.probe().rawValue)  ·  \(ad.descriptor.method)")
+case "brightness-check":
+    // REAL display test of "your manual change wins" (brief T04), scaled to the current level.
+    // It dims the built-in display by 10 points for a few seconds, twice, and puts it back.
+    let ad = BuiltinBrightnessAdapter()
+    guard ad.probe().isWritable, let d = DisplayBrightness.builtin, let b0 = (try? ad.read())?.value.number, b0 >= 25 else {
+        print("Not run: built-in display brightness is not controllable here, or it is below 25 %."); exit(5)
+    }
+    let path = NSTemporaryDirectory() + "perflimiter-brightness-check-\(getpid()).json"
+    let core = ControlCoordinator(adapters: [ad], store: FileJournalStore(path: path))
+    core.start()
+    func now() -> String { String(format: "%.1f %%", DisplayBrightness.percent(d) ?? -1) }
+    var ok = true
+    print("original                         \(now())")
+    // Case 1: ceiling, then a manual change, then Off → the manual value must stay.
+    var t = core.beginSession()!
+    print("ceiling \(Int(b0 - 10)) %  → \(core.apply(BuiltinBrightnessAdapter.key, .number(b0 - 10), token: t))   read back \(now())")
+    Thread.sleep(forTimeInterval: 1.5)
+    DisplayBrightness.set(d, percent: b0 - 4)             // stands in for the person's hand on the brightness key
+    Thread.sleep(forTimeInterval: 0.5)
+    for e in core.observe() { print("observe: \(e.text)") }
+    var r = core.turnOff(reason: "check")
+    let kept = DisplayBrightness.percent(d) ?? -1
+    print("manual change to \(Int(b0 - 4)) %, then Off → \(r.items.map { "\($0.outcome)" })   now \(now())")
+    ok = ok && abs(kept - (b0 - 4)) <= 1 && r.clean && core.ownedCount == 0
+    DisplayBrightness.set(d, percent: b0)                 // the test's own manual change is undone by the test
+    Thread.sleep(forTimeInterval: 0.5)
+    // Case 2: no manual change → the original comes back.
+    t = core.beginSession()!
+    print("ceiling \(Int(b0 - 10)) %  → \(core.apply(BuiltinBrightnessAdapter.key, .number(b0 - 10), token: t))   read back \(now())")
+    Thread.sleep(forTimeInterval: 1.5)
+    r = core.turnOff(reason: "check")
+    let back = DisplayBrightness.percent(d) ?? -1
+    print("Off with no manual change → \(r.items.map { "\($0.outcome)" })   now \(now())")
+    ok = ok && abs(back - b0) <= 1 && r.clean && core.ownedCount == 0
+    try? FileManager.default.removeItem(atPath: path)
+    print(ok ? "PASS: manual change kept; original restored; nothing left owned." : "FAIL")
+    exit(ok ? 0 : 1)
 case "pm":
     print(wait { helper().powermetricsSnapshot(reply: $0) })
 case "shutdown":

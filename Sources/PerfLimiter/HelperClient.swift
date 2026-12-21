@@ -35,6 +35,18 @@ final class HelperClient {
         let once = Once(done)
         proxy { _ in once(nil) }?.releaseAll { once(HelperStatus.from($0)) }
     }
+    func beginSession(minutes: Int, _ done: @escaping (UInt64) -> Void) {
+        let once = Once(done)
+        proxy { _ in once(0) }?.beginSession(minutes: minutes) { once($0) }
+    }
+    func retryRestore(_ done: @escaping (HelperStatus?) -> Void) {
+        let once = Once(done)
+        proxy { _ in once(nil) }?.retryRestore { once(HelperStatus.from($0)) }
+    }
+    func giveUpRestore(_ key: FieldKey, _ done: @escaping (HelperStatus?) -> Void) {
+        let once = Once(done)
+        proxy { _ in once(nil) }?.giveUpRestore(field: key.field, scope: key.scope) { once(HelperStatus.from($0)) }
+    }
     func heartbeat(_ done: @escaping (Bool) -> Void) {
         let once = Once(done)
         proxy { _ in once(false) }?.heartbeat { once($0) }

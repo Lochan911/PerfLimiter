@@ -30,7 +30,8 @@ struct PopoverView: View {
                     .help("PerfLimiter is free. Tips are welcome, never required. You can hide this in Settings.")
                 }
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
+                Button("Quit & restore") { NSApp.terminate(nil) }
+                    .help("Restores everything PerfLimiter changed, then quits.")
             }
             .buttonStyle(.borderless)
             .font(.system(size: 12))
@@ -56,7 +57,7 @@ struct PopoverView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text("PerfLimiter").font(.system(size: 14, weight: .semibold))
-                Text(model.isLimiting ? "Limits are applied by force" : "macOS manages performance")
+                Text(model.managerLine)
                     .font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
             Spacer()
@@ -249,6 +250,9 @@ struct PopoverView: View {
                     ForEach(st.mechanisms) { MechanismRow(m: $0) }
                     if !st.lastEvent.isEmpty {
                         Text(st.lastEvent).font(.system(size: 10)).foregroundStyle(.secondary).padding(.top, 2)
+                    }
+                    if !st.restorePending.isEmpty {
+                        Button("Retry restore") { model.retryRestore() }.controlSize(.small)
                     }
                 } else {
                     Text("Helper not connected.").font(.system(size: 11)).foregroundStyle(.secondary)

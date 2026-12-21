@@ -33,6 +33,14 @@ enum PowerMode {
     /// powermode per power source: 0 = automatic, 1 = low power, 2 = high power.
     struct Values: Codable, Equatable { var ac: Int?; var battery: Int? }
 
+    private static var cache: (at: Date, v: Values)?
+    private static let cacheLock = NSLock()
+    /// For status displays only: at most one pmset launch every 5 s. Control decisions use read().
+    static func readCached() -> Values {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        if let c = cache, Date().timeIntervalSince(c.at) < 5 { return c.v }
+        let v = read(); cache = (Date(), v); return v
+    }
     static func read() -> Values {
         let out = run("/usr/bin/pmset", ["-g", "custom"])
         var v = Values(), section = ""
