@@ -147,51 +147,23 @@ struct HistoryChart: View {
     var body: some View {
         GeometryReader { geo in
             let n = view.points.count
-            Canvas { ctx, size in
-                let w = size.width / CGFloat(max(n, 1))
-                func y(_ v: Double) -> CGFloat { size.height * (1 - CGFloat((min(max(v, lo), hi) - lo) / max(hi - lo, 0.0001))) }
-                func x(_ k: Int) -> CGFloat { (CGFloat(k) + 0.5) * w }
-                for f in [0.0, 0.5, 1.0] {
-                    var g = Path(); g.move(to: CGPoint(x: 0, y: size.height * f)); g.addLine(to: CGPoint(x: size.width, y: size.height * f))
-                    ctx.stroke(g, with: .color(.secondary.opacity(0.2)), lineWidth: 0.5)
-                }
-                if let first = view.points.first?.start {
-                    for e in view.events {
-                        let ex = CGFloat(e.time.timeIntervalSince(first) / view.range.seconds) * size.width
-                        var m = Path(); m.move(to: CGPoint(x: ex, y: 0)); m.addLine(to: CGPoint(x: ex, y: size.height))
-                        ctx.stroke(m, with: .color(Palette.limited.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                    }
-                }
-                var i = 0
-                while i < n {
-                    guard view.points[i].stat != nil else { i += 1; continue }
-                    var j = i
-                    while j + 1 < n, view.points[j + 1].stat != nil { j += 1 }
-                    if i == j {
-                        let s = view.points[i].stat!
-                        var tick = Path(); tick.move(to: CGPoint(x: x(i), y: y(s.max))); tick.addLine(to: CGPoint(x: x(i), y: y(s.min)))
-                        ctx.stroke(tick, with: .color(color.opacity(0.5)), lineWidth: max(w, 1.5))
-                        ctx.fill(Path(ellipseIn: CGRect(x: x(i) - 1.5, y: y(s.mean) - 1.5, width: 3, height: 3)), with: .color(color))
-                    } else {
-                        var band = Path(), line = Path()
-                        for k in i...j {
-                            let s = view.points[k].stat!
-                            if k == i { band.move(to: CGPoint(x: x(k), y: y(s.max))); line.move(to: CGPoint(x: x(k), y: y(s.mean))) }
-                            else { band.addLine(to: CGPoint(x: x(k), y: y(s.max))); line.addLine(to: CGPoint(x: x(k), y: y(s.mean))) }
-                        }
-                        for k in stride(from: j, through: i, by: -1) { band.addLine(to: CGPoint(x: x(k), y: y(view.points[k].stat!.min))) }
-                        band.closeSubpath()
-                        ctx.fill(band, with: .color(color.opacity(0.22)))
-                        ctx.stroke(band, with: .color(color.opacity(0.35)), lineWidth: 0.5)
-                        ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-                    }
-                    i = j + 1
-                }
+            let d = drawing(geo.size)
+            ZStack {
+                d.grid.stroke(.secondary.opacity(0.2), lineWidth: 0.5)
+                d.events.stroke(Palette.limited.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                d.ticks.stroke(color.opacity(0.5), lineWidth: max(geo.size.width / CGFloat(max(n, 1)), 1.5))
+                d.dots.fill(color)
+                d.band.fill(color.opacity(0.22))
+                d.band.stroke(color.opacity(0.35), lineWidth: 0.5)
+                d.line.stroke(color, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
                 if let h = hover, h >= 0, h < n {
-                    var c = Path(); c.move(to: CGPoint(x: x(h), y: 0)); c.addLine(to: CGPoint(x: x(h), y: size.height))
-                    ctx.stroke(c, with: .color(.primary.opacity(0.6)), lineWidth: 1)
+                    let hx = (CGFloat(h) + 0.5) * geo.size.width / CGFloat(max(n, 1))
+                    Path { $0.move(to: CGPoint(x: hx, y: 0)); $0.addLine(to: CGPoint(x: hx, y: geo.size.height)) }
+                        .stroke(.primary.opacity(0.6), lineWidth: 1)
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .contentShape(Rectangle())
             .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.04)))
             .onContinuousHover { phase in
                 switch phase {
@@ -200,6 +172,46 @@ struct HistoryChart: View {
                 }
             }
         }
+    }
+
+    // Plain shapes, not a Canvas: one Canvas anywhere in the app costs about 260 MB of graphics
+    // memory for as long as it is on screen (measured on an M4 Max, macOS 27.3).
+    private struct Drawing { var grid = Path(), events = Path(), ticks = Path(), dots = Path(), band = Path(), line = Path() }
+
+    private func drawing(_ size: CGSize) -> Drawing {
+        var d = Drawing()
+        let n = view.points.count
+        let w = size.width / CGFloat(max(n, 1))
+        func y(_ v: Double) -> CGFloat { size.height * (1 - CGFloat((min(max(v, lo), hi) - lo) / max(hi - lo, 0.0001))) }
+        func x(_ k: Int) -> CGFloat { (CGFloat(k) + 0.5) * w }
+        for f in [0.0, 0.5, 1.0] { d.grid.move(to: CGPoint(x: 0, y: size.height * f)); d.grid.addLine(to: CGPoint(x: size.width, y: size.height * f)) }
+        if let first = view.points.first?.start {
+            for e in view.events {
+                let ex = CGFloat(e.time.timeIntervalSince(first) / view.range.seconds) * size.width
+                d.events.move(to: CGPoint(x: ex, y: 0)); d.events.addLine(to: CGPoint(x: ex, y: size.height))
+            }
+        }
+        var i = 0
+        while i < n {
+            guard view.points[i].stat != nil else { i += 1; continue }
+            var j = i
+            while j + 1 < n, view.points[j + 1].stat != nil { j += 1 }
+            if i == j {
+                let s = view.points[i].stat!
+                d.ticks.move(to: CGPoint(x: x(i), y: y(s.max))); d.ticks.addLine(to: CGPoint(x: x(i), y: y(s.min)))
+                d.dots.addEllipse(in: CGRect(x: x(i) - 1.5, y: y(s.mean) - 1.5, width: 3, height: 3))
+            } else {
+                for k in i...j {
+                    let s = view.points[k].stat!
+                    if k == i { d.band.move(to: CGPoint(x: x(k), y: y(s.max))); d.line.move(to: CGPoint(x: x(k), y: y(s.mean))) }
+                    else { d.band.addLine(to: CGPoint(x: x(k), y: y(s.max))); d.line.addLine(to: CGPoint(x: x(k), y: y(s.mean))) }
+                }
+                for k in stride(from: j, through: i, by: -1) { d.band.addLine(to: CGPoint(x: x(k), y: y(view.points[k].stat!.min))) }
+                d.band.closeSubpath()
+            }
+            i = j + 1
+        }
+        return d
     }
 }
 

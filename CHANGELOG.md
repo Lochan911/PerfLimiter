@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.1] — 2026-12-21
+
+Much less memory and a lighter background: same readings, once a second, same graphs.
+
+### Performance (measured on one Mac: MacBook Pro, M4 Max, macOS 27.3)
+- Memory while a graph is on screen: menu-bar panel 309 → 45 MB, Settings → Monitor 311 → 40 MB, Settings →
+  History 312 → 43 MB. The graphs were drawn with a SwiftUI Canvas, which held about 260 MB of graphics
+  memory; they are now plain shapes and look the same.
+- CPU while open, in % of one core: panel 1.7 → 1.0, Monitor 2.4 → 1.5, History 2.8 → 2.7. The panel was measured in
+  an ordinary window, because macOS 27 does not open the menu-bar panel for a simulated click.
+- Apple's `powermetrics`, which the helper runs for CPU power while the app is open, was started again every 30 s,
+  and each start costs as much CPU time as about 20 readings (0.55 s). One run now lasts up to 10 minutes and still
+  stops about 15 s after the app is closed.
+- Each reading subscribes only to the 4 energy counters it uses instead of all 328: about 10 ms of CPU time
+  instead of 12, or 13.5 instead of 21 on the efficiency cores, with the same values.
+- Everything together with the windows closed and limits off (app, helper and `powermetrics`; one minute each, installed
+  versions): 5.75 % of one core in 2.1.0, 4.69 % in 2.1.1 (app 0.2, helper 2.1 → 1.6, `powermetrics` 3.4 → 2.9).
+  Most of what is left is `powermetrics` itself, the only source of measured CPU power on macOS 27.
+
+### Fixed
+- Panel: while plugged in, the bottom row was too narrow for its text ("plugged in" broke over two lines and the
+  memory figure was cut off). Memory power (DRAM) now stands next to the memory figure.
+
+### Not tested in 2.1.1
+- The same list as for 2.1.0 below: sleep and wake, a real restart, the fan hand-back on a hot chip, other Macs.
+  The limits and the fan control themselves were not changed in this version.
+
 ## [2.1.0] — 2026-12-21
 
 The fans become their own control, next to the CPU and GPU limits, and the app costs far less while idle.
@@ -188,6 +215,7 @@ First public release.
 - **`plbench` and `scripts/verify.sh`** to measure each level on your own Mac.
 - **Buy me a beer:** crypto QR codes, shown only after a fingerprint check and a check that the QR reads back as exactly the listed address.
 
+[2.1.1]: https://github.com/OpenIteration/PerfLimiter/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/OpenIteration/PerfLimiter/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/OpenIteration/PerfLimiter/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/OpenIteration/PerfLimiter/compare/v1.0.1...v1.1.0

@@ -1,9 +1,13 @@
 // CPUPower.swift — real CPU power for the app's graphs.
 //
-// On macOS 27 the IOReport "CPU Energy" counter reads 0 for every reader, root included, so the
-// helper runs Apple's own powermetrics (cpu_power sampler, 1 s) while the app is asking for
-// telemetry, and parses "CPU Power: N mW". It runs in batches of 30 samples and is not restarted
-// once nobody has asked for 15 s, so even if the helper died an orphaned powermetrics ends by itself.
+// On macOS 27 the IOReport "CPU Energy" counter moves only at the moment Apple's own
+// powermetrics takes a sample, and reads 0 otherwise, root included. So the helper runs
+// powermetrics (cpu_power sampler, 1 s) while the app is asking for telemetry, and parses
+// "CPU Power: N mW".
+//
+// Starting powermetrics costs about 0.55 s of CPU time (measured), as much as about 20
+// samples, so one run lasts 10 minutes. It is stopped once nobody has asked for 15 s. If the
+// helper dies, the run ends at its next write to the closed pipe, at the latest after 10 minutes.
 import Foundation
 
 final class CPUPowerStream: @unchecked Sendable {
@@ -13,7 +17,7 @@ final class CPUPowerStream: @unchecked Sendable {
     private var proc: Process?
     private var lastRequest = Date.distantPast
     private var latest: (watts: Double, at: Date)?
-    private var buffer = ""
+    private var buffer = Data()
 
     /// Latest CPU power in W if it is fresh; also keeps the stream alive.
     func current() -> Double? {
@@ -32,36 +36,43 @@ final class CPUPowerStream: @unchecked Sendable {
     private func startLocked() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/powermetrics")
-        p.arguments = ["-i", "1000", "-n", "30", "--samplers", "cpu_power"]
+        p.arguments = ["-i", "1000", "-n", "600", "--samplers", "cpu_power"]
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice
         out.fileHandleForReading.readabilityHandler = { [weak self] h in
             let d = h.availableData
-            guard let self, !d.isEmpty, let s = String(data: d, encoding: .utf8) else { return }
-            self.q.async { self.consume(s) }
+            guard let self, !d.isEmpty else { return }
+            self.q.async {
+                // Nobody is asking any more: end this run now instead of at its last sample.
+                if Date().timeIntervalSince(self.lastRequest) >= 15 { if p.isRunning { p.terminate() }; return }
+                self.consume(d)
+            }
         }
         p.terminationHandler = { [weak self] _ in
             out.fileHandleForReading.readabilityHandler = nil
             guard let self else { return }
             self.q.async {
-                self.proc = nil
+                if self.proc === p { self.proc = nil }
+                self.buffer.removeAll()
                 // Keep going only while the app is still asking.
-                if Date().timeIntervalSince(self.lastRequest) < 15 { self.startLocked() }
+                if self.proc == nil, Date().timeIntervalSince(self.lastRequest) < 15 { self.startLocked() }
             }
         }
         do { try p.run(); proc = p } catch { proc = nil }
     }
 
-    private func consume(_ s: String) {
-        buffer += s
-        while let nl = buffer.firstIndex(of: "\n") {
-            let line = buffer[..<nl]
-            buffer.removeSubrange(...nl)
-            if line.hasPrefix("CPU Power:"), let mW = Double(line.dropFirst(10).trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "") {
-                latest = (mW / 1000, Date())
-            }
+    private static let label = Data("CPU Power:".utf8)
+    /// Looks for the one line that is needed instead of taking every line of the report apart.
+    private func consume(_ d: Data) {
+        buffer.append(d)
+        while let hit = buffer.range(of: Self.label) {
+            guard let nl = buffer[hit.upperBound...].firstIndex(of: 0x0A) else { return }   // the rest of the line is still coming
+            let text = String(decoding: buffer[hit.upperBound..<nl], as: UTF8.self)
+            if let mW = Double(text.trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "") { latest = (mW / 1000, Date()) }
+            buffer = Data(buffer[(nl + 1)...])
         }
-        if buffer.count > 100_000 { buffer = "" }
+        // Keep only what could be the start of the label, split across two reads.
+        if buffer.count > Self.label.count { buffer = Data(buffer.suffix(Self.label.count)) }
     }
 }

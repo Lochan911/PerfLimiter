@@ -11,6 +11,41 @@ enum Palette {
     static let free = Color(red: 0.2, green: 0.78, blue: 0.4)
 }
 
+// Plain shapes, not a Canvas: one Canvas anywhere in the app costs about 260 MB of graphics
+// memory for as long as it is on screen (measured on an M4 Max, macOS 27.3).
+
+/// The curve of a sparkline, open (the line) or closed down to the baseline (the area under it).
+private struct SparkShape: Shape {
+    var values: [Double]
+    var top: Double
+    var capacity: Int
+    var closed: Bool
+    func path(in r: CGRect) -> Path {
+        guard values.count > 1 else { return Path() }
+        let step = r.width / CGFloat(max(capacity - 1, 1))
+        let x0 = r.minX + CGFloat(capacity - values.count) * step
+        var p = Path()
+        for (i, v) in values.enumerated() {
+            let q = CGPoint(x: x0 + CGFloat(i) * step, y: r.maxY - CGFloat(min(v / top, 1)) * (r.height - 2) - 1)
+            if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
+        }
+        if closed {
+            p.addLine(to: CGPoint(x: x0 + CGFloat(values.count - 1) * step, y: r.maxY))
+            p.addLine(to: CGPoint(x: x0, y: r.maxY))
+            p.closeSubpath()
+        }
+        return p
+    }
+}
+
+private struct GuideShape: Shape {
+    var fraction: Double
+    func path(in r: CGRect) -> Path {
+        let y = r.maxY - CGFloat(fraction) * (r.height - 2) - 1
+        return Path { $0.move(to: CGPoint(x: r.minX, y: y)); $0.addLine(to: CGPoint(x: r.maxX, y: y)) }
+    }
+}
+
 /// Area sparkline with a soft gradient fill. `maxValue` fixes the scale (e.g. 1 for usage).
 struct Sparkline: View {
     var values: [Double]
@@ -20,30 +55,15 @@ struct Sparkline: View {
     var guide: Double? = nil      // optional horizontal guide (e.g. the GPU cap)
 
     var body: some View {
-        Canvas { ctx, size in
-            let top = max(maxValue ?? (values.max() ?? 1), 0.0001) * (maxValue == nil ? 1.15 : 1)
-            let step = size.width / CGFloat(max(capacity - 1, 1))
-            let offset = CGFloat(capacity - values.count) * step
-            func pt(_ i: Int, _ v: Double) -> CGPoint {
-                CGPoint(x: offset + CGFloat(i) * step, y: size.height - CGFloat(min(v / top, 1)) * (size.height - 2) - 1)
-            }
+        let top = max(maxValue ?? (values.max() ?? 1), 0.0001) * (maxValue == nil ? 1.15 : 1)
+        ZStack {
             if let g = guide, g > 0, g < top {
-                var p = Path()
-                let y = size.height - CGFloat(g / top) * (size.height - 2) - 1
-                p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: size.width, y: y))
-                ctx.stroke(p, with: .color(Palette.limited.opacity(0.8)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                GuideShape(fraction: g / top).stroke(Palette.limited.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
-            guard values.count > 1 else { return }
-            var line = Path()
-            line.move(to: pt(0, values[0]))
-            for (i, v) in values.enumerated().dropFirst() { line.addLine(to: pt(i, v)) }
-            var area = line
-            area.addLine(to: CGPoint(x: pt(values.count - 1, 0).x, y: size.height))
-            area.addLine(to: CGPoint(x: offset, y: size.height))
-            area.closeSubpath()
-            ctx.fill(area, with: .linearGradient(Gradient(colors: [color.opacity(0.45), color.opacity(0.03)]),
-                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            SparkShape(values: values, top: top, capacity: capacity, closed: true)
+                .fill(LinearGradient(colors: [color.opacity(0.45), color.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+            SparkShape(values: values, top: top, capacity: capacity, closed: false)
+                .stroke(color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
     }
 }

@@ -96,12 +96,24 @@ private final class IOReportSampler {
         (eFreqs, pFreqs, gFreqs) = IOReportSampler.loadFrequencyTables()
         guard let copy = IOR.copy, let merge = IOR.merge, let createSub = IOR.createSub,
               let energy = copy("Energy Model" as CFString, nil, 0, 0, 0)?.takeRetainedValue() else { return }
+        Self.keepOnlyUsed(energy)
         for (g, s) in [("CPU Stats", "CPU Core Performance States"), ("GPU Stats", "GPU Performance States")] {
             if let c = copy(g as CFString, s as CFString, 0, 0, 0)?.takeRetainedValue() { merge(energy, c, nil) }
         }
         var subbed: Unmanaged<CFMutableDictionary>?
         sub = createSub(nil, energy, &subbed, 0, nil)?.takeRetainedValue()
         channels = subbed?.takeRetainedValue()
+    }
+
+    /// The energy counters `fill` reads.
+    private static let usedEnergy: Set<String> = ["CPU Energy", "GPU Energy", "ANE", "DRAM"]
+    /// The group holds hundreds of counters (328 on an M4 Max) and every one is copied and
+    /// compared on each reading. Subscribe only to the ones that are used.
+    private static func keepOnlyUsed(_ energy: CFMutableDictionary) {
+        let d = energy as NSMutableDictionary
+        guard let all = d["IOReportChannels"] as? [NSDictionary] else { return }
+        let used = all.filter { usedEnergy.contains((IOR.name?($0 as CFDictionary)?.takeUnretainedValue() as String?) ?? "") }
+        if !used.isEmpty { d["IOReportChannels"] = NSMutableArray(array: used) }
     }
 
     /// Fills power and frequency fields in `s` using the delta since the last call.

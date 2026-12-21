@@ -208,8 +208,12 @@ struct PopoverView: View {
             // Power the chip is using. Not a bolt: a bolt reads as "charging".
             stat("cpu.fill", .yellow, (s.socPowerW > 0 ? s.socPowerW : s.cpuPowerW + s.gpuPowerW + s.anePowerW).watts, "Chip use")
                 .help("Power the chip is using right now (CPU, GPU and Neural Engine together). This is power used, not charging.")
-            stat("memorychip", .secondary, s.dramPowerW.watts, "DRAM")
-            Spacer()
+            // Power the whole Mac is using. Not a plug: a plug reads as "plugged in" on battery.
+            if s.systemPowerW > 0 {
+                stat("laptopcomputer", .secondary, s.systemPowerW.watts, "Mac use")
+                    .help("Power the whole Mac is using right now, \(s.onAC ? "from the power adapter" : "from the battery"). This is power used, not charging.")
+            }
+            Spacer(minLength: 0)
         }
     }
     private func stat(_ symbol: String, _ color: Color, _ value: String, _ label: String) -> some View {
@@ -217,28 +221,24 @@ struct PopoverView: View {
             Image(systemName: symbol).foregroundStyle(color).font(.system(size: 10))
             Text(value).font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.75)
-            Text(label).font(.system(size: 10)).foregroundStyle(.secondary)
+            if !label.isEmpty { Text(label).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
         }
     }
 
-    /// Memory, fans, whole-Mac power and battery — shown only where this Mac has them.
+    /// Memory, fans and battery — shown only where this Mac has them.
     private var systemStrip: some View {
         let s = model.sample
         let pressureColor: Color = s.memPressure >= 4 ? .red : s.memPressure >= 2 ? .orange : Palette.free
-        return HStack(spacing: 8) {
+        return HStack(spacing: 10) {
             if s.memTotalGB > 0 {
                 HStack(spacing: 4) {
                     Circle().fill(pressureColor).frame(width: 6, height: 6).help("Memory pressure: \(s.memPressure >= 4 ? "critical" : s.memPressure >= 2 ? "warning" : "normal")")
-                    stat("memorychip.fill", .secondary, String(format: "%.0f/%.0f GB", s.memUsedGB, s.memTotalGB), "RAM")
+                    stat("memorychip.fill", .secondary, String(format: "%.0f/%.0f GB · ", s.memUsedGB, s.memTotalGB) + s.dramPowerW.watts, "RAM")
+                        .help("Memory in use, and the power the memory is using right now.")
                 }
             }
             if let rpm = s.fanRPM.max() {
-                stat("fanblades.fill", .secondary, rpm < 1 ? "off" : String(format: "%.0f rpm", rpm), "Fan")
-            }
-            // Power the whole Mac is using. Not a plug: a plug reads as "plugged in" on battery.
-            if s.systemPowerW > 0 {
-                stat("laptopcomputer", .secondary, s.systemPowerW.watts, "Mac use")
-                    .help("Power the whole Mac is using right now, \(s.onAC ? "from the power adapter" : "from the battery"). This is power used, not charging.")
+                stat("fanblades.fill", .secondary, rpm < 1 ? "off" : String(format: "%.0f rpm", rpm), rpm < 1 ? "Fan" : "")
             }
             if s.batteryPercent >= 0 {
                 stat(s.batteryCharging ? "battery.100percent.bolt" : "battery.75percent", .secondary,
