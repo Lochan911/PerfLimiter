@@ -2,8 +2,8 @@
   <img src="docs/images/banner.png" width="860" alt="PerfLimiter: Your Mac. Your Performance. Your Control. Menu-bar CPU and GPU limiter for Apple Silicon">
 </p>
 
-<p align="center"><b>A free, open-source menu-bar app that limits GPU power, manages CPU usage and monitors
-Apple Silicon performance, with one switch back to macOS.</b></p>
+<p align="center"><b>A free, open-source menu-bar app that limits GPU power (experimental), limits CPU usage approximately
+and monitors Apple Silicon performance, with one switch back to macOS. Tested on one Mac: MacBook Pro M4 Max.</b></p>
 
 <p align="center">
   <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-DMG-111?style=for-the-badge&logo=apple"></a>
@@ -28,10 +28,10 @@ Apple Silicon performance, with one switch back to macOS.</b></p>
 
 ## What it does
 
-- **Limit GPU power (real):** set the GPU driver's own firmware power target from 0 % to 100 % in 10 % steps.
+- **Limit GPU power (real, experimental):** set the GPU driver's own firmware power target from 0 % to 100 % in 10 % steps. It works only where the Mac's GPU driver accepts the target, and has been tested on one Mac (M4 Max).
 - **Limit CPU usage (approximate):** a CPU-time budget, plus macOS Low Power Mode and efficiency-core confinement at lower levels.
-- **One switch back to macOS:** **Limit performance** off gives back everything PerfLimiter changed, and failsafes make sure a crash never leaves your Mac throttled. A setting you change yourself is never overwritten.
-- **Optimize (optional):** eases the controls you tick as the battery runs down. Off until you start it.
+- **One switch back to macOS:** **Limit performance** off gives back everything PerfLimiter changed, and failsafes give the limits back after a crash. A setting you change yourself is never overwritten.
+- **Optimize (optional):** turns down the controls you tick (GPU limit, display brightness, Low Power Mode) step by step as the battery runs down. On battery only, and off until you start it.
 - **Battery, history and hardware pages:** battery health facts, a 70 % charge reminder (a notification, not a charge limit), up to 7 days of local history, and a list of every device the Mac reports.
 - **Fan speed (experimental):** hold one fixed fan speed; macOS takes the fans back on Off, Quit, sleep, a crash, or when the chip gets hot.
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
@@ -51,15 +51,16 @@ MacBook Pro M4 Max (40-core GPU), macOS 27.3, mean of 2 runs. Full method, CPU r
 | Local LLM: chip power | 86.0 W | 81.7 W | 66.2 W (−23 %) |
 | Local LLM: tokens per joule | 1.61 | 1.67 | 2.01 (+25 %) |
 
-Synthetic throughput isn't game FPS, and lower power isn't proportionally longer battery life. The GPU cap holds
-within about 1 W. These figures were measured with version 1.1.0.
+Synthetic throughput isn't game FPS, and lower power isn't proportionally longer battery life. In these runs average GPU power was
+1 to 3 W below the cap under the steady synthetic load, and 1 to 3.5 W above it during the LLM runs. These figures were
+measured with version 1.1.0.
 
 <p align="center">
   <img src="docs/images/popover.png" width="300" alt="PerfLimiter menu-bar window: limit switch, CPU and GPU sliders, live usage and power graphs">
   &nbsp;&nbsp;
   <img src="docs/images/settings-monitor.png" width="440" alt="Monitor tab: detected chip, usage and power history">
 </p>
-<p align="center"><sub>Real screenshots, rendered by the app itself
+<p align="center"><sub>Real screenshots from version 1.1, rendered by the app itself
 (<code>PERFLIMITER_SNAPSHOT_DIR=&lt;dir&gt; PerfLimiter.app/Contents/MacOS/PerfLimiter</code>).</sub></p>
 
 ## What is real and what is approximate
@@ -68,11 +69,11 @@ The full table, with what was checked on which Mac and what each word in the app
 
 | Control | Kind | How it works |
 |---|---|---|
-| **GPU limit** | **Real** | A firmware power target on the GPU driver (`AGXAccelerator` ← `{SetMaxGPUAbsolutePower: true, AbsoluteTarget: mW}`). The GPU lowers its clock to stay at the target. *N %* = *N %* of the calibrated full-load GPU power (default: about 1.7 W per GPU core; **Calibrate** measures it). 0 % = 1 W floor. 100 % = `-1000` (no limit). |
+| **GPU limit** | **Real**, experimental | A firmware power target on the GPU driver (`AGXAccelerator` ← `{SetMaxGPUAbsolutePower: true, AbsoluteTarget: mW}`). The GPU lowers its clock to stay at the target. *N %* = *N %* of the calibrated full-load GPU power (default: about 1.7 W per GPU core; **Calibrate** measures it). 0 % = 1 W floor. 100 % = `-1000` (no limit). The driver property is undocumented and has been tested on one Mac (Mac16,5); where the driver does not accept it, the GPU is shown read-only. |
 | **CPU: Low Power Mode** | **Real**, single step | `pmset powermode 1` at CPU levels ≤ 50 % (you can change the threshold). It lowers clocks across the whole system. Your previous setting is restored afterwards. |
-| **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the 4 efficiency cores. |
+| **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the efficiency cores. |
 | **CPU: budget** | **Approximate** | Apple Silicon has no CPU clock or power cap that a third-party app can set. The CPU level is enforced as a CPU-time budget (*N %* of all cores). Apps that use more than their share are paused (SIGSTOP) and resumed (SIGCONT) within every 100 ms slice, the same way `cputhrottle` works. Total CPU usage follows the slider. Throttled apps stutter instead of running at a lower clock. |
-| **Fan speed** | **Experimental** | One fixed speed for all fans through the SMC (unlock, forced mode, target), clamped to the range the Mac reports. Tested on one Mac (Mac16,5); switching on takes about 8 s there. If the controller refuses, PerfLimiter says so and leaves the fans with macOS. It starts only when the chip temperature can be read and is below 85 °C, and hands the fans back at 95 °C, on macOS thermal pressure, before sleep, or if the temperature can no longer be read. These numbers are PerfLimiter's own conservative limits, not a safety guarantee for any Mac. |
+| **Fan speed** | **Experimental** | One fixed speed for all fans through the SMC (unlock, forced mode, target), clamped to the range the Mac reports. Tested on one Mac (Mac16,5); switching on takes about 8 s there. If the controller refuses, PerfLimiter says so and leaves the fans with macOS. **Known problems in 2.0.0:** nothing checks the temperature before a fixed speed is switched on; if the chip temperature cannot be read, the 100 °C hand-back cannot work; the fans are not handed back before sleep, and the speed is set again right after wake; if one fan refuses, the other can stay at the fixed speed; Off may have to wait several seconds behind a fan change. Fixes are written and being tested; they are not in any release yet. |
 | **Display brightness ceiling** | **Experimental** | Built-in display only, through Apple's private DisplayServices. Any later brightness change, yours or automatic, makes PerfLimiter let go. |
 | **Neural Engine (NPU)** | **Read-only** | macOS offers no limit for the Neural Engine. Its power and an estimated activity level are shown only. |
 
@@ -136,7 +137,7 @@ plctl battery                      # charge, capacity, cycles, condition (read-o
 
 ## Other M-series Macs (M1 – M5)
 
-Nothing is hard-coded to the M4 Max. At launch PerfLimiter reads the chip name, performance and
+The app does not assume an M4 Max. At launch PerfLimiter reads the chip name, performance and
 efficiency core counts (`hw.perflevel0/1`), the GPU core count and driver class (`AGXAccelerator*`),
 whether a Neural Engine exists, and which SMC power sensors and fans exist. Then:
 
@@ -149,7 +150,7 @@ whether a Neural Engine exists, and which SMC power sensors and fans exist. Then
 | Mac | Status |
 |---|---|
 | M4 Max, macOS 27.3 | **Measured** (all results above) |
-| Other M1 – M5 chips, macOS 14 or later | Supported: the app adapts to the hardware it finds, but this has **not been measured** yet. [Share your results](../../issues/new?template=mac_results.yml). |
+| Other M1 – M5 chips, macOS 14 or later | **Not tested.** The app adapts to the hardware it finds, but nothing has been run or measured on these Macs yet. [Share your results](../../issues/new?template=mac_results.yml). |
 | Intel Macs | Not supported |
 
 ## Monitoring
@@ -216,7 +217,7 @@ xcodebuild -scheme PerfLimiter-Package -destination 'platform=macOS' -configurat
   yourself, PerfLimiter stops managing it and says so. See [docs/control-core.md](docs/control-core.md).
 - The helper manages only while the app or `plctl` checks in; otherwise it releases everything.
 
-### Failsafes (so the Mac is never left throttled)
+### Failsafes (against a Mac left throttled)
 
 1. **App quit or crash**: when the app goes away, the helper gives back every limit.
 2. **Helper crash or `kill -9`**: before pausing any app, the helper writes its PID to a journal.
@@ -224,7 +225,12 @@ xcodebuild -scheme PerfLimiter-Package -destination 'platform=macOS' -configurat
    app. A restarted helper does the same before it does anything else.
 3. **Crash loop**: if the helper restarts 4 times within 2 minutes, it enters safe mode and
    releases everything.
-4. **SIGTERM** (shutdown, `launchctl bootout`, uninstall): the helper releases every live limit before it exits.
+4. **SIGTERM** (shutdown, `launchctl bootout`, uninstall): the helper releases its live limits before it exits. One
+   exception: if **Resume limits after a normal restart** is on and limits are still on when the helper stops, Low Power
+   Mode and a fixed fan speed are left in place for the next start.
+
+Not covered: a sudden power loss can leave Low Power Mode changed until the helper next starts. If the helper and its
+watchdog are killed at the same moment, a paused app stays paused until macOS restarts the helper.
 5. System processes, the window server, Finder, Dock and processes owned by root are never paused.
 
 ## Turning it off
@@ -251,8 +257,8 @@ Switch off **Limit performance** in the menu (or run `plctl off`). This:
 
 ### Why the helper needs administrator rights
 
-Setting the GPU power target, switching Low Power Mode and pausing other users' apps all need root. The helper does
-only those things plus reading `powermetrics`, runs no commands sent by clients, and clamps every level. See
+Setting the GPU power target, switching Low Power Mode, holding the fans at a fixed speed (since 2.0) and pausing other
+users' apps all need root. The helper does only those things plus reading `powermetrics`, runs no commands sent by clients, and clamps every level. See
 [SECURITY.md](SECURITY.md) for exactly what it can do and the known limitation of ad-hoc signing.
 
 ## Uninstall

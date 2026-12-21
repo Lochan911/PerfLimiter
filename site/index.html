@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PerfLimiter: Apple Silicon GPU power limiter, Mac CPU limiter and power &amp; temperature monitor</title>
-<meta name="description" content="Free, open-source menu-bar app for Apple Silicon Macs. Set a real GPU power limit, cap CPU usage, and monitor CPU, GPU, power and temperature on your MacBook or Mac. macOS 14 or later.">
+<meta name="description" content="Free, open-source menu-bar app for Apple Silicon Macs. An experimental GPU power limit (where the GPU driver accepts it), an approximate CPU limit, and CPU, GPU, power and temperature monitoring. Tested on one Mac: MacBook Pro M4 Max.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -16,13 +16,13 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PerfLimiter">
 <meta property="og:title" content="PerfLimiter: GPU power limiter and CPU limiter for Apple Silicon Macs">
-<meta property="og:description" content="Limit GPU power, manage CPU usage and monitor Apple Silicon performance from your menu bar. Free and open source (MIT).">
+<meta property="og:description" content="Experimental GPU power limit, approximate CPU limit and performance monitoring for Apple Silicon Macs, from the menu bar. Tested on one Mac (M4 Max). Free and open source (MIT).">
 <meta property="og:url" content="https://openiteration.github.io/PerfLimiter/">
 <meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/social-preview.png">
 <meta property="og:image:alt" content="PerfLimiter: limit GPU power and CPU usage on Apple Silicon Macs from the menu bar">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PerfLimiter: GPU power limiter and CPU limiter for Apple Silicon Macs">
-<meta name="twitter:description" content="Limit GPU power, manage CPU usage and monitor Apple Silicon performance from your menu bar. Free and open source (MIT).">
+<meta name="twitter:description" content="Experimental GPU power limit, approximate CPU limit and performance monitoring for Apple Silicon Macs, from the menu bar. Tested on one Mac (M4 Max). Free and open source (MIT).">
 <meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/social-preview.png">
 <meta name="twitter:image:alt" content="PerfLimiter: limit GPU power and CPU usage on Apple Silicon Macs from the menu bar">
 
@@ -31,16 +31,16 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "PerfLimiter",
-  "description": "Menu-bar app for Apple Silicon Macs that limits GPU power with a firmware power target, manages CPU usage with a CPU-time budget, and monitors CPU, GPU and Neural Engine usage, power, clocks and temperature.",
+  "description": "Menu-bar app for Apple Silicon Macs. Where the GPU driver accepts it, it limits GPU power with a firmware power target (experimental, tested on one Mac: M4 Max). It limits CPU usage approximately with a CPU-time budget, and monitors CPU, GPU and Neural Engine usage, power, clocks and temperature.",
   "url": "https://openiteration.github.io/PerfLimiter/",
   "downloadUrl": "https://github.com/OpenIteration/PerfLimiter/releases/latest",
-  "operatingSystem": "macOS 14 or later (Apple Silicon)",
+  "operatingSystem": "macOS 14 or later (Apple Silicon); tested on macOS 27.3 only",
   "applicationCategory": "UtilitiesApplication",
   "isAccessibleForFree": true,
   "license": "https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "screenshot": "https://openiteration.github.io/PerfLimiter/images/popover.png",
-  "author": { "@type": "Person", "name": "Lochan911", "url": "https://github.com/OpenIteration" },
+  "author": { "@type": "Person", "name": "OpenIteration", "alternateName": "Lochan911", "url": "https://github.com/OpenIteration" },
   "sameAs": ["https://github.com/OpenIteration/PerfLimiter"]
 }
 </script>
@@ -78,7 +78,7 @@
     <div>
       <img class="hero-icon" src="./assets/icon.svg" width="76" height="76" alt="PerfLimiter app icon: a gauge with a needle">
       <h1 id="hero-title">Your Mac. Your Performance. <span class="grad">Your Control.</span></h1>
-      <p class="lede">Limit GPU power, manage CPU usage and monitor Apple Silicon performance from your menu bar.</p>
+      <p class="lede">Limit GPU power where your Mac's GPU driver allows it (experimental), hold CPU usage to an approximate budget, and monitor Apple Silicon performance from your menu bar.</p>
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download id="hero-download">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
@@ -93,14 +93,14 @@
           Buy me a beer
         </a>
       </div>
-      <p class="meta">Free<span class="dot" aria-hidden="true">·</span>MIT license<span class="dot" aria-hidden="true">·</span>Apple Silicon (M1–M5)<span class="dot" aria-hidden="true">·</span>macOS 14 or later</p>
+      <p class="meta">Free<span class="dot" aria-hidden="true">·</span>MIT license<span class="dot" aria-hidden="true">·</span>Apple Silicon<span class="dot" aria-hidden="true">·</span>built for macOS 14 or later<span class="dot" aria-hidden="true">·</span>tested on one Mac (M4 Max, macOS 27.3)</p>
       <p class="meta" id="release-meta">Not notarized by Apple: see <a href="#install">install steps</a>.</p>
       <p class="meta" id="download-count" hidden></p>
     </div>
     <figure class="shot">
       <img src="./images/popover.png" width="300" height="593" fetchpriority="high"
            alt="PerfLimiter's menu-bar window on an M4 Max: the Limit performance switch, a linked CPU and GPU slider at 10 %, a read-only Neural Engine row, live CPU, GPU and Neural Engine usage graphs with power in watts, and chip temperature, chip power, RAM, fan, whole-Mac power and battery readings.">
-      <figcaption>Real screenshot, rendered by the app on an M4 Max.</figcaption>
+      <figcaption>Real screenshot from version 1.1 on an M4 Max. Version 2.0 looks slightly different.</figcaption>
     </figure>
   </div>
 </section>
@@ -111,7 +111,7 @@
     <div class="section-head">
       <p class="eyebrow">Interactive demo</p>
       <h2 id="demo-title">See what a limit does to a heavy workload</h2>
-      <p>Move a slider. At 100 %, 50 % and 10 % you see values <strong>measured</strong> on an M4 Max with a synthetic stress load. Levels in between are a straight line between those points, labelled <strong>illustrative estimate</strong>. The "fixed workload" is a job that takes 60 seconds with no limit.</p>
+      <p>Move a slider. At 100 %, 80 %, 50 % and 30 % you see values <strong>measured</strong> on an M4 Max with a synthetic stress load. Levels in between are a straight line between those points, labelled <strong>illustrative estimate</strong>. Below 30 % nothing was measured, so nothing is shown. The "fixed workload" is a job that takes 60 seconds with no limit.</p>
     </div>
 
     <div class="demo" id="demo-root">
@@ -219,13 +219,13 @@
     <div class="section-head">
       <p class="eyebrow">How the limits work</p>
       <h2 id="controls-title">What is real, and what is approximate</h2>
-      <p>Apple Silicon gives third-party apps a real power control for the GPU, but not for the CPU. PerfLimiter says which is which.</p>
+      <p>On the Mac it was tested on, the GPU driver accepts a power target, so the GPU limit is real there. Nothing comparable exists for the CPU. PerfLimiter says which is which.</p>
     </div>
     <div class="grid-2">
       <article class="card" id="gpu-control" aria-labelledby="gpu-h">
-        <p><span class="tag tag-real">Real</span></p>
+        <p><span class="tag tag-real">Real</span> <span class="tag tag-approx">Experimental</span></p>
         <h3 id="gpu-h">GPU power control</h3>
-        <p>PerfLimiter sets a <strong>firmware power target</strong> on the GPU driver. The GPU lowers its clock to stay at that target. In testing the cap held within about 1 W.</p>
+        <p>PerfLimiter sets a <strong>firmware power target</strong> on the GPU driver. The GPU lowers its clock to stay near that target. It works only where the Mac's GPU driver accepts the target, and it has been tested on one Mac (M4 Max). In those tests (version 1.1.0) average GPU power was 1 to 3&nbsp;W below the target under a steady synthetic load, and 1 to 3.5&nbsp;W above it during local LLM runs.</p>
         <ul>
           <li><strong>N %</strong> means N % of the calibrated full-load GPU power. The default is about 1.7 W per GPU core; <strong>Calibrate</strong> measures your Mac.</li>
           <li><strong>0 %</strong> is a 1 W floor. <strong>100 %</strong> removes the limit.</li>
@@ -253,22 +253,23 @@
       <article class="card" id="fan-control" aria-labelledby="fan-h">
         <p><span class="tag tag-approx">Experimental</span></p>
         <h3 id="fan-h">Fixed fan speed <span class="small muted">(new in 2.0)</span></h3>
-        <p>Off by default. You can hold all fans at one fixed speed, inside the range your Mac reports. macOS stops adjusting the fans while it is held.</p>
+        <p>Off by default. You can hold all fans at one fixed speed, inside the range your Mac reports. It is held only while <strong>Limit performance</strong> is on, and macOS stops adjusting the fans while it is held.</p>
         <ul>
           <li><strong>A speed that is too low makes the Mac run hotter and slower under load.</strong></li>
-          <li>The fans go back to macOS on Off, on Quit, if the app or helper crashes, and when the chip reaches 100&nbsp;°C.</li>
+          <li>The fans go back to macOS on Off, on Quit, if the app crashes, and when the chip reads 100&nbsp;°C or more on two checks five seconds apart. If the helper itself is killed, macOS restarts it and it then hands the fans back; that path was not tested with fans.</li>
           <li>Tested on one Mac only (MacBook Pro, M4 Max). If a Mac's fan controller refuses, PerfLimiter says so and leaves the fans with macOS.</li>
           <li>Not tested: sleep and wake with a fixed speed, and the 100&nbsp;°C hand-back on a really hot chip.</li>
+          <li><strong>Known problems in 2.0.0:</strong> nothing checks the temperature before a fixed speed is switched on; if the chip temperature cannot be read, the 100&nbsp;°C hand-back cannot work; the fans are not handed back before sleep, and the speed is set again right after wake; if one fan refuses, the other can stay at the fixed speed; and Off may have to wait several seconds behind a fan change. Fixes are written and being tested. They are not in any release yet.</li>
         </ul>
       </article>
       <article class="card" id="core-20" aria-labelledby="core-h">
         <p><span class="tag tag-real">New in 2.0</span></p>
         <h3 id="core-h">Your own changes always win</h3>
-        <p>Every change PerfLimiter makes is written down first, read back, and given back on Off.</p>
+        <p>Every setting PerfLimiter changes is written down first, read back, and given back on Off.</p>
         <ul>
           <li>If you change a managed setting yourself, PerfLimiter stops managing it and leaves your value alone, also after Off.</li>
           <li>A restore that cannot be confirmed is shown as <strong>Restore pending</strong> with a Retry button, never as done.</li>
-          <li><strong>Optimize</strong> (optional, off until you start it) eases the controls you tick as the battery passes 40 %, 20 % and 10 %.</li>
+          <li><strong>Optimize</strong> (optional, off until you start it) turns down the controls you tick (GPU limit, display brightness, Low Power Mode), step by step, as the battery drops past 40 %, 20 % and 10 %. On battery only.</li>
           <li>A <strong>charge reminder</strong> notifies you at a level you pick (default 70 %). It is a reminder only: it does not stop charging.</li>
           <li>The display <strong>brightness ceiling</strong> is experimental and works on the built-in display only.</li>
         </ul>
@@ -290,16 +291,16 @@
         <li>Memory used and memory pressure</li>
         <li>Fan speed and battery, where your Mac has them</li>
         <li>The busiest apps</li>
-        <li>History for up to 7 days (1, 7 or 30 days kept), stored on your Mac only, with CSV export and a delete button</li>
+        <li>History kept for 1, 7 or 30 days (7 by default), with graphs of up to the last 7 days. Stored on your Mac only, with CSV export and a delete button</li>
         <li>Battery page: charge, maximum capacity, cycle count and the condition macOS reports</li>
         <li>Optional CPU % (or CPU and GPU %) in the menu bar</li>
       </ul>
-      <p class="small muted">GPU and Neural Engine power come from Apple's energy counters. On macOS 27 the CPU energy counter reads zero, so while the app is open the helper samples Apple's <code>powermetrics</code> once a second for CPU power. Without the helper, CPU power is an estimate marked "≈".</p>
+      <p class="small muted">GPU and Neural Engine power come from Apple's energy counters. On the tested Mac (macOS 27.3) the CPU energy counter reads zero, so while the app is open the helper samples Apple's <code>powermetrics</code> once a second for CPU power. Without the helper, CPU power is an estimate marked "≈".</p>
     </div>
     <figure class="screen">
       <img src="./images/settings-monitor.png" width="560" height="443" loading="lazy" decoding="async"
            alt="PerfLimiter Settings, Monitor tab: Apple M4 Max with 12 performance and 4 efficiency cores and a 40-core GPU, badges for GPU cap, Neural Engine read-only, SMC power and 2 fans, and history graphs for CPU usage, GPU usage, CPU power and GPU power.">
-      <figcaption>Settings → Monitor on an M4 Max. Real screenshot.</figcaption>
+      <figcaption>Settings → Monitor on an M4 Max. Real screenshot from version 1.1.</figcaption>
     </figure>
   </div>
 </section>
@@ -310,7 +311,7 @@
     <div class="section-head">
       <p class="eyebrow">Compatibility</p>
       <h2 id="compat-title">Which Macs it runs on</h2>
-      <p>Nothing is hard-coded to one chip. At launch PerfLimiter reads the core counts, GPU, Neural Engine, sensors and fans, and shows a control as read-only if your Mac lacks it.</p>
+      <p>PerfLimiter does not assume one chip. At launch it reads the core counts, GPU, Neural Engine, sensors and fans, and shows a control as read-only if your Mac lacks it.</p>
     </div>
     <div class="table-wrap" role="region" aria-labelledby="compat-caption" tabindex="0">
       <table>
@@ -323,7 +324,7 @@
         </tbody>
       </table>
     </div>
-    <p class="muted" style="margin-top:16px">Requires <strong>macOS 14 Sonoma or later</strong> and an administrator account to install the helper once.</p>
+    <p class="muted" style="margin-top:16px">Built for <strong>macOS 14 Sonoma or later</strong>, but tested only on macOS 27.3. Installing the helper needs an administrator account, once.</p>
   </div>
 </section>
 
@@ -391,14 +392,15 @@
       </div>
     </div>
     <div class="card" style="margin-top:20px">
-      <h3>Failsafes, so your Mac is never left throttled</h3>
+      <h3>Failsafes against a Mac left throttled</h3>
       <ul>
         <li>If the app quits or crashes, the helper gives back everything it changed.</li>
         <li>If no app or <code>plctl</code> checks in, the helper stops managing by itself.</li>
-        <li>A fixed fan speed is handed back to macOS when the chip reaches 100&nbsp;°C.</li>
+        <li>A fixed fan speed is handed back to macOS when the chip reads 100&nbsp;°C or more twice in a row. This was not tested on a hot chip and has <a href="#fan-control">known problems in 2.0.0</a>.</li>
         <li>If the helper is killed, a watchdog resumes every paused app.</li>
         <li>If the helper restarts 4 times within 2 minutes, it enters safe mode and releases everything.</li>
-        <li>On shutdown or uninstall, the helper releases every live limit before it exits.</li>
+        <li>On shutdown or uninstall, the helper releases its live limits before it exits. One exception: if <strong>Resume limits after a normal restart</strong> is on and limits are still on when the helper stops, Low Power Mode and a fixed fan speed are left in place for the next start.</li>
+        <li>Not covered: a sudden power loss can leave Low Power Mode changed until the helper next starts, and if the helper and its watchdog are killed at the same moment, a paused app stays paused until macOS restarts the helper.</li>
       </ul>
       <p class="small muted" style="margin:0">Report security problems privately, as described in the <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/SECURITY.md">security policy</a>.</p>
     </div>
@@ -419,11 +421,11 @@
       </details>
       <details>
         <summary>Will it hurt my Mac?</summary>
-        <div class="a"><p>The GPU and CPU limits only lower things. PerfLimiter never overclocks and never raises anything above what macOS allows, and failsafes give the limits back if the app or helper crashes.</p><p>The optional <strong>fixed fan speed</strong> is different: it takes the fans away from macOS, and a speed that is too low makes the Mac run hotter and slower under load. It is off by default, experimental, and tested on one Mac only. macOS still slows the chip to protect it, and PerfLimiter hands the fans back at 100&nbsp;°C, but that hand-back has not been tested on a really hot chip.</p><p>PerfLimiter uses undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
+        <div class="a"><p>The GPU and CPU limits only lower things. PerfLimiter never overclocks and never raises anything above what macOS allows, and failsafes give the limits back if the app crashes. If the helper crashes, macOS restarts it and it then gives them back.</p><p>The optional <strong>fixed fan speed</strong> is different: it takes the fans away from macOS, and a speed that is too low makes the Mac run hotter and slower under load. It is off by default, experimental, and tested on one Mac only. macOS still slows the chip to protect it, and PerfLimiter hands the fans back at 100&nbsp;°C, but that hand-back has not been tested on a really hot chip.</p><p>PerfLimiter uses undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
       </details>
       <details>
         <summary>How do I turn it off?</summary>
-        <div class="a"><p>Switch off <strong>Limit performance</strong> in the menu, or run <code>plctl off</code>. That removes the GPU cap, restores your previous Low Power Mode settings, hands the fans back to macOS, puts the display brightness back, resumes every paused app and stops the pause/resume loop. A setting you changed yourself while PerfLimiter was on is left as you set it. Quitting the app does the same. To remove it completely, use <strong>Settings → Helper → Uninstall…</strong> and delete the app.</p></div>
+        <div class="a"><p>Switch off <strong>Limit performance</strong> in the menu, or run <code>plctl off</code>. That removes the GPU cap, restores your previous Low Power Mode settings, hands the fans back to macOS, puts the display brightness back (the app does that part, so with <code>plctl off</code> it happens only while the app is open), resumes every paused app and stops the pause/resume loop. A setting you changed yourself while PerfLimiter was on is left as you set it. Quitting the app does the same. To remove it completely, use <strong>Settings → Helper → Uninstall…</strong> and delete the app.</p></div>
       </details>
       <details>
         <summary>Does it limit the Neural Engine?</summary>
@@ -447,11 +449,11 @@
       </details>
       <details>
         <summary>Do the limits survive sleep and restart?</summary>
-        <div class="a"><p><strong>Restart:</strong> not by default. Since 2.0 the limits stay off after a restart unless you switch on <strong>Settings → General → Resume limits after a normal restart</strong>. They never come back after Off, a crash or an unfinished restore.</p><p><strong>Sleep:</strong> every paused app is resumed before sleep. Sleep and wake have not been tested with 2.0 yet, so check the menu after waking.</p></div>
+        <div class="a"><p><strong>Restart:</strong> not by default. Since 2.0 the limits stay off after a restart unless you switch on <strong>Settings → General → Resume limits after a normal restart</strong>. They never come back after Off, after quitting the app, a crash or an unfinished restore. This switch has not been tested on a real restart.</p><p><strong>Sleep:</strong> every paused app is resumed before sleep. A fixed fan speed is not handed back before sleep in 2.0.0. Sleep and wake have not been tested with 2.0 yet, so check the menu after waking.</p></div>
       </details>
       <details>
         <summary>What has not been tested in 2.0?</summary>
-        <div class="a"><p>2.0 was tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the 100&nbsp;°C fan hand-back on a hot chip, the charge reminder's system notification, external displays, and fan control on any other Mac.</p><p>The app's own cost is also higher than it should be: about 3 % of one CPU core with its windows closed, and 10–25 % while its menu-bar panel or settings window is open.</p></div>
+        <div class="a"><p>2.0 was tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the 100&nbsp;°C fan hand-back on a hot chip, the charge reminder's system notification, external displays, and fan control on any other Mac.</p><p>The app's own cost is also higher than it should be: about 3 % of one CPU core with its windows closed, and 10–25 % while its menu-bar panel is open. The settings window was not measured. On top of that, while the app is open the helper used up to 3 % and Apple's power sampler that it runs about 3.6 % of one core (15-minute test, windows closed).</p></div>
       </details>
       <details>
         <summary>Is it really free?</summary>
