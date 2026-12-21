@@ -22,6 +22,14 @@ struct BoostTests {
         #expect(BoostRule.stopReason(thermal: .critical, onAC: true, batteryPercent: nil) != nil)
     }
 
+    @Test("The earlier brightness comes back only if nobody changed it since")
+    func brightnessBack() {
+        #expect(BoostRule.restoresBrightness(original: 60, now: 100))
+        #expect(BoostRule.restoresBrightness(original: 60, now: 98.9))
+        #expect(!BoostRule.restoresBrightness(original: 60, now: 80))
+        #expect(!BoostRule.restoresBrightness(original: 100, now: 100))
+    }
+
     @Test("GPU memory: enough stays for macOS, and Macs with little memory get no offer")
     func gpuMemory() {
         #expect(GPUMemory.offerMB(totalMB: 49152, budgetMB: 38338) == 40960)

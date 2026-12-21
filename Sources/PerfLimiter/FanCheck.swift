@@ -49,7 +49,7 @@ enum FanCheck {
                 write("NOT RUN: needs the new helper, limits off, fans on Auto and both limit sliders at 100 %."); write("DONE"); return
             }
             let part = ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK_END"]
-            if part != "light" {
+            if part != "light", part != "bright" {
             write("-- 1  switch moved: only the warning may open"); m.overclockSwitched(true); await pause(2); await note("asking")
             write("-- 2  Cancel"); m.overclockAsking = false; await pause(1); await note("cancelled")
             write("-- 3  switch, then the red button, fans at full speed"); m.overclockSwitched(true); m.startOverclock(fullFans: true); await pause(14); await note("on, full fans")
@@ -66,13 +66,24 @@ enum FanCheck {
             }
             @MainActor func light(_ label: String) {
                 let b = m.extraBrightness
-                write(String(format: "         %@: on %@ asking %@ factor %.2f table top %.2f note %@", label, "\(b.on)", "\(b.asking)", b.factor, ExtraBrightness.tableTop ?? -1, b.note ?? "-"))
+                write(String(format: "         %@: brightness %.1f %% on %@ asking %@ factor %.2f table top %.2f note %@", label, DisplayBrightness.builtin.flatMap(DisplayBrightness.percent) ?? -1, "\(b.on)", "\(b.asking)", b.factor, ExtraBrightness.tableTop ?? -1, b.note ?? "-"))
             }
             write("-- 8  Extra brightness (supported: \(ExtraBrightness.supported)): switch, Cancel, switch, button, off")
             light("start"); m.extraBrightness.switched(true); await pause(1); light("asking")
             m.extraBrightness.asking = false; await pause(1); light("cancelled")
             m.extraBrightness.switched(true); m.extraBrightness.start(); await pause(5); light("on")
             m.extraBrightness.switched(false); await pause(1); light("off")
+            if let d = DisplayBrightness.builtin, let mine = DisplayBrightness.percent(d) {
+                write("-- 9  brightness changed by hand to 80 % while on: 80 % must stay; then put back to \(mine) %")
+                m.extraBrightness.start(); await pause(3); light("on"); DisplayBrightness.set(d, percent: 80); await pause(2); light("80 % by hand")
+                m.extraBrightness.switched(false); await pause(1); light("off"); DisplayBrightness.set(d, percent: mine); await pause(1)
+                write("-- 10 checkbox off: the brightness must not move")
+                let had = UserDefaults.standard.object(forKey: ExtraBrightness.maxFirstKey)
+                UserDefaults.standard.set(false, forKey: ExtraBrightness.maxFirstKey)
+                m.extraBrightness.start(); await pause(3); light("on"); m.extraBrightness.switched(false); await pause(1); light("off")
+                if let had { UserDefaults.standard.set(had, forKey: ExtraBrightness.maxFirstKey) } else { UserDefaults.standard.removeObject(forKey: ExtraBrightness.maxFirstKey) }
+            }
+            write("-- 11 ends by itself on (simulated) heat")
             let real = m.extraBrightness.stopReason
             m.extraBrightness.start(); await pause(3); light("on again")
             m.extraBrightness.stopReason = { "simulated heat" }; await pause(3); light("after simulated heat"); m.extraBrightness.stopReason = real

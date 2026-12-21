@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.1] — 2026-12-21
+
+### Added
+- Extra brightness: the warning has a checkbox, ticked by default, that sets the normal macOS brightness to maximum first.
+  Your earlier brightness comes back when Extra brightness ends, on Quit, and at the next start after a crash. If the
+  brightness was changed in between, by you or by macOS, that value stays.
+
 ## [2.2.0] — 2026-12-21
 
 Two optional switches that push the Mac harder instead of limiting it. Both warn first, every time.
