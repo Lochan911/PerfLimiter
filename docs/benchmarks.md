@@ -84,4 +84,4 @@ scripts/llm-benchmark.py --url http://127.0.0.1:8000/v1 --model <model-id> --lev
 ```
 
 Raw results are written to `build/bench/`. Please share yours with a
-[Results from my Mac](https://github.com/Lochan911/PerfLimiter/issues/new?template=mac_results.yml) issue.
+[Results from my Mac](https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml) issue.

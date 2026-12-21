@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const REPO = 'Lochan911/PerfLimiter';
+  const REPO = 'OpenIteration/PerfLimiter';
   const API = 'https://api.github.com/repos/' + REPO;
   const DOWNLOAD_PREFIX = 'https://github.com/' + REPO + '/releases/download/';
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -482,7 +482,7 @@
     const card = $('#donate'), fb = $('#donate-fallback');
     if (!card) return;
     let data;
-    const fail = () => { if (fb) { fb.hidden = false; fb.textContent = ''; fb.append('The wallet list couldn\u2019t be loaded here. The same verified addresses are in the app under Settings \u2192 Support, and in ', h('a', { href: 'https://github.com/Lochan911/PerfLimiter/blob/main/Resources/donate/wallets.json', text: 'wallets.json' }), ' on GitHub.'); } };
+    const fail = () => { if (fb) { fb.hidden = false; fb.textContent = ''; fb.append('The wallet list couldn\u2019t be loaded here. The same verified addresses are in the app under Settings \u2192 Support, and in ', h('a', { href: 'https://github.com/OpenIteration/PerfLimiter/blob/main/Resources/donate/wallets.json', text: 'wallets.json' }), ' on GitHub.'); } };
     try { data = await getJSON('./donate/wallets.json'); } catch (_) { fail(); return; }
     const wallets = (data && Array.isArray(data.wallets) ? data.wallets : []).filter(validWallet);
     const usable = wallets.filter((w) => !isDisabled(w));

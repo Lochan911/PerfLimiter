@@ -31,7 +31,7 @@ represents the project in public.
 ## Enforcement
 
 Report unacceptable behaviour privately to the maintainer,
-[@Lochan911](https://github.com/Lochan911). All reports will be reviewed promptly and fairly, and
+[@OpenIteration](https://github.com/OpenIteration). All reports will be reviewed promptly and fairly, and
 the reporter's privacy will be respected.
 
 The maintainer may remove, edit or reject comments, commits, code, issues and other

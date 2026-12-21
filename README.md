@@ -6,19 +6,19 @@
 Apple Silicon performance, with one switch back to macOS.</b></p>
 
 <p align="center">
-  <a href="https://github.com/Lochan911/PerfLimiter/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-DMG-111?style=for-the-badge&logo=apple"></a>
+  <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-DMG-111?style=for-the-badge&logo=apple"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lochan911/PerfLimiter/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Lochan911/PerfLimiter"></a>
-  <a href="https://github.com/Lochan911/PerfLimiter/releases"><img alt="Release file downloads" src="https://img.shields.io/github/downloads/Lochan911/PerfLimiter/total?label=release%20downloads"></a>
+  <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/OpenIteration/PerfLimiter"></a>
+  <a href="https://github.com/OpenIteration/PerfLimiter/releases"><img alt="Release file downloads" src="https://img.shields.io/github/downloads/OpenIteration/PerfLimiter/total?label=release%20downloads"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>
   <a href="#buy-me-a-beer"><img alt="Buy me a beer" src="https://img.shields.io/badge/Buy_me_a_beer-🍺-f5a623"></a>
-  <a href="https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml"><img alt="Build" src="https://github.com/Lochan911/PerfLimiter/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/OpenIteration/PerfLimiter/actions/workflows/build.yml"><img alt="Build" src="https://github.com/OpenIteration/PerfLimiter/actions/workflows/build.yml/badge.svg"></a>
   <img alt="macOS 14+ on Apple Silicon" src="https://img.shields.io/badge/macOS_14+-Apple_Silicon-lightgrey">
 </p>
 
-<p align="center"><a href="https://lochan911.github.io/PerfLimiter/">Website</a> ·
+<p align="center"><a href="https://openiteration.github.io/PerfLimiter/">Website</a> ·
 <a href="docs/benchmarks.md">Benchmarks</a> · <a href="#install">Install</a> · <a href="#troubleshooting">Troubleshooting</a> ·
 <a href="SECURITY.md">Security</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
@@ -106,7 +106,7 @@ check a download with `shasum -a 256 -c PerfLimiter-<version>.dmg.sha256`.
 Needs the Xcode Command Line Tools (`xcode-select --install`) with Swift 6.
 
 ```bash
-git clone https://github.com/Lochan911/PerfLimiter.git
+git clone https://github.com/OpenIteration/PerfLimiter.git
 cd PerfLimiter
 scripts/build-app.sh --install      # builds build/PerfLimiter.app and copies it to /Applications
 open /Applications/PerfLimiter.app
