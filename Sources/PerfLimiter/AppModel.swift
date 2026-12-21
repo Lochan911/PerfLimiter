@@ -215,6 +215,13 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 MainActor.assumeIsolated { self?.settingsTab = tab; self?.openSettingsRequests.send() }
             }
+            // A copy started from a shell is not the active app, so macOS creates the window
+            // without showing it. Put it on screen so the measurement is of a visible window.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                MainActor.assumeIsolated {
+                    for w in NSApp.windows where w.styleMask.contains(.titled) { w.orderFrontRegardless() }
+                }
+            }
             // PERFLIMITER_THEN=minimize|close: what the window costs once it is out of sight.
             if let then = ProcessInfo.processInfo.environment["PERFLIMITER_THEN"] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 12) {
