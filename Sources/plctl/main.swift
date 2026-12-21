@@ -92,6 +92,31 @@ case "prefs":
     if let v = value("--gpu") { c.gpuLevel = v }
     if args.contains("--unlink") { c.linked = false }
     show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
+case "battery":
+    // Read-only battery page for the terminal. Charge, capacity, cycles and condition are four separate facts.
+    var b = BatteryReader.read()
+    if b.facts.hasBattery, let official = BatteryReader.officialHealth() {
+        b.facts.condition = official.condition
+        if let c = official.maxCapacityPercent { b.facts.maxCapacityPercent = c; b.capacitySource = "macOS System Information" }
+    }
+    let f = b.facts
+    guard f.hasBattery else { print(BatteryAdvisor.advise(f).headline); break }
+    func pct(_ v: Double?) -> String { v.map { "\(Int($0.rounded())) %" } ?? "not reported" }
+    print("Model:            \(f.modelIdentifier)\(ModelReferenceTable.bundled.lookup(f.modelIdentifier).map { " — \($0.label)" } ?? " — not in the bundled table")")
+    print("Charge now:       \(pct(f.chargePercent))")
+    print("Maximum capacity: \(pct(f.maxCapacityPercent)) of new  (\(b.capacitySource))")
+    print("Cycle count:      \(f.cycleCount.map(String.init) ?? "not reported")")
+    print("Condition (macOS): \(f.condition == .normal ? "Normal" : f.condition == .serviceRecommended ? "Service Recommended" : "not reported")")
+    print("Power source:     \(b.onAC ? "power adapter\(b.adapterWatts.map { " (rated \($0) W — a rating, not the draw)" } ?? "")" : "battery")\(b.isCharging ? ", charging" : b.onAC ? ", not charging" : "")")
+    print("Battery power:    \(b.batteryWatts.map { abs($0) < 0.05 ? "0 W (idle)" : String(format: "%.1f W %@", abs($0), $0 > 0 ? "into the battery" : "out of the battery") } ?? "not reported")")
+    print("Time estimate:    \(b.minutesRemaining.map { "\($0 / 60) h \($0 % 60) min \(b.onAC ? "to full" : "remaining")" } ?? (b.onAC ? "none (on adapter)" : "calculating or unknown"))")
+    let a = BatteryAdvisor.advise(f)
+    print("\n\(a.headline)\n\(a.detail)")
+    if let c = a.cycleLine { print(c) }
+    if a.showServiceLink { print("Apple service: \(BatteryAdvice.serviceURL)") }
+    if let ref = b.cycleReferenceFromBattery, let t = ModelReferenceTable.bundled.lookup(f.modelIdentifier), ref != t.cycleReference {
+        print("Note: the battery itself reports a design cycle count of \(ref), which differs from Apple's table (\(t.cycleReference)).")
+    }
 case "retry":
     show(HelperStatus.from(wait { helper().retryRestore(reply: $0) })!)
 case "selftest":
