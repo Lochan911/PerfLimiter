@@ -1,6 +1,6 @@
 # How PerfLimiter changes — and gives back — your settings
 
-Status: development branch `feature/control-core`. Not released. Version 1.1.0 does not contain this.
+Status: released in version 2.0.0. Version 1.1.0 does not contain this.
 
 ## The promise
 
@@ -25,7 +25,7 @@ all go through it.
 6. **No silent all-clear.** A restore that cannot be verified stays listed as pending, with
    Retry and "Leave it as it is".
 
-## Controls on this branch
+## Controls
 
 | Control | Kind | How | Original captured as |
 |---|---|---|---|
@@ -33,6 +33,7 @@ all go through it.
 | Energy mode, power adapter | direct | `pmset -c powermode` | 0 / 1 / 2 as found |
 | Energy mode, battery | direct | `pmset -b powermode` | 0 / 1 / 2 as found |
 | Display brightness ceiling | experimental | DisplayServices (undocumented) | brightness in % |
+| Fan speed | experimental | SMC unlock, forced mode and target (undocumented); needs the helper | "managed by macOS" |
 | CPU time budget | approximate | pause/resume of heavy apps, self-expiring via watchdog | — (nothing persistent) |
 
 Behaviour that changed from 1.1.0:
@@ -69,7 +70,7 @@ scripts/test.sh
 `plctl brightness-check` runs the "your manual change wins" test on the real built-in display
 (it dims by 10 points for a few seconds and puts the brightness back).
 
-## Battery, Optimize, reminder and history (same branch)
+## Battery, Optimize, reminder and history
 
 **Battery page.** Read-only. Charge, maximum capacity, cycle count and the condition macOS
 reports are shown as four separate facts. The cycle reference comes from a table bundled with

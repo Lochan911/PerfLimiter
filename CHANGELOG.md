@@ -4,6 +4,54 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — 2026-12-20
+
+A new control core: every change PerfLimiter makes is recorded, checked and given back.
+A setting you change yourself always wins.
+
+### Added
+- **Control core.** One component makes every change. It reads the original value once, writes a
+  record before touching anything, reads the change back, and on Off restores only what it still
+  owns. A restore that cannot be confirmed is listed as "Restore pending" with Retry. See
+  [docs/control-core.md](docs/control-core.md).
+- **Fan speed (experimental).** Settings → Hardware → hold one fixed speed for all fans, inside the
+  range the Mac reports. Handed back to macOS on Off, Quit, a crash, and when the chip reaches 100 °C.
+- **Display brightness ceiling (experimental)** for the built-in display.
+- **Optimize.** Off until you press Start, and it uses only the controls you tick. It eases those
+  controls as the battery passes 40 %, 20 % and 10 %, and lets go on the power adapter. Moving a
+  slider yourself ends it.
+- **Battery page.** Charge, maximum capacity, cycle count and the condition macOS reports, with
+  Apple's published cycle figure for exactly your model where one exists.
+- **Charge reminder.** A notification when the charge reaches your level (default 70 %) on the power
+  adapter. It is a reminder, not a charge limit: charging continues.
+- **History.** Per-minute minimum, mean and maximum for power, usage, temperature and battery over
+  1 minute to 7 days, kept on your Mac only (1, 7 or 30 days). Gaps stay empty. Export as CSV or delete.
+- **Hardware page.** Every graphics device, display and power source the Mac reports, including ones
+  PerfLimiter does not recognise, each marked as controllable or read-only.
+- `plctl`: `battery`, `fans`, `prefs`, `selftest`, `brightness-check`, `set --fan`, `set --automatic`,
+  and the diagnostics `fan-probe` and `fan-lab`.
+- 64 unit tests for the control core, battery policy, history, charge reminder and fans (`scripts/test.sh`).
+
+### Changed
+- **Off no longer overwrites your own changes.** If you switch Low Power Mode or the energy mode
+  yourself while PerfLimiter is on, your choice stays, during use and after Off.
+- **Quit always restores.** Limits no longer outlive the app.
+- **Limits no longer come back after a restart by default.** Switch on Settings → General →
+  **Resume limits after a normal restart** if you want that. They never come back after Off, a crash
+  or an unfinished restore.
+- The helper stops managing by itself when no app or `plctl` checks in.
+- The helper is new (2.0): after updating, click **Update Helper…** and enter your password once.
+
+### Tested, and not tested
+- Tested on one Mac: MacBook Pro M4 Max (Mac16,5), macOS 27.3. On that Mac the GPU cap, energy mode,
+  brightness ceiling and fan speed were each set, read back and restored on real hardware.
+- **Not tested:** sleep and wake, a real restart, a real battery discharge through the Optimize
+  levels (checked with a simulated battery level and real controls), the 100 °C fan hand-back on a hot
+  chip, the charge reminder's system notification, external displays, and fan control on any other Mac.
+  If a Mac's fan controller refuses a fixed speed, PerfLimiter says so and leaves the fans with macOS.
+- Known: with a PerfLimiter window open the app used about 20 % of one CPU core in a 5-minute measurement.
+- Not notarized by Apple, as before.
+
 ## [1.1.0] — 2026-12-20
 
 ### Added
@@ -62,6 +110,7 @@ First public release.
 - **`plbench` and `scripts/verify.sh`** to measure each level on your own Mac.
 - **Buy me a beer:** crypto QR codes, shown only after a fingerprint check and a check that the QR reads back as exactly the listed address.
 
+[2.0.0]: https://github.com/Lochan911/PerfLimiter/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Lochan911/PerfLimiter/releases/tag/v1.0.0

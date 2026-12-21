@@ -30,7 +30,10 @@ Apple Silicon performance, with one switch back to macOS.</b></p>
 
 - **Limit GPU power (real):** set the GPU driver's own firmware power target from 0 % to 100 % in 10 % steps.
 - **Limit CPU usage (approximate):** a CPU-time budget, plus macOS Low Power Mode and efficiency-core confinement at lower levels.
-- **One switch back to macOS:** **Limit performance** off removes every limit, and failsafes make sure a crash never leaves your Mac throttled.
+- **One switch back to macOS:** **Limit performance** off gives back everything PerfLimiter changed, and failsafes make sure a crash never leaves your Mac throttled. A setting you change yourself is never overwritten.
+- **Optimize (optional):** eases the controls you tick as the battery runs down. Off until you start it.
+- **Battery, history and hardware pages:** battery health facts, a 70 % charge reminder (a notification, not a charge limit), up to 7 days of local history, and a list of every device the Mac reports.
+- **Fan speed (experimental):** hold one fixed fan speed; macOS takes the fans back on Off, Quit, a crash or at 100 °C.
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
 - **Honest about what's real:** the Neural Engine is read-only because macOS has no control for it, and every control says whether it is real or approximate.
 
@@ -49,7 +52,7 @@ MacBook Pro M4 Max (40-core GPU), macOS 27.3, mean of 2 runs. Full method, CPU r
 | Local LLM: tokens per joule | 1.61 | 1.67 | 2.01 (+25 %) |
 
 Synthetic throughput isn't game FPS, and lower power isn't proportionally longer battery life. The GPU cap holds
-within about 1 W, and a saved limit comes back by itself after a restart.
+within about 1 W. These figures were measured with version 1.1.0.
 
 <p align="center">
   <img src="docs/images/popover.png" width="300" alt="PerfLimiter menu-bar window: limit switch, CPU and GPU sliders, live usage and power graphs">
@@ -67,6 +70,8 @@ within about 1 W, and a saved limit comes back by itself after a restart.
 | **CPU: Low Power Mode** | **Real**, single step | `pmset powermode 1` at CPU levels ≤ 50 % (you can change the threshold). It lowers clocks across the whole system. Your previous setting is restored afterwards. |
 | **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the 4 efficiency cores. |
 | **CPU: budget** | **Approximate** | Apple Silicon has no CPU clock or power cap that a third-party app can set. The CPU level is enforced as a CPU-time budget (*N %* of all cores). Apps that use more than their share are paused (SIGSTOP) and resumed (SIGCONT) within every 100 ms slice, the same way `cputhrottle` works. Total CPU usage follows the slider. Throttled apps stutter instead of running at a lower clock. |
+| **Fan speed** | **Experimental** | One fixed speed for all fans through the SMC (unlock, forced mode, target), clamped to the range the Mac reports. Tested on one Mac (Mac16,5); switching on takes about 8 s there. If the controller refuses, PerfLimiter says so and leaves the fans with macOS. |
+| **Display brightness ceiling** | **Experimental** | Built-in display only, through Apple's private DisplayServices. Any later brightness change, yours or automatic, makes PerfLimiter let go. |
 | **Neural Engine (NPU)** | **Read-only** | macOS offers no limit for the Neural Engine. Its power and an estimated activity level are shown only. |
 
 Tested and **not possible** on this Mac:
@@ -122,7 +127,9 @@ plctl off                          # let macOS manage
 plctl watch 10 --helper            # live usage / power / clocks / temperature
 plctl pm                           # one powermetrics sample, taken by the helper as root
 plctl chip                         # what this Mac has and which controls exist
-plctl restart                      # restart the helper exactly as a reboot does (limits come back)
+plctl restart                      # restart the helper exactly as a reboot does
+plctl fans                         # fan speeds and range (read-only)
+plctl battery                      # charge, capacity, cycles, condition (read-only)
 ```
 
 ## Other M-series Macs (M1 – M5)
@@ -199,15 +206,17 @@ xcodebuild -scheme PerfLimiter-Package -destination 'platform=macOS' -configurat
   that runs as root. The app and `plctl` talk to it over XPC (Mach service
   `com.perflimiter.helper`). It accepts only clients signed with the identifiers
   `com.perflimiter.app` or `com.perflimiter.plctl`.
-- Your settings are saved in `/Library/Application Support/PerfLimiter/state.json`. They are
-  re-applied **after a restart** (launchd starts the helper at boot) and **after waking from sleep**.
-  Before sleep, every paused app is resumed.
-- Every 5 s the helper re-applies the GPU cap and Low Power Mode if something else changed them.
+- Your settings are saved in `/Library/Application Support/PerfLimiter/state.json`. After a
+  restart the limits stay off unless you switch on **Resume limits after a normal restart**
+  (Settings → General). Before sleep, every paused app is resumed.
+- Every change goes through one coordinator that records the original value, reads the change
+  back and, on Off, restores only what PerfLimiter still owns. If you change a managed setting
+  yourself, PerfLimiter stops managing it and says so. See [docs/control-core.md](docs/control-core.md).
+- The helper manages only while the app or `plctl` checks in; otherwise it releases everything.
 
 ### Failsafes (so the Mac is never left throttled)
 
-1. **App crash**: if the app's XPC connection drops without the normal goodbye, the helper
-   removes every limit (you can turn this off in Settings ▸ General).
+1. **App quit or crash**: when the app goes away, the helper gives back every limit.
 2. **Helper crash or `kill -9`**: before pausing any app, the helper writes its PID to a journal.
    A separate watchdog process waits for the helper to exit and then resumes every journaled
    app. A restarted helper does the same before it does anything else.
@@ -220,7 +229,8 @@ xcodebuild -scheme PerfLimiter-Package -destination 'platform=macOS' -configurat
 
 Switch off **Limit performance** in the menu (or run `plctl off`). This:
 - removes the GPU cap (writes `-1000`),
-- restores Low Power Mode to the values it had before (per power source),
+- restores Low Power Mode to the values it had before (per power source), unless you changed it yourself meanwhile,
+- hands the fans back to macOS and puts the display brightness back,
 - resumes every paused app and clears background priority,
 - stops the pause/resume loop.
 
