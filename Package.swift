@@ -21,7 +21,7 @@ let package = Package(
         .executableTarget(name: "plctl", dependencies: ["PerfLimiterShared", "PerfLimiterCore"]),
         .executableTarget(name: "plbench", linkerSettings: [.linkedFramework("Metal")]),
         .executableTarget(name: "plwallets", dependencies: ["DonationKit"]),
-        .testTarget(name: "PerfLimiterCoreTests", dependencies: ["PerfLimiterCore"]),
+        .testTarget(name: "PerfLimiterCoreTests", dependencies: ["PerfLimiterCore", "PerfLimiterShared"]),
     ],
     swiftLanguageModes: [.v5]
 )

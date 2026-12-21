@@ -41,6 +41,8 @@ enum PowerMode {
         if let c = cache, Date().timeIntervalSince(c.at) < 5 { return c.v }
         let v = read(); cache = (Date(), v); return v
     }
+    /// Called after a change, so the next status shows the new mode at once.
+    static func forgetCache() { cacheLock.lock(); cache = nil; cacheLock.unlock() }
     static func read() -> Values {
         let out = run("/usr/bin/pmset", ["-g", "custom"])
         var v = Values(), section = ""

@@ -15,7 +15,7 @@ if argv.count >= 2, argv[1] == "--recover" {
     // Used by the uninstaller: resume anything paused, then undo every journaled change that is
     // still ours (ownership-checked, verified). Exit status 3 = something could not be restored.
     Journal.recover(reason: "--recover")
-    let core = ControlCoordinator(adapters: [GPUCapAdapter(), PowerModeAdapter(.ac), PowerModeAdapter(.battery)] + HelperAdapters.fans(),
+    let core = ControlCoordinator(adapters: [GPUCapAdapter(), PowerModeAdapter(.ac), PowerModeAdapter(.battery), GPUMemoryAdapter()] + HelperAdapters.fans(),
                                   store: FileJournalStore(path: PL.journalPath), log: { Log.write("recover: \($0)") })
     core.start()
     let r = core.turnOff(reason: "--recover", to: .disabled)

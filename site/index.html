@@ -100,7 +100,7 @@
     <figure class="shot">
       <img src="./images/popover.png" width="300" height="593" fetchpriority="high"
            alt="PerfLimiter's menu-bar window on an M4 Max: the Limit performance switch, a linked CPU and GPU slider at 10 %, a read-only Neural Engine row, live CPU, GPU and Neural Engine usage graphs with power in watts, and chip temperature, chip power, RAM, fan, whole-Mac power and battery readings.">
-      <figcaption>Real screenshot from version 1.1 on an M4 Max. Versions 2.0 and 2.1 look slightly different (2.1 adds a Fans row).</figcaption>
+      <figcaption>Real screenshot from version 1.1 on an M4 Max. Newer versions look slightly different (2.1 adds a Fans row, 2.2 the Overclock and Extra brightness switches).</figcaption>
     </figure>
   </div>
 </section>
@@ -205,7 +205,7 @@
         <h3>Limitations</h3>
         <ul id="bench-notes">
           <li>Measured on one Mac only (M4 Max). Other M-series chips have not been measured.</li>
-          <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0 and 2.1, but the numbers were not measured again.</li>
+          <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0 to 2.2, but the numbers were not measured again.</li>
         </ul>
         <p class="small muted">Full method and every row are in <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>. Repeat the tests on your own Mac with <code>scripts/benchmark.sh</code>, and share them with a <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue.</p>
       </div>
@@ -318,7 +318,7 @@
         <caption id="compat-caption">Support status by Mac</caption>
         <thead><tr><th scope="col">Mac</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page. The only Mac 2.0 and 2.1 have been tested on.</td></tr>
+          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page. The only Mac 2.0 to 2.2 have been tested on.</td></tr>
           <tr><th scope="row">Other Apple Silicon: M1, M2, M3, M4, M5 families</th><td><span class="tag tag-approx">Not yet tested</span></td><td>The app reads what the chip offers instead of assuming it, and shows a control as read-only where it is missing. But 2.0 has only been run on the Mac above, and fan control has only been tested there. <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Share yours</a>.</td></tr>
           <tr><th scope="row">Intel Macs</th><td><span class="tag tag-none">Not supported</span></td><td>PerfLimiter needs Apple Silicon.</td></tr>
         </tbody>
@@ -421,7 +421,7 @@
       </details>
       <details>
         <summary>Will it hurt my Mac?</summary>
-        <div class="a"><p>The GPU and CPU limits only lower things. PerfLimiter never overclocks and never raises anything above what macOS allows, and failsafes give the limits back if the app crashes. If the helper crashes, macOS restarts it and it then gives them back.</p><p>The optional <strong>fixed fan speed</strong> is different: it takes the fans away from macOS, and a speed that is too low makes the Mac run hotter and slower under load. The fans stay on Auto until you choose Custom, and it has been tested on one Mac only. macOS still slows the chip to protect it, and PerfLimiter hands the fans back at 95&nbsp;°C, but that hand-back has not been tested on a really hot chip.</p><p>PerfLimiter uses undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
+        <div class="a"><p>The GPU and CPU limits only lower things, and failsafes give them back if the app crashes. If the helper crashes, macOS restarts it and it then gives them back.</p><p>Two optional switches push the Mac harder, and each shows a warning first. <strong>Overclock</strong> turns on High Power Mode where macOS offers it, runs the fans at full speed and lets the GPU use more memory: expect heat, noise and higher power use. It cannot raise Apple's top clocks. <strong>Extra brightness</strong> makes an XDR screen brighter than macOS normally allows, which means more heat and power.</p><p>The optional <strong>fixed fan speed</strong> is different: it takes the fans away from macOS, and a speed that is too low makes the Mac run hotter and slower under load. The fans stay on Auto until you choose Custom, and it has been tested on one Mac only. macOS still slows the chip to protect it, and PerfLimiter hands the fans back at 95&nbsp;°C, but that hand-back has not been tested on a really hot chip.</p><p>PerfLimiter uses undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
       </details>
       <details>
         <summary>How do I turn it off?</summary>
@@ -453,7 +453,7 @@
       </details>
       <details>
         <summary>What has not been tested?</summary>
-        <div class="a"><p>2.0 and 2.1 were tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the fan hand-back on a hot chip (checked with a simulated fan controller), which fan is the left and which the right one, the charge reminder's system notification, external displays, and fan control on any other Mac.</p><p>The app's own cost in 2.1.1, on that Mac: about 4.7 % of one CPU core with its windows closed and limits off. That is the app (0.2 %), the helper (1.6 %) and Apple's power sampler that the helper runs (2.9 %), measured for one minute. An open panel or graph page adds about 1 to 3 % and uses about 45 MB of memory (about 310 MB before 2.1.1).</p></div>
+        <div class="a"><p>2.0 to 2.2 were tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the fan hand-back on a hot chip (checked with a simulated fan controller), which fan is the left and which the right one, the charge reminder's system notification, external displays, and fan control, Overclock and Extra brightness on any other Mac.</p><p>Overclock measured on that Mac, under 4 minutes of synthetic full load: the GPU was about 2 % faster, the CPU the same, and the chip about 11 °C cooler than in normal mode, with the fans at full speed.</p><p>The app's own cost in 2.1.1, on that Mac: about 4.7 % of one CPU core with its windows closed and limits off. That is the app (0.2 %), the helper (1.6 %) and Apple's power sampler that the helper runs (2.9 %), measured for one minute. An open panel or graph page adds about 1 to 3 % and uses about 45 MB of memory (about 310 MB before 2.1.1).</p></div>
       </details>
       <details>
         <summary>Is it really free?</summary>

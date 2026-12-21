@@ -12,7 +12,7 @@ enum Shared {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // Tell the helper this is a normal quit, not a crash.
-        MainActor.assumeIsolated { Shared.model.restoreUserControls(reason: "quit"); Shared.model.flushHistory(); Shared.model.helper.sayGoodbye() }
+        MainActor.assumeIsolated { Shared.model.extraBrightness.stop(); Shared.model.restoreUserControls(reason: "quit"); Shared.model.flushHistory(); Shared.model.helper.sayGoodbye() }
     }
 }
 
