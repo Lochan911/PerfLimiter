@@ -68,3 +68,34 @@ scripts/test.sh
 
 `plctl brightness-check` runs the "your manual change wins" test on the real built-in display
 (it dims by 10 points for a few seconds and puts the brightness back).
+
+## Battery, Optimize, reminder and history (same branch)
+
+**Battery page.** Read-only. Charge, maximum capacity, cycle count and the condition macOS
+reports are shown as four separate facts. The cycle reference comes from a table bundled with
+the app, built from Apple's published pages and matched by exact model identifier; an unlisted
+Mac gets no reference number.
+
+**Optimize.** Off until you press Start, with the controls you ticked (none on a fresh
+install). It uses the same session and the same writers as manual limits, so Off ends it too.
+Its requests are marked automatic: the helper will not take back a control you changed by hand
+for an automatic request. Moving a PerfLimiter slider ends Optimize.
+
+**Charge reminder.** "70 % reminder · Charging will continue." It is a notification, not a
+charge limit: PerfLimiter does not stop charging, drain the battery or keep the Mac awake. It
+notifies once when the charge rises to your level on the power adapter and arms again only
+after the charge has dropped five points below it. Without notification permission it appears
+only in the menu-bar panel.
+
+**History.** One-second readings are kept in memory for 15 minutes; one summary line per minute
+(minimum, mean, maximum and observed seconds) is appended to
+`~/Library/Application Support/PerfLimiter/history.jsonl` every five minutes and at quit, and
+dropped after the retention period you choose (1, 7 or 30 days; default 7). Time with no
+readings — sleep, app closed — stays empty: nothing is interpolated, and watt-hours are added
+up over observed seconds only. The file holds measurements and PerfLimiter's own event
+sentences; no app names, window titles, addresses or device identifiers. You can export it as
+CSV or delete it from the History page.
+
+**Picture-rendering runs are read-only.** When the app is started only to render its pages to
+PNG (`PERFLIMITER_SNAPSHOT_DIR`), every call that would change the helper, the display or the
+history file is ignored.

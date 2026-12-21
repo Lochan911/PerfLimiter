@@ -44,6 +44,7 @@ extension AppModel {
             if let c = h.maxCapacityPercent { b.facts.maxCapacityPercent = c; b.capacitySource = "macOS System Information" }
         }
         battery = b
+        batteryChanged()
     }
 
     var thermal: Thermal {
@@ -227,6 +228,7 @@ extension AppModel {
     }
     func note(_ text: String) {
         optimizeLog.append(CoreEvent(time: Date(), key: nil, text: text))
+        logEvent(.mode, (battery.simulated ? "TEST MODE — " : "") + text)
         if optimizeLog.count > 60 { optimizeLog.removeFirst(optimizeLog.count - 60) }
     }
     func openBatterySettings() {

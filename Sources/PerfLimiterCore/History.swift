@@ -281,7 +281,10 @@ public final class HistoryStore: @unchecked Sendable {
             if let b = line.b { if Double(b.t) >= cutoff { bs.append(b) } else { dropped = true } }
             if let e = line.e { if e.time.timeIntervalSince1970 >= cutoff { es.append(e) } else { dropped = true } }
         }
-        buckets = bs.sorted { $0.t < $1.t }
+        // Two lines for the same minute (two copies of the app ran): keep the fuller one.
+        var byMinute: [Int: HistoryBucket] = [:]
+        for b in bs { if let cur = byMinute[b.t] { if b.seconds > cur.seconds { byMinute[b.t] = b }; dropped = true } else { byMinute[b.t] = b } }
+        buckets = byMinute.values.sorted { $0.t < $1.t }
         events = Array(es.sorted { $0.time < $1.time }.suffix(Self.maxEvents))
         if es.count > Self.maxEvents { dropped = true }
         return dropped

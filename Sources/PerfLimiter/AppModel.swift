@@ -89,6 +89,41 @@ final class AppModel: ObservableObject {
     @Published var optimizeDropped: Set<OptimizeControl> = []
     var optimizeApplied: OptimizeTarget?
     var optimizeBrightness: Double?
+
+    // History — numbers only, on this Mac only.
+    let history = HistoryStore()
+    let historyFiles: HistoryFiles = {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PerfLimiter")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return HistoryFiles(directory: dir.path)
+    }()
+    @Published var historyRetentionDays = UserDefaults.standard.object(forKey: "historyRetentionDays") as? Int ?? 7 {
+        didSet { UserDefaults.standard.set(historyRetentionDays, forKey: "historyRetentionDays") }
+    }
+    @Published var historyMetric = HistoryMetric.systemPower
+    @Published var historyRange = HistoryRange.hour
+    @Published var historyRevision = 0
+    @Published var historyHover: Int?
+    @Published var confirmPurgeHistory = false
+    @Published var exportNote: String?
+    @Published var batteryNote: String?
+    var lastOnAC: Bool?
+    var lastThermal: Thermal?
+    var lastEventSeen = Date()
+    var userCoreEvents: [CoreEvent] { userCore.events }
+    var sliderNoteWork: DispatchWorkItem?
+
+    // Charge reminder — a reminder, never a charge limit.
+    @Published var chargeReminderOn = UserDefaults.standard.bool(forKey: "chargeReminderOn") {
+        didSet { UserDefaults.standard.set(chargeReminderOn, forKey: "chargeReminderOn") }
+    }
+    @Published var chargeReminderTarget = UserDefaults.standard.object(forKey: "chargeReminderTarget") as? Double ?? 70 {
+        didSet { UserDefaults.standard.set(chargeReminderTarget, forKey: "chargeReminderTarget"); evaluateReminder() }
+    }
+    @Published var reminderState = ChargeReminderState()
+    @Published var reminderText: String?
+    /// "allowed", "off", "notAsked" or "unavailable".
+    @Published var notificationStatus = "notAsked"
     /// Changes made in the user's own session (display) go through the same kind of writer as the
     /// helper's, with their own journal in the user's Library — never through root.
     private let userCore: ControlCoordinator = {
@@ -125,6 +160,9 @@ final class AppModel: ObservableObject {
             Task { @MainActor in self?.beat() }
         }
         startUserControls()
+        loadHistory()
+        ReminderNotifier.shared.setUp()
+        refreshNotificationStatus()
         refreshBattery()
         beat()
         refreshStatus()
@@ -146,6 +184,7 @@ final class AppModel: ObservableObject {
         if sec % 3 == 0 { refreshStatus(); observeUserControls() }
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
+        if sec % 300 == 0 { flushHistory() }
         if sec % 2 == 0 { topProcesses = top.sample(limit: 5) }
     }
 
@@ -159,6 +198,7 @@ final class AppModel: ObservableObject {
         tempHistory.push(s.socTempC)
         memHistory.push(s.memTotalGB > 0 ? s.memUsedGB / s.memTotalGB : 0)
         systemPowerHistory.push(s.systemPowerW)
+        record(s)
     }
 
     private func beat() {
@@ -204,7 +244,8 @@ final class AppModel: ObservableObject {
     func setEnabled(_ on: Bool) {
         guard on != config.enabled else { return }
         config.enabled = on
-        guard on else { endOptimize(); releaseNow(); return }
+        guard on else { endOptimize(); logEvent(.mode, "Turned off — PerfLimiter handed back everything it had changed."); releaseNow(); return }
+        if !optimizeOn { logEvent(.mode, "Manual limits turned on (CPU \(config.cpuLevel) %, GPU \(config.gpuLevel) %).") }
         // Turning management on is an explicit act: it opens a new session in the helper.
         // Everything sent later carries that session's number; after Off the number is dead,
         // so a late timer or callback cannot switch anything back on.
@@ -225,6 +266,7 @@ final class AppModel: ObservableObject {
         takeOverFromOptimize()
         config.cpuLevel = LimitConfig.clampLevel(v)
         if config.linked { config.gpuLevel = config.cpuLevel }
+        noteSliderChange()
         if config.enabled { scheduleApply() } else { pushConfigQuietly() }
     }
     func setGPU(_ v: Int) {
@@ -232,6 +274,7 @@ final class AppModel: ObservableObject {
         takeOverFromOptimize()
         config.gpuLevel = LimitConfig.clampLevel(v)
         if config.linked { config.cpuLevel = config.gpuLevel }
+        noteSliderChange()
         if config.enabled { scheduleApply() } else { pushConfigQuietly() }
     }
     func setLinked(_ on: Bool) {
@@ -310,10 +353,14 @@ final class AppModel: ObservableObject {
     // MARK: user-session controls (display)
 
     /// Launch: undo anything a previous run of the app left behind, before anything else.
-    func startUserControls() { userCore.start(); userFields = userCore.status() }
+    func startUserControls() {
+        if HelperClient.readOnly { return }       // a picture-rendering run changes nothing
+        userCore.start(); userFields = userCore.status()
+    }
 
     /// Applies or releases the brightness ceiling to match the switches. Only while PerfLimiter is on.
     func syncUserControls() {
+        if HelperClient.readOnly { return }       // a picture-rendering run changes nothing
         if config.enabled {
             if userToken == nil || !userCore.isCurrent(userToken!) { userToken = userCore.beginSession() }
             if let t = userToken {
@@ -331,6 +378,7 @@ final class AppModel: ObservableObject {
     }
     func resumeBrightnessField() { userCore.resume(BuiltinBrightnessAdapter.key) }
     func restoreUserControls(reason: String) {
+        if HelperClient.readOnly { return }       // a picture-rendering run changes nothing
         userCore.turnOff(reason: reason); userToken = nil
         userFields = userCore.status()
     }

@@ -27,27 +27,41 @@ final class HelperClient {
         let once = Once(done)
         proxy { _ in once(nil) }?.status { once(HelperStatus.from($0)) }
     }
+    /// A run that only renders pictures of the app (documentation snapshots) must never change
+    /// anything on the Mac: every writing call below does nothing in such a run.
+    static let readOnly = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] != nil
+    private static func blocked(_ what: String) {
+        let stack = Thread.callStackSymbols.dropFirst(2).prefix(14).joined(separator: "\n")
+        FileHandle.standardError.write(Data("READ-ONLY RUN: ignored \(what)\n\(stack)\n".utf8))
+    }
+
     func apply(_ c: LimitConfig, _ done: @escaping (HelperStatus?) -> Void) {
+        if Self.readOnly { Self.blocked("apply cpu=\(c.cpuLevel) gpu=\(c.gpuLevel) enabled=\(c.enabled)"); done(nil); return }
         let once = Once(done)
         proxy { _ in once(nil) }?.apply(config: c.json()) { once(HelperStatus.from($0)) }
     }
     func releaseAll(_ done: @escaping (HelperStatus?) -> Void) {
+        if Self.readOnly { Self.blocked("releaseAll"); done(nil); return }
         let once = Once(done)
         proxy { _ in once(nil) }?.releaseAll { once(HelperStatus.from($0)) }
     }
     func beginSession(minutes: Int, _ done: @escaping (UInt64) -> Void) {
+        if Self.readOnly { Self.blocked("beginSession"); done(0); return }
         let once = Once(done)
         proxy { _ in once(0) }?.beginSession(minutes: minutes) { once($0) }
     }
     func retryRestore(_ done: @escaping (HelperStatus?) -> Void) {
+        if Self.readOnly { done(nil); return }
         let once = Once(done)
         proxy { _ in once(nil) }?.retryRestore { once(HelperStatus.from($0)) }
     }
     func giveUpRestore(_ key: FieldKey, _ done: @escaping (HelperStatus?) -> Void) {
+        if Self.readOnly { done(nil); return }
         let once = Once(done)
         proxy { _ in once(nil) }?.giveUpRestore(field: key.field, scope: key.scope) { once(HelperStatus.from($0)) }
     }
     func heartbeat(_ done: @escaping (Bool) -> Void) {
+        if Self.readOnly { done(true); return }            // must not renew anyone's authorization
         let once = Once(done)
         proxy { _ in once(false) }?.heartbeat { once($0) }
     }
@@ -61,6 +75,7 @@ final class HelperClient {
     }
     /// Synchronous goodbye used from applicationWillTerminate.
     func sayGoodbye() {
+        if Self.readOnly { return }
         let sem = DispatchSemaphore(value: 0)
         proxy { _ in sem.signal() }?.appWillQuit { _ in sem.signal() }
         _ = sem.wait(timeout: .now() + 1.0)

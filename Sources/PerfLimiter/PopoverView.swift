@@ -12,6 +12,7 @@ struct PopoverView: View {
             if !model.helperInstalled || model.helperOutdated {
                 installCard.transition(.move(edge: .top).combined(with: .opacity))
             }
+            if let t = model.reminderText { ReminderBanner(text: t) }
             controls
             graphs
             footerStats

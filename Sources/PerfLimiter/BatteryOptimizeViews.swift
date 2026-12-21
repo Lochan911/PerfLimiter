@@ -39,6 +39,14 @@ struct BatteryTab: View {
                     Text("PerfLimiter only reads the battery. Charge limits are set by macOS itself, in System Settings → Battery → Charging. PerfLimiter does not guess replacement dates, cost or remaining life.")
                         .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("What this means") }
+                ChargeReminderSection()
+                Section {
+                    let days = model.history.batteryDays
+                    if let note = model.batteryNote { Text(note).font(.caption) }
+                    Text(days.isEmpty ? "No daily readings recorded yet."
+                         : "\(days.count) daily reading\(days.count == 1 ? "" : "s") recorded since \(days.first!.day). A trend is shown once there are enough days; until then PerfLimiter makes no projection.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } header: { Text("Health trend") }
             }
         }
         .formStyle(.grouped)
