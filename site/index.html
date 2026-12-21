@@ -354,7 +354,7 @@
         <ul>
           <li>No analytics, telemetry, accounts or ads in the app.</li>
           <li>The app makes one kind of network request: while the crypto tip page is open, it asks CoinGecko for coin prices (no identifiers, at most every 10 minutes). Nothing else leaves your Mac. Its source is public.</li>
-          <li>This website sets no cookies and has no analytics. Your browser asks GitHub's public API for release details, as any GitHub page would.</li>
+          <li>This website sets no cookies and has no analytics. Your browser asks GitHub's public API for release details, and CoinGecko's public API for coin prices (for the tip estimate). Neither request carries anything about you beyond what any web request does.</li>
         </ul>
       </div>
     </div>
@@ -446,7 +446,29 @@
       <p>PerfLimiter is free and open source. If it makes your Mac experience better, consider supporting its development.</p>
     </div>
 
-    <div class="card support-card" id="donate" hidden>
+    <div class="card tip-start" id="tip-start">
+      <fieldset>
+        <legend>🍺 Choose an amount (US dollars)</legend>
+        <div class="chips" id="amount-chips">
+          <label class="chip"><input type="radio" name="amount" value="3"><span>$3</span></label>
+          <label class="chip"><input type="radio" name="amount" value="5" checked><span>$5</span></label>
+          <label class="chip"><input type="radio" name="amount" value="10"><span>$10</span></label>
+          <label class="chip"><input type="radio" name="amount" value="25"><span>$25</span></label>
+          <label class="chip"><input type="radio" name="amount" value="custom"><span>Custom</span></label>
+        </div>
+        <div id="custom-amount-row" hidden style="margin-top:10px">
+          <label class="label" for="custom-amount">Your amount in USD</label>
+          <input id="custom-amount" class="amount-input" type="number" inputmode="decimal" min="1" max="10000" step="1" placeholder="e.g. 15">
+        </div>
+      </fieldset>
+      <div class="tip-actions">
+        <a class="btn btn-primary" href="#donate" id="send-crypto-btn">Send cryptocurrency</a>
+        <a class="btn btn-secondary" href="#no-crypto" id="no-crypto-btn">I don't have crypto</a>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">Optional and never required: every feature is free. Lowest fees: <strong>USDC on Solana</strong> or <strong>ETH on Base</strong>.</p>
+    </div>
+
+    <div class="card support-card" id="donate" hidden style="margin-top:16px">
       <div class="qr-box" id="qr-box"><p>Loading QR code…</p></div>
       <div>
         <fieldset>
@@ -460,6 +482,7 @@
 
         <div id="address-area">
           <p class="label" style="margin-top:18px" id="address-label">Address</p>
+          <p class="estimate" id="estimate" aria-live="polite"></p>
           <div class="address-row">
             <code class="address" id="address" aria-labelledby="address-label"></code>
             <button type="button" class="btn btn-secondary btn-sm" id="copy-btn">Copy</button>
@@ -470,7 +493,7 @@
         </div>
 
         <div class="support-more">
-          <details>
+          <details id="no-crypto">
             <summary>I don't have crypto</summary>
             <div class="small muted" style="margin-top:8px">
               <p>You can buy crypto in an exchange or wallet app you already use, then send it from that app to the address above. Pick the same asset <em>and</em> network shown here. Exchanges may charge fees and ask you to verify your identity. PerfLimiter doesn't receive any of your details.</p>
@@ -486,9 +509,10 @@
         </div>
       </div>
     </div>
-    <p class="muted" id="donate-fallback">The wallet list couldn't be loaded here. The same addresses are in the app under <strong>Settings → Support</strong>.</p>
+    <p class="muted" id="donate-fallback" style="margin-top:16px">Loading the verified wallet list… If it doesn't appear, the same addresses are in the app under <strong>Settings → Support</strong> and in <a href="https://github.com/Lochan911/PerfLimiter/blob/main/Resources/donate/wallets.json">wallets.json</a>.</p>
 
-    <div class="grid-3" style="margin-top:20px">
+    <h3 style="margin-top:32px">Other ways to help</h3>
+    <div class="grid-3" style="margin-top:12px">
       <div class="card"><h3>Star the repository</h3><p class="small muted">It helps other people find the project.</p><a href="https://github.com/Lochan911/PerfLimiter">GitHub</a></div>
       <div class="card"><h3>Share your results</h3><p class="small muted">Measurements from other M-series Macs are especially useful.</p><a href="https://github.com/Lochan911/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a></div>
       <div class="card"><h3>Report a bug</h3><p class="small muted">Bug reports and pull requests are welcome.</p><a href="https://github.com/Lochan911/PerfLimiter/issues">Issues</a></div>

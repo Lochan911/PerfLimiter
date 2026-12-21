@@ -458,14 +458,35 @@
     return p;
   }
 
+  /* Tip estimate: live CoinGecko USD prices, never a hard-coded rate. */
+  const PRICE_ID = { BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin', USDT: 'tether', USDC: 'usd-coin' };
+  const DECIMALS = { BTC: 8, ETH: 6, SOL: 4, BNB: 5, USDT: 2, USDC: 2 };
+  let pricePromise = null;
+  function getPrices() {
+    if (!pricePromise) {
+      const ids = [...new Set(Object.values(PRICE_ID))].join(',');
+      pricePromise = getJSON('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_last_updated_at=true&ids=' + ids, { cacheMins: 10 })
+        .catch(() => { pricePromise = null; return null; });
+    }
+    return pricePromise;
+  }
+  function tipAmount() {
+    const sel = $('input[name="amount"]:checked');
+    if (!sel) return null;
+    if (sel.value !== 'custom') return Number(sel.value);
+    const v = Number(($('#custom-amount') || {}).value);
+    return Number.isFinite(v) && v >= 1 && v <= 10000 ? v : null;
+  }
+
   async function initSupport() {
     const card = $('#donate'), fb = $('#donate-fallback');
     if (!card) return;
     let data;
-    try { data = await getJSON('./donate/wallets.json'); } catch (_) { if (fb) fb.hidden = false; return; }
+    const fail = () => { if (fb) { fb.hidden = false; fb.textContent = ''; fb.append('The wallet list couldn\u2019t be loaded here. The same verified addresses are in the app under Settings \u2192 Support, and in ', h('a', { href: 'https://github.com/Lochan911/PerfLimiter/blob/main/Resources/donate/wallets.json', text: 'wallets.json' }), ' on GitHub.'); } };
+    try { data = await getJSON('./donate/wallets.json'); } catch (_) { fail(); return; }
     const wallets = (data && Array.isArray(data.wallets) ? data.wallets : []).filter(validWallet);
     const usable = wallets.filter((w) => !isDisabled(w));
-    if (!usable.length) { if (fb) fb.hidden = false; return; }
+    if (!usable.length) { fail(); return; }
 
     const chips = $('#asset-chips'), select = $('#network-select'), addr = $('#address');
     const qrBox = $('#qr-box'), copyBtn = $('#copy-btn'), copyStatus = $('#copy-status'), warn = $('#network-warning');
@@ -517,6 +538,7 @@
       }
       area.hidden = false;
       addr.textContent = w.address;
+      updateEstimate();
       $('[data-asset]', warn).textContent = w.asset;
       $('[data-network]', warn).textContent = w.network;
       copyBtn.setAttribute('aria-label', 'Copy ' + w.asset + ' address on ' + w.network);
@@ -528,6 +550,37 @@
         else qrBox.append(h('p', { text: res.why }));
       });
     }
+
+    async function updateEstimate() {
+      const est = $('#estimate');
+      if (!est) return;
+      const w = current, usd = tipAmount();
+      est.textContent = '';
+      if (!w || isDisabled(w)) return;
+      if (usd == null) { est.textContent = 'Enter an amount from $1 to $10,000 to see an estimate.'; return; }
+      const id = PRICE_ID[w.asset];
+      if (!id) { est.textContent = 'Send about $' + nf(usd) + ' worth of ' + w.asset + '.'; return; }
+      est.textContent = 'Getting the current ' + w.asset + ' price…';
+      const prices = await getPrices();
+      if (w !== current || usd !== tipAmount()) return;
+      const p = prices && prices[id];
+      if (!p || !Number.isFinite(p.usd) || p.usd <= 0) {
+        est.textContent = 'Price unavailable right now. Send about $' + nf(usd) + ' worth of ' + w.asset + '; your wallet shows the dollar value before you confirm.';
+        return;
+      }
+      est.textContent = '';
+      const qty = usd / p.usd, d = DECIMALS[w.asset] ?? 6;
+      const age = Number.isFinite(p.last_updated_at) ? Math.max(0, Math.round((Date.now() / 1000 - p.last_updated_at) / 60)) : null;
+      est.append('$' + nf(usd) + ' ≈ ', h('strong', { text: qty.toLocaleString('en-US', { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d }) + ' ' + w.asset }),
+        ' at $' + p.usd.toLocaleString('en-US', { maximumFractionDigits: p.usd < 10 ? 4 : 2 }) + ' per ' + w.asset + ' (CoinGecko' + (age != null ? ', ' + (age < 1 ? 'just now' : age + ' min ago') : '') + '). ');
+      if (age != null && age > 60) est.append(h('span', { class: 'stale', text: 'This price may be out of date. ' }));
+      est.append('Network fees are extra and set by your wallet.');
+    }
+    $$('input[name="amount"]').forEach((i) => i.addEventListener('change', () => {
+      const row = $('#custom-amount-row'); if (row) row.hidden = i.value !== 'custom' || !i.checked;
+      updateEstimate();
+    }));
+    const custom = $('#custom-amount'); if (custom) custom.addEventListener('input', updateEstimate);
 
     copyBtn.addEventListener('click', async () => {
       if (isDisabled(current)) return;
@@ -548,6 +601,8 @@
     card.hidden = false;
     if (fb) fb.hidden = true;
     choose(current);
+    // The page grows as sections load; land on the tip section if the link pointed there.
+    if (['#support', '#donate', '#tip-start'].includes(location.hash)) requestAnimationFrame(() => { const t = $(location.hash); if (t) t.scrollIntoView({ block: 'start' }); });
   }
 
   function selectNode(node) {
@@ -591,18 +646,18 @@
 
   /* ===================== Boot ===================== */
 
-  function whenNear(el, fn) {
-    if (!el) return;
-    if (!('IntersectionObserver' in window)) { fn(); return; }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
-    }, { rootMargin: '900px 0px' });
-    io.observe(el);
-  }
 
-  const fb = $('#donate-fallback');
-  if (fb) fb.hidden = true;
   initBench();
   initReleases();
-  whenNear($('#support'), initSupport);
+  initSupport();   // small file; loaded at once so a link straight to #support always shows the crypto flow
+  const sendBtn = $('#send-crypto-btn'), noCryptoBtn = $('#no-crypto-btn');
+  if (sendBtn) sendBtn.addEventListener('click', (e) => {
+    const card = $('#donate'); if (!card || card.hidden) return;
+    e.preventDefault(); card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const first = $('input[name="asset"]:checked') || $('input[name="asset"]'); if (first) first.focus({ preventScroll: true });
+  });
+  if (noCryptoBtn) noCryptoBtn.addEventListener('click', (e) => {
+    const d = $('#no-crypto'), card = $('#donate'); if (!d || !card || card.hidden) return;
+    e.preventDefault(); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 })();

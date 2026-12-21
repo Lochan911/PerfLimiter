@@ -391,3 +391,14 @@ tbody th { white-space: nowrap; }
   .steps > li { padding: 16px 16px 16px 58px; }
   .steps > li::before { left: 16px; top: 16px; }
 }
+
+/* Tip start: amount + two paths */
+.tip-start { display: block; }
+.tip-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.amount-input {
+  font: inherit; font-size: 15px; color: var(--text); background: var(--surface-strong);
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 9px 12px; min-height: 42px; width: 100%; max-width: 200px;
+}
+.estimate { font-size: 15px; margin: 0 0 10px; }
+.estimate strong { font-family: var(--mono); }
+.estimate .stale { color: var(--warn-text, #b4540a); }
