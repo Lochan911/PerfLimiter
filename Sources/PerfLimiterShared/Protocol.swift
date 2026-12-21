@@ -57,6 +57,8 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     /// True when Optimize (not a person's hand) sent this request. An automatic request never
     /// takes back a control the person changed themselves.
     public var automatic: Bool? = nil
+    /// Fixed fan speed in RPM for every fan (nil = macOS manages the fans). Experimental.
+    public var fanRPM: Int? = nil
     public init() {}
 
     public var effectiveCPU: Int { cpuLevel }

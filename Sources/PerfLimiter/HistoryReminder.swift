@@ -68,7 +68,8 @@ extension AppModel {
         lastThermal = th
         // What the writers reported since last time (applied, restored, "you changed …").
         let fresh = ((helperStatus?.events ?? []) + userCoreEvents).filter { $0.time > lastEventSeen }.sorted { $0.time < $1.time }
-        for e in fresh { logEvent(e.text.hasPrefix("You changed") ? .userOverride : .change, e.text, at: e.time) }
+        // "Off (…)" from the writers repeats what the app or the helper already noted in plain words.
+        for e in fresh where !e.text.hasPrefix("Off (") { logEvent(e.text.hasPrefix("You changed") ? .userOverride : .change, e.text, at: e.time) }
         if let last = fresh.last { lastEventSeen = last.time }
         evaluateReminder()
     }
@@ -94,6 +95,23 @@ extension AppModel {
         let kb = Double(historyFiles.bytesOnDisk) / 1024
         let size = kb < 1 ? "nothing" : kb < 1024 ? String(format: "%.0f KB", kb) : String(format: "%.1f MB", kb / 1024)
         return "\(history.storedMinutes) minutes kept · \(size) on disk"
+    }
+
+    // MARK: hardware
+
+    func refreshFans() {
+        let f = Fans.driver.all
+        if f != fans { fans = f }
+    }
+    func refreshHardware() {
+        refreshFans()
+        hardware = HardwareInventory.scan(chip: chip, fans: fans)
+    }
+    /// nil = macOS manages the fans. Applies while PerfLimiter is on; saved otherwise.
+    func setFanRPM(_ rpm: Int?) {
+        guard rpm != config.fanRPM else { return }
+        update { $0.fanRPM = rpm }
+        logEvent(.mode, rpm.map { "Fixed fan speed set to \($0) RPM" + (config.enabled ? "." : " (saved; applies when PerfLimiter is on).") } ?? "Fans handed back to macOS.")
     }
 
     // MARK: charge reminder

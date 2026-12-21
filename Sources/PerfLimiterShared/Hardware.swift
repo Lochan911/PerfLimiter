@@ -143,6 +143,27 @@ public final class SMC: @unchecked Sendable {
         return (Self.text(info.type), bytes)
     }
 
+    /// Writes raw bytes to a key. Needs root. Returns the SMC result code (0 = accepted), or nil
+    /// when the call itself was refused (for example: not running as root).
+    public func write(_ key: String, _ bytes: [UInt8]) -> UInt8? {
+        lock.lock(); defer { lock.unlock() }
+        let k = Self.code(key)
+        var info = infoCache[k]
+        if info == nil {
+            var p = Param(); p.key = k; p.cmd = 9
+            guard call(&p) else { return nil }
+            info = p.info; infoCache[k] = p.info
+        }
+        guard let info, Int(info.size) == bytes.count, bytes.count <= 32, conn != 0 else { return nil }
+        var p = Param(); p.key = k; p.info = info; p.cmd = 6
+        withUnsafeMutableBytes(of: &p.bytes) { $0.copyBytes(from: bytes) }
+        var out = Param()
+        var size = MemoryLayout<Param>.stride
+        let r = IOConnectCallStructMethod(conn, 2, &p, size, &out, &size)
+        return r == KERN_SUCCESS ? out.result : nil
+    }
+    public func writeFloat(_ key: String, _ v: Float) -> UInt8? { write(key, withUnsafeBytes(of: v) { Array($0) }) }
+
     /// Numeric value for the common SMC types ("flt ", "ui8 ", "ui16", "ui32", "fpe2", "sp78").
     public func float(_ key: String) -> Double? {
         guard let (t, b) = read(key) else { return nil }
@@ -155,6 +176,19 @@ public final class SMC: @unchecked Sendable {
         case "sp78" where b.count >= 2: return Double(Int16(bitPattern: UInt16(b[0]) << 8 | UInt16(b[1]))) / 256
         default: return nil
         }
+    }
+
+    /// Writes a number in the key's own type. Needs root.
+    public func writeNumber(_ key: String, _ v: Double) -> Bool {
+        guard let (t, _) = read(key) else { return false }
+        let bytes: [UInt8]
+        switch t {
+        case "flt ": bytes = withUnsafeBytes(of: Float(v)) { Array($0) }
+        case "ui8 ": bytes = [UInt8(max(0, min(255, v)))]
+        case "ui16": let u = UInt16(max(0, min(65535, v))); bytes = [UInt8(u >> 8), UInt8(u & 0xff)]
+        default: return false
+        }
+        return write(key, bytes) == 0
     }
 
     public var fanCount: Int { Int(float("FNum") ?? 0) }

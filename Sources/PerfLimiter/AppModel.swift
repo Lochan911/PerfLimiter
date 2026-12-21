@@ -113,6 +113,10 @@ final class AppModel: ObservableObject {
     var userCoreEvents: [CoreEvent] { userCore.events }
     var sliderNoteWork: DispatchWorkItem?
 
+    // Hardware page
+    @Published var fans: [FanInfo] = []
+    @Published var hardware: [HardwareItem] = []
+
     // Charge reminder — a reminder, never a charge limit.
     @Published var chargeReminderOn = UserDefaults.standard.bool(forKey: "chargeReminderOn") {
         didSet { UserDefaults.standard.set(chargeReminderOn, forKey: "chargeReminderOn") }
@@ -161,6 +165,7 @@ final class AppModel: ObservableObject {
         }
         startUserControls()
         loadHistory()
+        refreshHardware()
         ReminderNotifier.shared.setUp()
         refreshNotificationStatus()
         refreshBattery()
@@ -181,7 +186,7 @@ final class AppModel: ObservableObject {
             ingest(localMonitor.sample())
         }
         let sec = Int(Date().timeIntervalSince1970)
-        if sec % 3 == 0 { refreshStatus(); observeUserControls() }
+        if sec % 3 == 0 { refreshStatus(); observeUserControls(); refreshFans() }
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
         if sec % 300 == 0 { flushHistory() }
@@ -220,6 +225,9 @@ final class AppModel: ObservableObject {
             self.helperReachable = true
             if !self.syncedFromHelper || !self.applying && self.applyWork == nil {
                 // Adopt the helper's truth unless the user is mid-edit.
+                if self.syncedFromHelper, self.config.enabled, !s.config.enabled, !s.lastEvent.isEmpty {
+                    self.logEvent(.change, "Switched off outside the app: " + s.lastEvent)
+                }
                 if !self.syncedFromHelper || self.config != s.config { self.config = s.config }
                 // The helper switched off by itself (CLI, expired authorization): the display follows.
                 if !self.config.enabled {

@@ -7,6 +7,13 @@ enum Keys {
     static let gpu = FieldKey("gpu.cap")
     static let lpmAC = FieldKey("power.mode", scope: "ac")
     static let lpmBattery = FieldKey("power.mode", scope: "battery")
+    static var fans: [FieldKey] { (0..<Fans.driver.count).map(FanAdapter.key) }
+    static var all: [FieldKey] { [gpu, lpmAC, lpmBattery] + fans }
+}
+
+enum HelperAdapters {
+    /// Every control this helper may own. Used by the engine, the uninstaller's recovery and the self-test.
+    static func fans() -> [FanAdapter] { (0..<Fans.driver.count).map { FanAdapter(index: $0, driver: Fans.driver) } }
 }
 
 /// GPU power target in milliwatts. The driver property is undocumented, so this control is

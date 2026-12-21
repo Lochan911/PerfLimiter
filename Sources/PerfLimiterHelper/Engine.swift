@@ -25,9 +25,12 @@ final class Engine {
     private var appSessions = 0
     private var timer: DispatchSourceTimer?
     private let gpu = GPUCapAdapter()
+    private let fans = HelperAdapters.fans()
+    private let tempSensor = TemperatureProbe()
+    private var hotChecks = 0
     /// The one writer for every persistent system change this helper makes.
     private lazy var core = ControlCoordinator(
-        adapters: [gpu, PowerModeAdapter(.ac), PowerModeAdapter(.battery)],
+        adapters: [gpu, PowerModeAdapter(.ac), PowerModeAdapter(.battery)] + fans,
         store: FileJournalStore(path: PL.journalPath, mode: 0o600),
         log: { Log.write("core: \($0)") })
     private var token: SessionToken?
@@ -151,7 +154,7 @@ final class Engine {
                 st.config = c
                 // An explicit new request is the person's latest word: fields they had taken back
                 // may be managed again.
-                if c.automatic != true { for k in [Keys.gpu, Keys.lpmAC, Keys.lpmBattery] { core.resume(k) } }
+                if c.automatic != true { for k in Keys.all { core.resume(k) } }
                 applyLocked(reason: "request")
             } else {
                 let wasManaging = core.mode == .managing || core.mode == .restoring
@@ -211,6 +214,7 @@ final class Engine {
             // Off stays off across sleep: only a live session re-checks its own writes.
             guard core.mode == .managing else { return }
             gpu.wokeRecently = true
+            for f in fans { f.wokeRecently = true }
             reportOverrides(core.observe())
         }
     }
@@ -229,6 +233,16 @@ final class Engine {
             let watts = max(c.gpuFloorWatts, c.gpuReferenceWatts * Double(gpuLevel) / 100)
             let out = core.apply(Keys.gpu, .number((watts * 1000).rounded()), token: t)
             Log.write("GPU cap \(gpuLevel)% → \(Int(watts * 1000)) mW: \(out) [\(reason)]")
+        }
+
+        // Fans — one fixed speed for all of them (the SMC unlock is system-wide).
+        for f in fans {
+            if let rpm = c.fanRPM {
+                let out = core.apply(f.descriptor.key, .number(Double(rpm)), token: t)
+                if case .applied = out {} else { Log.write("\(f.descriptor.key): \(out)") }
+            } else {
+                core.releaseField(f.descriptor.key)
+            }
         }
 
         // CPU — Low Power Mode, per power source, each with its own original value.
@@ -275,6 +289,20 @@ final class Engine {
         Log.write("Migrated helper 1.x state: its leftover limits were released.")
     }
 
+    /// A fixed fan speed must never keep the Mac hot: above the guard temperature (two checks
+    /// in a row) the fans go back to macOS and the fixed speed is switched off.
+    private func fanGuard() {
+        guard st.config.fanRPM != nil, !fans.isEmpty else { hotChecks = 0; return }
+        let hottest = tempSensor.maxCelsius()
+        hotChecks = hottest >= Fans.guardCelsius ? hotChecks + 1 : 0
+        guard hotChecks >= 2 else { return }
+        hotChecks = 0
+        st.config.fanRPM = nil
+        for f in fans { core.releaseField(f.descriptor.key) }
+        event("The chip reached \(Int(hottest)) °C — fans handed back to macOS and the fixed speed switched off.")
+        save()
+    }
+
     private func reportOverrides(_ events: [CoreEvent]) {
         guard let last = events.last else { return }
         event(last.text)
@@ -300,6 +328,7 @@ final class Engine {
             }
             // A manual change wins at once; only the firmware's own drift is re-asserted.
             reportOverrides(core.observe())
+            fanGuard()
         case .recoveryPending:
             let r = core.retryPending()
             if r.clean, !r.items.isEmpty { event("All settings restored."); save() }

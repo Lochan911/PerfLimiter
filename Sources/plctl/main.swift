@@ -57,6 +57,12 @@ func show(_ s: HelperStatus) {
     if !s.lastEvent.isEmpty { print("Last event: \(s.lastEvent)") }
 }
 
+/// --fan 3000 = fixed speed in RPM, --fan auto = macOS manages the fans.
+func applyFanFlag(_ c: inout LimitConfig) {
+    guard let i = args.firstIndex(of: "--fan"), i + 1 < args.count else { return }
+    c.fanRPM = args[i + 1] == "auto" ? nil : Int(args[i + 1])
+}
+
 func value(_ flag: String) -> Int? {
     guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
     return Int(args[i + 1])
@@ -80,6 +86,7 @@ case "set":
     // --automatic: send the request the way Optimize does (it may not take back a hand-changed control).
     c.automatic = args.contains("--automatic") ? true : nil
     if args.contains("--no-lpm") { c.lowPowerModeAtOrBelow = nil }
+    applyFanFlag(&c)
     if let v = value("--lpm-at") { c.lowPowerModeAtOrBelow = v }
     if args.contains("--no-duty") { c.dutyCycleEnabled = false }
     if args.contains("--duty") { c.dutyCycleEnabled = true }
@@ -93,7 +100,29 @@ case "prefs":
     if let v = value("--cpu") { c.cpuLevel = v }
     if let v = value("--gpu") { c.gpuLevel = v }
     if args.contains("--unlink") { c.linked = false }
+    applyFanFlag(&c)
     show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
+case "fans":
+    // Read-only: what the fans are doing now.
+    let all = Fans.driver.all
+    if all.isEmpty { print("This Mac reports no controllable fans.") }
+    for f in all {
+        print(String(format: "Fan %d: %@  now %.0f RPM  target %.0f RPM  range %.0f–%.0f RPM", f.index + 1,
+                     f.isManual ? "fixed speed" : "managed by macOS", f.actualRPM, f.targetRPM, f.minRPM, f.maxRPM))
+    }
+case "fan-probe":
+    // Read-only: which fan keys this Mac's SMC has, and their current values.
+    let smc = SMC.shared
+    print("Fans reported: \(smc.fanCount)")
+    var keys = ["FNum", "Ftst", "FS! "]
+    for i in 0..<max(smc.fanCount, 1) { for suffix in ["Ac", "Mn", "Mx", "Tg", "Md", "md", "Sf", "St", "Dc"] { keys.append("F\(i)\(suffix)") } }
+    for k in keys {
+        if let r = smc.read(k) {
+            let hex = r.bytes.map { String(format: "%02x", $0) }.joined()
+            print("  \(k)  type '\(r.type)'  bytes \(hex)  value \(smc.float(k).map { String(format: "%.1f", $0) } ?? "—")")
+        } else { print("  \(k)  (not present)") }
+    }
+
 case "battery":
     // Read-only battery page for the terminal. Charge, capacity, cycles and condition are four separate facts.
     var b = BatteryReader.read()
@@ -207,6 +236,6 @@ case "watch":
                      s.anePowerW, s.pClusterMHz, s.gpuMHz, s.socTempC, s.socPowerW, s.systemPowerW))
     }
 default:
-    print("usage: plctl status | set [--cpu N] [--gpu N] [--link] | off | watch [s] [--helper] | pm | chip | restart | shutdown")
+    print("usage: plctl status | set [--cpu N] [--gpu N] [--link] [--fan RPM|auto] | off | fans | watch [s] [--helper] | pm | chip | restart | shutdown")
 }
 exit(0)

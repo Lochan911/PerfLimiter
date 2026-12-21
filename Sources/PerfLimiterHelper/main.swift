@@ -14,7 +14,7 @@ if argv.count >= 2, argv[1] == "--recover" {
     // Used by the uninstaller: resume anything paused, then undo every journaled change that is
     // still ours (ownership-checked, verified). Exit status 3 = something could not be restored.
     Journal.recover(reason: "--recover")
-    let core = ControlCoordinator(adapters: [GPUCapAdapter(), PowerModeAdapter(.ac), PowerModeAdapter(.battery)],
+    let core = ControlCoordinator(adapters: [GPUCapAdapter(), PowerModeAdapter(.ac), PowerModeAdapter(.battery)] + HelperAdapters.fans(),
                                   store: FileJournalStore(path: PL.journalPath), log: { Log.write("recover: \($0)") })
     core.start()
     let r = core.turnOff(reason: "--recover", to: .disabled)
@@ -101,7 +101,7 @@ final class Session: NSObject, PerfLimiterHelperProtocol {
     func giveUpRestore(field: String, scope: String, reply: @escaping (Data) -> Void) {
         // Only keys of controls this helper owns are accepted; nothing is derived from the strings.
         let key = FieldKey(field, scope: scope)
-        guard [Keys.gpu, Keys.lpmAC, Keys.lpmBattery].contains(key) else { reply(Engine.shared.status().json()); return }
+        guard Keys.all.contains(key) else { reply(Engine.shared.status().json()); return }
         reply(Engine.shared.giveUp(key).json())
     }
     func heartbeat(reply: @escaping (Bool) -> Void) {

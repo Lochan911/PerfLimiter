@@ -50,6 +50,23 @@ public struct Stat: Codable, Sendable, Equatable {
     public init(_ v: Double) { min = v; max = v; sum = v; n = 1 }
     public mutating func add(_ v: Double) { min = Swift.min(min, v); max = Swift.max(max, v); sum += v; n += 1 }
     public mutating func merge(_ o: Stat) { min = Swift.min(min, o.min); max = Swift.max(max, o.max); sum += o.sum; n += o.n }
+
+    // Saved compactly as [min, max, sum, n], rounded to 0.01 — about a third of the keyed form.
+    private enum Keys: String, CodingKey { case min, max, sum, n }
+    private static func r(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.unkeyedContainer()
+        try c.encode(Self.r(min)); try c.encode(Self.r(max)); try c.encode(Self.r(sum)); try c.encode(n)
+    }
+    public init(from decoder: Decoder) throws {
+        if var c = try? decoder.unkeyedContainer() {
+            min = try c.decode(Double.self); max = try c.decode(Double.self); sum = try c.decode(Double.self); n = try c.decode(Int.self)
+        } else {
+            let c = try decoder.container(keyedBy: Keys.self)       // lines written by an earlier build
+            min = try c.decode(Double.self, forKey: .min); max = try c.decode(Double.self, forKey: .max)
+            sum = try c.decode(Double.self, forKey: .sum); n = try c.decode(Int.self, forKey: .n)
+        }
+    }
 }
 
 /// One minute of readings, summarised.
@@ -61,6 +78,13 @@ public struct HistoryBucket: Codable, Sendable, Equatable {
     public var stats: [String: Stat]
     /// Watt-seconds added up over observed seconds, per power metric.
     public var joules: [String: Double]
+    /// The same minute with numbers rounded for saving.
+    var rounded: HistoryBucket {
+        var b = self
+        b.seconds = (seconds * 10).rounded() / 10
+        b.joules = joules.mapValues { ($0 * 10).rounded() / 10 }
+        return b
+    }
 }
 
 public struct HistoryEvent: Codable, Sendable, Equatable, Identifiable {
@@ -261,7 +285,7 @@ public final class HistoryStore: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .secondsSince1970
         var out: [String] = []
-        for b in unsaved { if let d = try? enc.encode(Line(b: b, e: nil)), let s = String(data: d, encoding: .utf8) { out.append(s) } }
+        for b in unsaved { if let d = try? enc.encode(Line(b: b.rounded, e: nil)), let s = String(data: d, encoding: .utf8) { out.append(s) } }
         for e in unsavedEvents { if let d = try? enc.encode(Line(b: nil, e: e)), let s = String(data: d, encoding: .utf8) { out.append(s) } }
         unsaved = []; unsavedEvents = []
         return out
@@ -294,7 +318,7 @@ public final class HistoryStore: @unchecked Sendable {
     public func allLines() -> [String] {
         lock.lock(); defer { lock.unlock() }
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .secondsSince1970
-        return buckets.compactMap { (try? enc.encode(Line(b: $0, e: nil))).flatMap { String(data: $0, encoding: .utf8) } }
+        return buckets.compactMap { (try? enc.encode(Line(b: $0.rounded, e: nil))).flatMap { String(data: $0, encoding: .utf8) } }
              + events.compactMap { (try? enc.encode(Line(b: nil, e: $0))).flatMap { String(data: $0, encoding: .utf8) } }
     }
 
