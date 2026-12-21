@@ -73,7 +73,7 @@ A setting you change yourself always wins.
 - `scripts/benchmark.sh` and `scripts/llm-benchmark.py`, with results in [docs/benchmarks.md](docs/benchmarks.md):
   GPU 50 % halves GPU power under a synthetic load and keeps 79 % of the throughput; with a local
   35B LLM, GPU 30 % uses 23 % less chip power for 4 % slower generation.
-- Website: <https://lochan911.github.io/PerfLimiter/>.
+- Website: <https://openiteration.github.io/PerfLimiter/>.
 - README: troubleshooting, compatibility table, why the helper needs administrator rights.
 
 ### Changed
@@ -115,7 +115,7 @@ First public release.
 - **`plbench` and `scripts/verify.sh`** to measure each level on your own Mac.
 - **Buy me a beer:** crypto QR codes, shown only after a fingerprint check and a check that the QR reads back as exactly the listed address.
 
-[2.0.0]: https://github.com/Lochan911/PerfLimiter/compare/v1.1.0...v2.0.0
-[1.1.0]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.1...v1.1.0
-[1.0.1]: https://github.com/Lochan911/PerfLimiter/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/Lochan911/PerfLimiter/releases/tag/v1.0.0
+[2.0.0]: https://github.com/OpenIteration/PerfLimiter/compare/v1.1.0...v2.0.0
+[1.1.0]: https://github.com/OpenIteration/PerfLimiter/compare/v1.0.1...v1.1.0
+[1.0.1]: https://github.com/OpenIteration/PerfLimiter/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/OpenIteration/PerfLimiter/releases/tag/v1.0.0

@@ -31,7 +31,7 @@ Or run this once in Terminal instead:
 Then click the gauge icon in the menu bar and choose Install Helper.
 macOS asks for your administrator password once.
 
-Source code and help: https://github.com/Lochan911/PerfLimiter
+Source code and help: https://github.com/OpenIteration/PerfLimiter
 EOF
 
 mkdir -p "$OUT"

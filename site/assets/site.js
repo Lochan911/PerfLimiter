@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  const REPO = 'Lochan911/PerfLimiter';
+  const REPO = 'OpenIteration/PerfLimiter';
   const API = 'https://api.github.com/repos/' + REPO;
   const DOWNLOAD_PREFIX = 'https://github.com/' + REPO + '/releases/download/';
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -196,7 +196,7 @@
       points: gpu, measured, keys: ['power_w', 'gflops'],
       series: [(v) => (v.power_w / gpuBase.power_w) * 100, (v) => (v.gflops / gpuBase.gflops) * 100],
       metrics: (v, exact, pt) => gpuMetrics(v, exact, pt, gpuBase),
-      outside: (lvl) => lvl === 0 ? 'Not measured. 0 % sets a 1 W floor; no measurement or estimate is shown below 10 %.' : 'Not measured at this level.',
+      outside: (lvl) => lvl === 0 ? 'Not measured. 0 % sets a 1 W floor; no measurement or estimate is shown below 30 %.' : 'Not measured at this level.',
       name: 'GPU',
       labels: ['GPU power reduction', 'Throughput retained', 'Performance per watt', 'Time for the fixed workload'],
     });
@@ -204,7 +204,7 @@
       points: cpu, measured, keys: cpu.every((p) => Number.isFinite(p.cpu_w)) ? ['busy_pct', 'mops', 'cpu_w'] : ['busy_pct', 'mops'],
       series: [(v) => v.busy_pct, (v) => (v.mops / cpuBase.mops) * 100],
       metrics: (v, exact) => cpuMetrics(v, exact, cpuBase),
-      outside: () => 'Not measured. No measurement or estimate is shown below 10 %.',
+      outside: () => 'Not measured. No measurement or estimate is shown below 30 %.',
       name: 'CPU',
       labels: ['CPU busy', 'Throughput retained', 'Time for the fixed workload', 'CPU power'],
     });
@@ -338,7 +338,7 @@
       dl.textContent = '';
       if (!r) {
         badge.textContent = 'Not measured'; badge.className = 'tag tag-none';
-        for (const label of cfg.labels) dl.append(h('div', null, h('dt', { text: label }), h('dd', { class: 'na' }, 'Not measured', h('span', { class: 'sub', text: 'No data below 10 %' }))));
+        for (const label of cfg.labels) dl.append(h('div', null, h('dt', { text: label }), h('dd', { class: 'na' }, 'Not measured', h('span', { class: 'sub', text: 'No data below 30 %' }))));
         status.textContent = cfg.name + ' ' + level + ' %: ' + cfg.outside(level);
         slider.setAttribute('aria-valuetext', level + ' percent, not measured');
         chart.cursor(level, null);
@@ -379,7 +379,7 @@
       grid.append(s('line', { x1: X0, x2: X1, y1: y(p), y2: y(p) }));
       const t = s('text', { x: X0 - 6, y: y(p) + 3.5, 'text-anchor': 'end' }); t.textContent = p + '%'; grid.append(t);
     }
-    for (const l of [0, 10, 50, 100]) {
+    for (const l of [0, 30, 50, 80, 100]) {
       const t = s('text', { x: x(l), y: Y0 + 16, 'text-anchor': 'middle' }); t.textContent = l + '%'; grid.append(t);
     }
     const axisLabel = s('text', { x: (X0 + X1) / 2, y: Y0 + 30, 'text-anchor': 'middle' });
@@ -482,7 +482,7 @@
     const card = $('#donate'), fb = $('#donate-fallback');
     if (!card) return;
     let data;
-    const fail = () => { if (fb) { fb.hidden = false; fb.textContent = ''; fb.append('The wallet list couldn\u2019t be loaded here. The same verified addresses are in the app under Settings \u2192 Support, and in ', h('a', { href: 'https://github.com/Lochan911/PerfLimiter/blob/main/Resources/donate/wallets.json', text: 'wallets.json' }), ' on GitHub.'); } };
+    const fail = () => { if (fb) { fb.hidden = false; fb.textContent = ''; fb.append('The wallet list couldn\u2019t be loaded here. The same verified addresses are in the app under Settings \u2192 Support, and in ', h('a', { href: 'https://github.com/OpenIteration/PerfLimiter/blob/main/Resources/donate/wallets.json', text: 'wallets.json' }), ' on GitHub.'); } };
     try { data = await getJSON('./donate/wallets.json'); } catch (_) { fail(); return; }
     const wallets = (data && Array.isArray(data.wallets) ? data.wallets : []).filter(validWallet);
     const usable = wallets.filter((w) => !isDisabled(w));
