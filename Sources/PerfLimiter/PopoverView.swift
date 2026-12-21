@@ -29,7 +29,9 @@ struct PopoverView: View {
             }
             if let t = model.reminderText { ReminderBanner(text: t) }
             controls
-            graphs
+            if model.overclockAvailable || model.overclockOn { OverclockCard() }
+            // The warning takes the graphs' place, so the panel still fits a small screen.
+            if !model.overclockAsking { graphs }
             footerStats
             systemStrip
             topApps
@@ -58,6 +60,7 @@ struct PopoverView: View {
         .animation(.spring(duration: 0.4, bounce: 0.1), value: model.helperInstalled)
         .animation(.spring(duration: 0.4, bounce: 0.1), value: model.helperOutdated)
         .animation(.easeInOut(duration: 0.25), value: model.showDetails)
+        .animation(.easeInOut(duration: 0.25), value: model.overclockAsking)
         .animation(.easeInOut(duration: 0.25), value: model.showTopApps)
     }
 
@@ -77,7 +80,7 @@ struct PopoverView: View {
                     .font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
             Spacer()
-            StatusPill(limiting: model.isLimiting && model.helperReachable)
+            StatusPill(limiting: model.isLimiting && model.helperReachable, overclock: model.overclockOn && model.helperReachable)
         }
     }
 
@@ -298,13 +301,15 @@ struct PopoverView: View {
 
 struct StatusPill: View {
     var limiting: Bool
+    var overclock = false
+    private var color: Color { overclock ? .red : limiting ? Palette.limited : Palette.free }
     var body: some View {
         HStack(spacing: 5) {
-            Circle().fill(limiting ? Palette.limited : Palette.free).frame(width: 7, height: 7)
-            Text(limiting ? "Limited" : "Auto").font(.system(size: 10.5, weight: .semibold))
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(overclock ? "Overclock" : limiting ? "Limited" : "Auto").font(.system(size: 10.5, weight: .semibold))
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
-        .background(Capsule().fill((limiting ? Palette.limited : Palette.free).opacity(0.15)))
+        .background(Capsule().fill(color.opacity(0.15)))
         .animation(.easeInOut(duration: 0.3), value: limiting)
     }
 }

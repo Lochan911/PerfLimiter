@@ -112,6 +112,7 @@ final class PowerModeAdapter: ControlAdapter {
     func apply(_ value: ControlValue) throws {
         guard let n = value.number else { throw ControlError.writeFailed("no value") }
         _ = run("/usr/bin/pmset", [source == .ac ? "-c" : "-b", "powermode", String(Int(n))])
+        PowerMode.forgetCache()
     }
     func release(to baseline: ControlValue) throws { try apply(baseline) }
 }

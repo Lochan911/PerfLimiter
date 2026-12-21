@@ -84,13 +84,13 @@ final class Engine {
             if st.recentStarts.count >= 4 {
                 st.safeMode = true
                 st.config.enabled = false
-                st.config.clearFanRequest()
+                st.config.clearHeldRequests()
                 event("Helper restarted \(st.recentStarts.count) times in 2 minutes — all limits removed for safety.")
             }
             migrateLegacyLocked()
             // A fixed fan speed never starts by itself: not after a restart, not after a crash.
             // It comes back only when a person chooses it again.
-            st.config.clearFanRequest()
+            st.config.clearHeldRequests()
             // Old changes are reconciled before any new baseline can be taken. Limits come back
             // only after a normal stop, and only if "resume after restart" was switched on.
             let resume = st.config.enabled && !st.safeMode && st.cleanStop == true && st.config.resumeAfterRestart == true
@@ -106,7 +106,7 @@ final class Engine {
             } else {
                 st.config.enabled = false
                 st.config.session = nil
-                st.config.clearFanRequest()             // a fixed fan speed never starts by itself
+                st.config.clearHeldRequests()             // a fixed fan speed never starts by itself
                 if wasEnabled && !st.safeMode {
                     event(report.clean ? "Limits were not resumed after the restart — macOS manages performance. Turn them on again when you want them."
                                        : "\(report.pending.count) setting(s) from the previous session still need restoring; limits stay off.")
@@ -140,12 +140,12 @@ final class Engine {
                 let r = core.turnOff(reason: persistDisabled ? "uninstall" : "helper stopping", to: persistDisabled ? .disabled : .monitoring)
                 token = nil
                 st.config.enabled = false; st.config.session = nil
-                st.config.clearFanRequest()
+                st.config.clearHeldRequests()
                 if !r.clean { Log.write("shutdown: \(r.pending.count) restore(s) pending") }
             } else {
                 try? gpu.release(to: .systemManaged)        // a GPU cap never outlives the helper
                 fanGroup.releaseAll()                       // neither does a fixed fan speed
-                st.config.clearFanRequest()
+                st.config.clearHeldRequests()
             }
             st.cleanStop = !persistDisabled
             Journal.recover(reason: "shutdown")
@@ -291,7 +291,9 @@ final class Engine {
         guard c.wantsManaging, !st.safeMode, let t = token, core.isCurrent(t) else { releaseLocked(reason: "not enabled"); return }
         // With the limits switched off (fans only) the CPU and GPU are left to macOS: every
         // limit below is released, exactly as at 100 %.
-        let cpu = c.enabled ? c.effectiveCPU : 100, gpuLevel = c.enabled ? c.effectiveGPU : 100
+        // Overclock wins over the limits: the two contradict each other.
+        let limits = c.enabled && !c.wantsOverclock
+        let cpu = limits ? c.effectiveCPU : 100, gpuLevel = limits ? c.effectiveGPU : 100
 
         // GPU — firmware power target.
         if gpuLevel >= 100 || !AGX.isCapSupported {
@@ -302,9 +304,12 @@ final class Engine {
             Log.write("GPU cap \(gpuLevel)% → \(Int(watts * 1000)) mW: \(out) [\(reason)]")
         }
 
-        // CPU — Low Power Mode, per power source, each with its own original value.
+        // CPU — energy mode, per power source, each with its own original value: High Power for
+        // Overclock, Low Power for a low CPU level.
         for k in [Keys.lpmAC, Keys.lpmBattery] {
-            if let th = c.lowPowerModeAtOrBelow, cpu <= th {
+            if c.wantsOverclock {
+                applyFastestMode(k, t)
+            } else if let th = c.lowPowerModeAtOrBelow, cpu <= th {
                 let out = core.apply(k, .number(1), token: t)
                 if case .applied = out {} else { Log.write("\(k): \(out)") }
             } else {
@@ -319,11 +324,25 @@ final class Engine {
         } else {
             cycler.stop()
         }
-        Log.write(c.enabled ? "Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]" : "Limits off, fans only [\(reason)]")
+        Log.write(c.wantsOverclock ? "Overclock: energy modes set [\(reason)]"
+                  : c.enabled ? "Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]" : "Limits off, fans only [\(reason)]")
 
         // Fans last: the first time, macOS needs about 8 s to let go of them, and nothing
         // else should wait for that.
         applyFansLocked(t, after: nil)
+    }
+
+    /// High Power Mode where macOS offers it for this power source. Where it does not, or does not
+    /// take it, at least Low Power Mode is off.
+    private func applyFastestMode(_ k: FieldKey, _ t: SessionToken) {
+        guard PowerMode.isSupported else { return }
+        if PowerModes.highPowerSupported {
+            switch core.apply(k, .number(2), token: t) {
+            case .applied, .skipped, .stale: return
+            case .refused(let why), .failed(let why): Log.write("\(k): High Power Mode not taken (\(why)); using Automatic")
+            }
+        }
+        Log.write("\(k): Low Power Mode off: \(core.apply(k, .number(0), token: t))")
     }
 
     /// A fixed speed on every fan (one for all, or one each), or none. Anything short of success switches the fan
@@ -366,7 +385,7 @@ final class Engine {
         fanReapplyAfterWake = false
         // Giving everything back ends a fixed fan speed for good: it comes back only when a
         // person chooses it again, never from a stored setting.
-        st.config.clearFanRequest(); fanSpeedsHeld = nil
+        st.config.clearHeldRequests(); fanSpeedsHeld = nil
         let r = core.turnOff(reason: reason)
         token = nil
         Journal.recover(reason: "release")
@@ -425,6 +444,13 @@ final class Engine {
             // A manual change wins at once; only the firmware's own drift is re-asserted.
             reportOverrides(core.observe())
             fanGuard()
+            // The one point where Overclock gives up by itself: macOS says the Mac is critically hot.
+            if st.config.wantsOverclock, Self.thermalPressure() == .critical {
+                releaseLocked(reason: "critical thermal pressure")
+                event("Overclock switched off: macOS reports critical thermal pressure. Everything is back with macOS.")
+                save()
+                return
+            }
             // A hand-back that could not be confirmed is tried again while the other controls stay on.
             let r = core.retryPending()
             if r.clean, !r.items.isEmpty { event("A pending hand-back was completed."); save() }
@@ -457,7 +483,10 @@ final class Engine {
         s.leaseSeconds = core.mode == .managing ? max(0, leaseUntil.timeIntervalSinceNow) : nil
         s.perFanSpeeds = true
         s.fansAlone = true
+        s.overclockAvailable = true
+        s.highPowerSupported = PowerModes.highPowerSupported
         let pm = PowerMode.readCached(); s.lowPowerMode = pm.ac == 1 || pm.battery == 1
+        s.highPowerMode = pm.ac == 2 || pm.battery == 2
         let snap = cycler.snapshot()
         s.throttledProcesses = snap.names
         let c = st.config, cpu = c.effectiveCPU, gpu = c.effectiveGPU

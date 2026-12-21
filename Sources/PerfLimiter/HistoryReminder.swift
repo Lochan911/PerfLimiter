@@ -192,8 +192,8 @@ extension AppModel {
         guard one != config.fanRPM || each != config.fanRPMs else { return }
         let wasCustom = fanCustom
         config.fanRPM = one; config.fanRPMs = each
-        if let keep = each ?? one.map({ [$0] }) { UserDefaults.standard.set(keep, forKey: "fan.lastSpeeds") }
-        if config.enabled { scheduleApply() }                    // the limits' session carries the fans too
+        if !overclockOn, let keep = each ?? one.map({ [$0] }) { UserDefaults.standard.set(keep, forKey: "fan.lastSpeeds") }
+        if config.enabled || overclockOn { scheduleApply() }     // the limits' session carries the fans too
         else if !fansAloneAvailable { pushConfigQuietly() }         // older helper: stored until the limits are on
         else if !fanCustom { releaseFansAlone() }                   // Auto with the limits off: nothing left to hold
         else if wasCustom, config.session != nil, !fanSessionStarting { scheduleApply() }   // held already: only the speed changes

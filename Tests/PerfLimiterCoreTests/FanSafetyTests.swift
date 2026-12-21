@@ -125,6 +125,43 @@ struct FanSafetyTests {
         #expect(r.withMacOS)
     }
 
+    @Test("At full speed a hot chip or serious pressure does not slow the fans down; critical pressure still hands back")
+    func fullSpeedStaysWhenHot() {
+        let r = Rig()
+        #expect(r.group.apply(rpm: 5777, token: r.token) == .applied([5777, 5777]))
+        #expect(r.group.heldAtMaximum)
+        r.sensors = FanSensors(celsius: 104, pressure: .serious)
+        for _ in 0..<5 { #expect(r.group.guardTick() == nil) }
+        #expect(r.manual == [true, true])
+        r.sensors.pressure = .critical
+        #expect(r.group.guardTick()?.contains("thermal pressure") == true)
+        #expect(r.withMacOS)
+    }
+
+    @Test("At full speed a lost temperature reading still hands the fans back")
+    func fullSpeedBlind() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 5777, token: r.token)
+        r.sensors.celsius = nil
+        #expect(r.group.guardTick() == nil)
+        #expect(r.group.guardTick()?.contains("can no longer be read") == true)
+        #expect(r.withMacOS)
+    }
+
+    @Test("Only real full speed on every fan counts, and lowering the speed brings the heat rule back")
+    func belowFullSpeedIsGuarded() {
+        let r = Rig()
+        _ = r.group.apply(speeds: [5777, 4000], token: r.token)
+        #expect(!r.group.heldAtMaximum)
+        _ = r.group.apply(rpm: 5777, token: r.token)
+        _ = r.group.apply(rpm: 5000, token: r.token)
+        #expect(!r.group.heldAtMaximum)
+        r.sensors.celsius = 97
+        #expect(r.group.guardTick() == nil)
+        #expect(r.group.guardTick() != nil)
+        #expect(r.withMacOS)
+    }
+
     @Test("Raising the speed of fans that are already held is allowed on a warm chip")
     func raiseWhileWarm() {
         let r = Rig()

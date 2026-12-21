@@ -11,7 +11,7 @@ import PerfLimiterShared
 
 @MainActor
 enum FanCheck {
-    static let logPath = ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK"]
+    static let logPath = ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK"] ?? ocPath
     private static let t0 = Date()
 
     private static func write(_ line: String) {
@@ -33,7 +33,40 @@ enum FanCheck {
         while left > 0 { try? await Task.sleep(nanoseconds: UInt64(every * 1e9)); left -= every; m.refreshFans(); snap(m, label) }
     }
 
+    /// PERFLIMITER_OCCHECK=<log file>: the same kind of test for Overclock. It really switches the
+    /// energy mode and the fans, calls what the switch and its buttons call, and ends with everything back.
+    private static let ocPath = ProcessInfo.processInfo.environment["PERFLIMITER_OCCHECK"]
+    private static func startOverclockCheck(_ m: AppModel) {
+        Task { @MainActor in
+            @MainActor func note(_ label: String) async {
+                for _ in 0..<2 { m.refreshStatus(); m.refreshFans(); try? await Task.sleep(nanoseconds: 700_000_000) }
+                snap(m, label)
+                write("         overclock \(m.overclockOn) asking \(m.overclockAsking) limits \(m.config.enabled)  shows: “\(m.overclockStateLine)”")
+            }
+            func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+            await pause(6); m.refreshFans(); await note("start")
+            guard m.overclockAvailable, !m.config.enabled, !m.fanCustom, m.config.cpuLevel == 100, m.config.effectiveGPU == 100 else {
+                write("NOT RUN: needs the new helper, limits off, fans on Auto and both limit sliders at 100 %."); write("DONE"); return
+            }
+            write("-- 1  switch moved: only the warning may open"); m.overclockSwitched(true); await pause(2); await note("asking")
+            write("-- 2  Cancel"); m.overclockAsking = false; await pause(1); await note("cancelled")
+            write("-- 3  switch, then the red button, fans at full speed"); m.overclockSwitched(true); m.startOverclock(fullFans: true); await pause(14); await note("on, full fans")
+            if ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK_END"] == "hold" { write("HOLDING"); return }
+            write("-- 4  fans set to Auto while Overclock stays on"); m.setFanCustom(false); await pause(5); await note("on, fans Auto")
+            write("-- 5  off"); m.overclockSwitched(false); await pause(4); await note("off")
+            write("-- 6  Custom fan speed 2500 first, then Overclock, then off: 2500 must come back")
+            m.setFanRPM(2500); await pause(13); m.startOverclock(fullFans: true); await pause(6); await note("on")
+            m.overclockSwitched(false); await pause(5); await note("off, 2500 again")
+            write("-- 7  Overclock, then Limit performance on (sliders at 100 %): Overclock must end")
+            m.startOverclock(fullFans: true); await pause(6); await note("on")
+            m.setEnabled(true); await pause(5); await note("limits on")
+            m.setEnabled(false); m.setFanCustom(false); await pause(6); await note("everything off")
+            write("DONE")
+        }
+    }
+
     static func start(_ m: AppModel) {
+        if ocPath != nil, !HelperClient.readOnly { startOverclockCheck(m); return }
         guard logPath != nil, !HelperClient.readOnly else { return }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 6_000_000_000)

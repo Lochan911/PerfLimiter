@@ -8,6 +8,9 @@
 //   • While a speed is held: hand back when the chip is hot, when macOS reports serious thermal
 //     pressure, or when the temperature can no longer be read. An unknown temperature is never
 //     treated as a safe one.
+//   • Exception: with every fan at its own maximum, heat alone is no reason to hand back. macOS
+//     could not cool more than that, and letting go would only slow the fans down. A critical
+//     warning from macOS or a missing temperature still hands them back.
 //   • Sleep hands the fans back. After wake they return only when a live client has checked in
 //     again and the temperature rules pass.
 //
@@ -70,6 +73,8 @@ public final class FanGroup {
     private let sensors: () -> FanSensors
     private var hot = 0, blind = 0
     private var heldBeforeSleep = false
+    /// Every fan is held at the top of its range.
+    public private(set) var heldAtMaximum = false
 
     public init(coordinator: ControlCoordinator, adapters: [FanAdapter], driver: FanDriver,
                 safety: FanSafety = FanSafety(), sensors: @escaping () -> FanSensors) {
@@ -125,6 +130,7 @@ public final class FanGroup {
             }
         }
         hot = 0; blind = 0
+        heldAtMaximum = zip(adapters, speeds).allSatisfy { a, rpm in driver.info(a.index).map { Double(rpm) >= $0.maxRPM - 1 } ?? false }
         return .applied(speeds)
     }
 
@@ -143,11 +149,11 @@ public final class FanGroup {
         guard isHolding else { hot = 0; blind = 0; return nil }
         let s = sensors()
         var why: String?
-        if s.pressure >= .serious {
+        if s.pressure >= (heldAtMaximum ? .critical : .serious) {
             why = "macOS reports thermal pressure"
         } else if let c = s.celsius {
             blind = 0
-            hot = c >= safety.handBackAtCelsius ? hot + 1 : 0
+            hot = c >= safety.handBackAtCelsius && !heldAtMaximum ? hot + 1 : 0
             if hot >= safety.hotChecks { why = "The chip reached \(Int(c.rounded())) °C" }
         } else {
             hot = 0; blind += 1

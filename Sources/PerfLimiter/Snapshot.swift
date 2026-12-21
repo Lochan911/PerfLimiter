@@ -26,6 +26,13 @@ enum Snapshot {
                         model.config.fanRPM = nil; model.config.fanRPMs = model.fans.indices.map { $0 == 0 ? 2000 : 4200 }
                     } else { model.config.fanRPMs = nil; model.config.fanRPM = 3000 }
                 }
+                // PERFLIMITER_SNAPSHOT_OVERCLOCK=off|ask|on: the same for the Overclock switch.
+                if let oc = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_OVERCLOCK"] {
+                    var st = model.helperStatus ?? HelperStatus()
+                    st.overclockAvailable = true; st.highPowerSupported = PowerModes.highPowerSupported; st.highPowerMode = oc == "on"
+                    model.helperStatus = st; model.helperOutdated = false
+                    model.overclockAsking = oc == "ask"; model.config.overclock = oc == "on" ? true : nil
+                }
                 render(PopoverView().environmentObject(model), name: "popover", in: dir)
                 if ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_FAN"] != nil {
                     // The Fans section sits below the fold of the Limits page; draw it by itself.

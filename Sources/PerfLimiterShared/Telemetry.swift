@@ -179,7 +179,7 @@ private final class IOReportSampler {
     }
 
     /// Reads voltage-states tables from the "pmgr" device-tree node (frequency in Hz, 32-bit LE pairs).
-    private static func loadFrequencyTables() -> ([Double], [Double], [Double]) {
+    fileprivate static func loadFrequencyTables() -> ([Double], [Double], [Double]) {
         var e = [Double](), p = [Double](), g = [Double]()
         var it: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceNameMatching("pmgr"), &it) == KERN_SUCCESS else { return (e, p, g) }
@@ -207,6 +207,15 @@ private final class IOReportSampler {
         }
         return (e, p, g)
     }
+}
+
+/// The highest clocks Apple built into this Mac's chip, from its own frequency tables. No app can
+/// go above them: the tables and the voltages belong to signed firmware.
+public enum ChipClocks {
+    public static let maxMHz: (performance: Double, efficiency: Double, gpu: Double) = {
+        let (e, p, g) = IOReportSampler.loadFrequencyTables()
+        return (p.max() ?? 0, e.max() ?? 0, g.max() ?? 0)
+    }()
 }
 
 // MARK: - Temperatures (IOHIDEventSystem)

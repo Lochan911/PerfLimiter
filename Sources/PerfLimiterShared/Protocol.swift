@@ -7,7 +7,7 @@ public enum PL {
     public static let machService = "com.perflimiter.helper"
     public static let appBundleID = "com.perflimiter.app"
     public static let ctlIdentifier = "com.perflimiter.plctl"
-    public static let helperVersion = "2.1.1"
+    public static let helperVersion = "2.2.0"
     public static let helperPath = "/Library/PrivilegedHelperTools/com.perflimiter.helper"
     public static let daemonPlistPath = "/Library/LaunchDaemons/com.perflimiter.helper.plist"
     public static let stateDir = "/Library/Application Support/PerfLimiter"
@@ -65,7 +65,16 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     /// One fixed speed per fan, in the Mac's fan order. Used instead of `fanRPM` when set.
     /// Needs a helper that reports `perFanSpeeds`; an older helper ignores it.
     public var fanRPMs: [Int]? = nil
+    /// "Overclock": High Power Mode where macOS offers it, otherwise Low Power Mode off. The CPU and
+    /// GPU limits are ignored while it is on. The full fan speed is asked for with `fanRPM(s)`.
+    /// It is not a real overclock: clocks and power stay inside Apple's own limits. Like a fixed
+    /// fan speed it needs a session and is never started from a stored setting.
+    public var overclock: Bool? = nil
     public init() {}
+
+    public var wantsOverclock: Bool { overclock == true }
+    /// Everything that is only ever held on request and must never come back by itself.
+    public mutating func clearHeldRequests() { clearFanRequest(); overclock = nil }
 
     /// True when a fixed fan speed is asked for, in either form.
     public var wantsFixedFans: Bool { fanRPM != nil || !(fanRPMs ?? []).isEmpty }
@@ -76,8 +85,8 @@ public struct LimitConfig: Codable, Sendable, Equatable {
         return fanRPM.map { Array(repeating: $0, count: count) }
     }
     public mutating func clearFanRequest() { fanRPM = nil; fanRPMs = nil }
-    /// PerfLimiter has something to hold: the CPU and GPU limits, a fixed fan speed, or both.
-    public var wantsManaging: Bool { enabled || wantsFixedFans }
+    /// PerfLimiter has something to hold: the CPU and GPU limits, a fixed fan speed, or Overclock.
+    public var wantsManaging: Bool { enabled || wantsFixedFans || wantsOverclock }
 
     public var effectiveCPU: Int { cpuLevel }
     public var effectiveGPU: Int { linked ? cpuLevel : gpuLevel }
@@ -126,6 +135,12 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     /// True from helpers that hold a fixed fan speed also while the CPU and GPU limits are off
     /// (nil from older ones, which hold it only while `config.enabled` is true).
     public var fansAlone: Bool? = nil
+    /// True from helpers that know `LimitConfig.overclock` (nil from older ones).
+    public var overclockAvailable: Bool? = nil
+    /// macOS offers High Power Mode on this Mac.
+    public var highPowerSupported: Bool? = nil
+    /// macOS is set to High Power Mode right now, for either power source (whoever set it).
+    public var highPowerMode: Bool? = nil
     public init() {}
     public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }
 }
