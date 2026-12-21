@@ -65,6 +65,30 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(brightnessCeiling, forKey: "brightnessCeiling"); syncUserControls() }
     }
     @Published var userFields: [FieldStatus] = []
+
+    // Battery (read-only)
+    @Published var battery = BatteryReader.read()
+    var officialHealth: (condition: BatteryCondition, maxCapacityPercent: Double?)?
+    var officialHealthAt = Date.distantPast
+
+    // Optimize — off until started by hand; never resumes by itself at launch.
+    @Published var optimizeOn = false
+    /// The controls the person approved for Optimize. Empty on a clean install.
+    @Published var optimizeAllowed: Set<OptimizeControl> = Set((UserDefaults.standard.stringArray(forKey: "optimizeAllowed") ?? []).compactMap(OptimizeControl.init)) {
+        didSet { UserDefaults.standard.set(optimizeAllowed.map(\.rawValue).sorted(), forKey: "optimizeAllowed") }
+    }
+    @Published var optimizeDecision: Decision?
+    @Published var optimizeLog: [CoreEvent] = []
+    /// Non-nil while paused: what the pause is waiting for, in words.
+    @Published var optimizePause: String?
+    var pauseUntil: Date?
+    var pauseUntilUnplugged = false
+    var policyState = PolicyState()
+    var gpuBusySeconds = 0
+    /// Controls the person took back while Optimize was running.
+    @Published var optimizeDropped: Set<OptimizeControl> = []
+    var optimizeApplied: OptimizeTarget?
+    var optimizeBrightness: Double?
     /// Changes made in the user's own session (display) go through the same kind of writer as the
     /// helper's, with their own journal in the user's Library — never through root.
     private let userCore: ControlCoordinator = {
@@ -101,6 +125,7 @@ final class AppModel: ObservableObject {
             Task { @MainActor in self?.beat() }
         }
         startUserControls()
+        refreshBattery()
         beat()
         refreshStatus()
         helperOutdated = helperInstalled && !HelperInstaller.bundledHelperVersionMatches
@@ -119,6 +144,8 @@ final class AppModel: ObservableObject {
         }
         let sec = Int(Date().timeIntervalSince1970)
         if sec % 3 == 0 { refreshStatus(); observeUserControls() }
+        gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
+        if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
         if sec % 2 == 0 { topProcesses = top.sample(limit: 5) }
     }
 
@@ -155,7 +182,11 @@ final class AppModel: ObservableObject {
                 // Adopt the helper's truth unless the user is mid-edit.
                 if !self.syncedFromHelper || self.config != s.config { self.config = s.config }
                 // The helper switched off by itself (CLI, expired authorization): the display follows.
-                if !self.config.enabled { self.syncUserControls() }
+                if !self.config.enabled {
+                    if self.optimizeOn { self.endOptimize() }
+                    self.syncUserControls()
+                    self.restoreManualSlidersIfNeeded()
+                }
                 self.syncedFromHelper = true
             }
         }
@@ -173,7 +204,7 @@ final class AppModel: ObservableObject {
     func setEnabled(_ on: Bool) {
         guard on != config.enabled else { return }
         config.enabled = on
-        guard on else { releaseNow(); return }
+        guard on else { endOptimize(); releaseNow(); return }
         // Turning management on is an explicit act: it opens a new session in the helper.
         // Everything sent later carries that session's number; after Off the number is dead,
         // so a late timer or callback cannot switch anything back on.
@@ -185,17 +216,20 @@ final class AppModel: ObservableObject {
             self.config.session = gen
             self.applyNow()
             self.syncUserControls()
+            if self.optimizeOn { self.optimizeTick(force: true) }
         }
     }
 
     func setCPU(_ v: Int) {
         guard LimitConfig.clampLevel(v) != config.cpuLevel || (config.linked && config.gpuLevel != config.cpuLevel) else { return }
+        takeOverFromOptimize()
         config.cpuLevel = LimitConfig.clampLevel(v)
         if config.linked { config.gpuLevel = config.cpuLevel }
         if config.enabled { scheduleApply() } else { pushConfigQuietly() }
     }
     func setGPU(_ v: Int) {
         guard LimitConfig.clampLevel(v) != config.gpuLevel else { return }
+        takeOverFromOptimize()
         config.gpuLevel = LimitConfig.clampLevel(v)
         if config.linked { config.cpuLevel = config.gpuLevel }
         if config.enabled { scheduleApply() } else { pushConfigQuietly() }
@@ -215,7 +249,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Store preferences in the helper even while limits are off.
-    private func pushConfigQuietly() {
+    func pushConfigQuietly() {
         guard helperReachable else { return }
         var c = config; c.enabled = false
         helper.apply(c) { [weak self] s in if let s { self?.helperStatus = s } }
@@ -230,7 +264,7 @@ final class AppModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + (immediate ? 0 : 0.35), execute: work)
     }
 
-    private func applyNow() {
+    func applyNow() {
         applyWork = nil
         guard helperReachable else { return }
         applying = true
@@ -251,7 +285,7 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             self.applying = false
             if let s { self.helperStatus = s; self.config.enabled = s.config.enabled }
-            self.pushConfigQuietly()
+            if !self.restoreManualSlidersIfNeeded() { self.pushConfigQuietly() }
         }
     }
 
@@ -265,6 +299,10 @@ final class AppModel: ObservableObject {
         let pending = st.restorePending
         if !pending.isEmpty { return "Restore pending — \(pending.map(\.title).joined(separator: ", "))" }
         let owned = (st.fields ?? []).filter { $0.state == .applied }
+        if optimizeOn {
+            if let p = optimizePause { return "Optimize — \(p.lowercased())" }
+            return "Optimize · \(optimizeDecision?.band.rawValue.capitalized ?? "starting")" + (owned.isEmpty ? " — nothing changed" : " — " + owned.map(\.title).joined(separator: ", "))
+        }
         if st.applied { return owned.isEmpty ? "PerfLimiter is on — nothing changed yet" : "PerfLimiter manages: " + owned.map(\.title).joined(separator: ", ") }
         return "Managed by macOS"
     }
@@ -279,7 +317,11 @@ final class AppModel: ObservableObject {
         if config.enabled {
             if userToken == nil || !userCore.isCurrent(userToken!) { userToken = userCore.beginSession() }
             if let t = userToken {
-                if brightnessCeilingOn {
+                if optimizeOn {
+                    // Automatic: never takes back a brightness the person changed by hand.
+                    if let b = optimizeBrightness { _ = userCore.apply(BuiltinBrightnessAdapter.key, .number(b), token: t) }
+                    else if userCore.records.contains(where: { $0.key == BuiltinBrightnessAdapter.key }) { userCore.releaseField(BuiltinBrightnessAdapter.key) }
+                } else if brightnessCeilingOn {
                     userCore.resume(BuiltinBrightnessAdapter.key)       // a new choice in the app is the latest word
                     _ = userCore.apply(BuiltinBrightnessAdapter.key, .number(brightnessCeiling), token: t)
                 } else { userCore.releaseField(BuiltinBrightnessAdapter.key) }
@@ -287,6 +329,7 @@ final class AppModel: ObservableObject {
         } else if userCore.mode == .managing { restoreUserControls(reason: "off") }
         userFields = userCore.status()
     }
+    func resumeBrightnessField() { userCore.resume(BuiltinBrightnessAdapter.key) }
     func restoreUserControls(reason: String) {
         userCore.turnOff(reason: reason); userToken = nil
         userFields = userCore.status()

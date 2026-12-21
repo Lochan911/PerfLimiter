@@ -71,6 +71,7 @@ public struct CoreEvent: Codable, Equatable, Sendable {
     public var time: Date
     public var key: FieldKey?
     public var text: String
+    public init(time: Date, key: FieldKey?, text: String) { self.time = time; self.key = key; self.text = text }
 }
 
 public final class ControlCoordinator {

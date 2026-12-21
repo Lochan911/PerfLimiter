@@ -151,7 +151,7 @@ final class Engine {
                 st.config = c
                 // An explicit new request is the person's latest word: fields they had taken back
                 // may be managed again.
-                for k in [Keys.gpu, Keys.lpmAC, Keys.lpmBattery] { core.resume(k) }
+                if c.automatic != true { for k in [Keys.gpu, Keys.lpmAC, Keys.lpmBattery] { core.resume(k) } }
                 applyLocked(reason: "request")
             } else {
                 let wasManaging = core.mode == .managing || core.mode == .restoring

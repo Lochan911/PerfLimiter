@@ -8,6 +8,8 @@ struct SettingsView: View {
         TabView(selection: $model.settingsTab) {
             GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
             LimitsTab().tabItem { Label("Limits", systemImage: "slider.horizontal.3") }.tag("limits")
+            OptimizeTab().tabItem { Label("Optimize", systemImage: "wand.and.stars") }.tag("optimize")
+            BatteryTab().tabItem { Label("Battery", systemImage: "battery.75percent") }.tag("battery")
             MonitorTab().tabItem { Label("Monitor", systemImage: "waveform.path.ecg") }.tag("monitor")
             HelperTab().tabItem { Label("Helper", systemImage: "lock.shield") }.tag("helper")
             AboutTab().tabItem { Label("How it works", systemImage: "info.circle") }.tag("about")
@@ -15,7 +17,7 @@ struct SettingsView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: model.settingsTab)
         .environmentObject(model)
-        .frame(width: 560, height: 470)
+        .frame(width: 640, height: 520)
     }
 }
 

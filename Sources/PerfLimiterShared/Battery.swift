@@ -18,6 +18,8 @@ public struct BatteryReading: Sendable {
     public var cycleReferenceFromBattery: Int?
     public var takenAt = Date()
     public var capacitySource = ""
+    /// True only in developer test mode, when the level or power source was overridden.
+    public var simulated = false
 }
 
 public enum BatteryReader {

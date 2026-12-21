@@ -16,7 +16,7 @@ enum Snapshot {
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
             MainActor.assumeIsolated {
                 render(PopoverView().environmentObject(model), name: "popover", in: dir)
-                renderTabs(["monitor"], model: model, dir: dir)
+                renderTabs((ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_TABS"] ?? "monitor").split(separator: ",").map(String.init), model: model, dir: dir)
             }
         }
         app.run()

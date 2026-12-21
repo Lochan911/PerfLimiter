@@ -54,6 +54,9 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     public var session: UInt64? = nil
     /// "Resume after a normal restart". Off unless the person switches it on.
     public var resumeAfterRestart: Bool? = nil
+    /// True when Optimize (not a person's hand) sent this request. An automatic request never
+    /// takes back a control the person changed themselves.
+    public var automatic: Bool? = nil
     public init() {}
 
     public var effectiveCPU: Int { cpuLevel }
