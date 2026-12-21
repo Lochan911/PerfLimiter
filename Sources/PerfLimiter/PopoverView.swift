@@ -205,7 +205,9 @@ struct PopoverView: View {
         let s = model.sample
         return HStack(spacing: 14) {
             stat("thermometer.medium", Palette.temp, s.socTempC > 0 ? String(format: "%.0f°C", s.socTempC) : "—", "SoC")
-            stat("bolt.fill", .yellow, (s.socPowerW > 0 ? s.socPowerW : s.cpuPowerW + s.gpuPowerW + s.anePowerW).watts, "Chip")
+            // Power the chip is using. Not a bolt: a bolt reads as "charging".
+            stat("cpu.fill", .yellow, (s.socPowerW > 0 ? s.socPowerW : s.cpuPowerW + s.gpuPowerW + s.anePowerW).watts, "Chip use")
+                .help("Power the chip is using right now (CPU, GPU and Neural Engine together). This is power used, not charging.")
             stat("memorychip", .secondary, s.dramPowerW.watts, "DRAM")
             Spacer()
         }
@@ -223,7 +225,7 @@ struct PopoverView: View {
     private var systemStrip: some View {
         let s = model.sample
         let pressureColor: Color = s.memPressure >= 4 ? .red : s.memPressure >= 2 ? .orange : Palette.free
-        return HStack(spacing: 10) {
+        return HStack(spacing: 8) {
             if s.memTotalGB > 0 {
                 HStack(spacing: 4) {
                     Circle().fill(pressureColor).frame(width: 6, height: 6).help("Memory pressure: \(s.memPressure >= 4 ? "critical" : s.memPressure >= 2 ? "warning" : "normal")")
@@ -233,10 +235,15 @@ struct PopoverView: View {
             if let rpm = s.fanRPM.max() {
                 stat("fanblades.fill", .secondary, rpm < 1 ? "off" : String(format: "%.0f rpm", rpm), "Fan")
             }
-            if s.systemPowerW > 0 { stat("powerplug.fill", .secondary, s.systemPowerW.watts, "Mac") }
+            // Power the whole Mac is using. Not a plug: a plug reads as "plugged in" on battery.
+            if s.systemPowerW > 0 {
+                stat("laptopcomputer", .secondary, s.systemPowerW.watts, "Mac use")
+                    .help("Power the whole Mac is using right now, \(s.onAC ? "from the power adapter" : "from the battery"). This is power used, not charging.")
+            }
             if s.batteryPercent >= 0 {
                 stat(s.batteryCharging ? "battery.100percent.bolt" : "battery.75percent", .secondary,
-                     String(format: "%.0f%%", s.batteryPercent * 100), s.onAC ? "AC" : "Battery")
+                     String(format: "%.0f%%", s.batteryPercent * 100), s.batteryCharging ? "charging" : s.onAC ? "plugged in" : "")
+                    .help(s.batteryCharging ? "Battery level; charging." : s.onAC ? "Battery level; on the power adapter, not charging." : "Battery level; running on the battery.")
             }
             Spacer(minLength: 0)
         }

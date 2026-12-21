@@ -37,7 +37,7 @@ func wait<T>(_ body: (@escaping (T) -> Void) -> Void) -> T {
 
 func show(_ s: HelperStatus) {
     let c = s.config
-    print("Limits:    \(s.applied ? "ON" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
+    print("Limits:    \(s.applied ? "ON" : c.wantsFixedFans ? "OFF — only the fans are held" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
     print("Requested: CPU \(c.effectiveCPU)%  GPU \(c.effectiveGPU)%\(c.linked ? "  (linked)" : "")  GPU 100% = \(Int(c.gpuReferenceWatts)) W")
     print("GPU cap:   \(s.gpuCapW.map { String(format: "%.1f W", $0) } ?? "none")   Low Power Mode: \(s.lowPowerMode ? "on" : "off")")
     if !s.throttledProcesses.isEmpty { print("Throttled: \(s.throttledProcesses.joined(separator: ", "))") }
@@ -57,15 +57,18 @@ func show(_ s: HelperStatus) {
     if !s.lastEvent.isEmpty { print("Last event: \(s.lastEvent)") }
 }
 
-/// --fan 3000 = one fixed speed in RPM for every fan, --fan 3000,2400 = one speed per fan
-/// (in the order `plctl fans` lists them), --fan auto = macOS manages the fans.
+/// 3000 = one fixed speed in RPM for every fan, 3000,2400 = one speed per fan (in the order
+/// `plctl fans` lists them), auto = macOS manages the fans.
+func setFans(_ c: inout LimitConfig, from text: String) {
+    c.clearFanRequest()
+    if text == "auto" { return }
+    let parts = text.split(separator: ",").map { Int($0.trimmingCharacters(in: .whitespaces)) }
+    guard !parts.isEmpty, !parts.contains(nil) else { print("The fans need a speed in RPM, a list such as 3000,2400, or auto."); exit(1) }
+    if parts.count == 1 { c.fanRPM = parts[0] } else { c.fanRPMs = parts.compactMap { $0 } }
+}
 func applyFanFlag(_ c: inout LimitConfig) {
     guard let i = args.firstIndex(of: "--fan"), i + 1 < args.count else { return }
-    c.clearFanRequest()
-    let parts = args[i + 1].split(separator: ",").map { Int($0.trimmingCharacters(in: .whitespaces)) }
-    if args[i + 1] == "auto" { return }
-    guard !parts.isEmpty, !parts.contains(nil) else { print("--fan needs a speed in RPM, a list such as 3000,2400, or auto."); exit(1) }
-    if parts.count == 1 { c.fanRPM = parts[0] } else { c.fanRPMs = parts.compactMap { $0 } }
+    setFans(&c, from: args[i + 1])
 }
 
 func value(_ flag: String) -> Int? {
@@ -105,7 +108,20 @@ case "prefs":
     if let v = value("--cpu") { c.cpuLevel = v }
     if let v = value("--gpu") { c.gpuLevel = v }
     if args.contains("--unlink") { c.linked = false }
-    applyFanFlag(&c)
+    show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
+case "fan":
+    // The fans by themselves: a fixed speed (or auto) without touching the CPU and GPU limits.
+    guard args.count >= 2 else { print("usage: plctl fan RPM | RPM,RPM | auto  [--minutes M]"); exit(1) }
+    var c = HelperStatus.from(wait { helper().status(reply: $0) })!.config
+    setFans(&c, from: args[1])
+    guard c.wantsManaging else {
+        // Nothing left to hold: give everything back.
+        show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!); break
+    }
+    let gen: UInt64 = wait { helper().beginSession(minutes: value("--minutes") ?? 60, reply: $0) }
+    guard gen != 0 else { print("The helper refused to start managing (see: plctl status)."); exit(4) }
+    c.session = gen
+    c.automatic = nil
     show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
 case "fans":
     // Read-only: what the fans are doing now.
@@ -333,9 +349,12 @@ default:
     Changes something (everything is given back by `plctl off`, after --minutes, and when the helper stops;
     the fans also before the Mac sleeps):
       set [--cpu N] [--gpu N] [--link|--unlink] [--fan RPM|RPM,RPM|auto] [--minutes M]
-                          CPU % is approximate (apps are paused and resumed); GPU % is a real power target;
-                          --fan is experimental: one speed for every fan, or one per fan in the
-                          order `plctl fans` lists them. Default --minutes 60.
+                          CPU % is approximate (apps are paused and resumed); GPU % is a real power target.
+                          Default --minutes 60.
+      fan RPM|RPM,RPM|auto [--minutes M]
+                          the fans by themselves, with the CPU and GPU limits left as they are:
+                          one speed for every fan, or one per fan in the order `plctl fans` lists
+                          them; auto gives them back to macOS.
       off                 stop managing and give everything back to macOS
       retry               try again to put back a setting that could not be restored
 

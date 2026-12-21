@@ -169,7 +169,7 @@ struct HardwareTab: View {
     @ViewBuilder private func controlLine(_ item: HardwareItem) -> some View {
         switch item.control {
         case .limitsPage(let t), .displayPage(let t), .batteryPage(let t): Text("Control: \(t)").font(.caption)
-        case .fans: Text("Control: Auto or a fixed speed (experimental)").font(.caption)
+        case .fans: Text("Control: Auto or a fixed speed").font(.caption)
         case .readOnly(let why): Text("Read-only — \(why)").font(.caption).foregroundStyle(.secondary)
         }
     }

@@ -32,6 +32,8 @@ final class Engine {
                                          sensors: { [tempSensor] in FanSensors(celsius: tempSensor.maxCelsius(), pressure: Engine.thermalPressure()) })
     /// A speed was held before sleep; it returns only after a client checks in again.
     private var fanReapplyAfterWake = false
+    /// The speeds last confirmed on the fans (nil = macOS manages them); only for the event text.
+    private var fanSpeedsHeld: [Int]? = nil
     /// Off, Quit, sleep or shutdown waiting for the queue: a fan wait in progress gives up at once.
     private let urgentLock = NSLock()
     private var urgentWaiting = 0
@@ -82,9 +84,13 @@ final class Engine {
             if st.recentStarts.count >= 4 {
                 st.safeMode = true
                 st.config.enabled = false
+                st.config.clearFanRequest()
                 event("Helper restarted \(st.recentStarts.count) times in 2 minutes — all limits removed for safety.")
             }
             migrateLegacyLocked()
+            // A fixed fan speed never starts by itself: not after a restart, not after a crash.
+            // It comes back only when a person chooses it again.
+            st.config.clearFanRequest()
             // Old changes are reconciled before any new baseline can be taken. Limits come back
             // only after a normal stop, and only if "resume after restart" was switched on.
             let resume = st.config.enabled && !st.safeMode && st.cleanStop == true && st.config.resumeAfterRestart == true
@@ -100,6 +106,7 @@ final class Engine {
             } else {
                 st.config.enabled = false
                 st.config.session = nil
+                st.config.clearFanRequest()             // a fixed fan speed never starts by itself
                 if wasEnabled && !st.safeMode {
                     event(report.clean ? "Limits were not resumed after the restart — macOS manages performance. Turn them on again when you want them."
                                        : "\(report.pending.count) setting(s) from the previous session still need restoring; limits stay off.")
@@ -133,10 +140,12 @@ final class Engine {
                 let r = core.turnOff(reason: persistDisabled ? "uninstall" : "helper stopping", to: persistDisabled ? .disabled : .monitoring)
                 token = nil
                 st.config.enabled = false; st.config.session = nil
+                st.config.clearFanRequest()
                 if !r.clean { Log.write("shutdown: \(r.pending.count) restore(s) pending") }
             } else {
                 try? gpu.release(to: .systemManaged)        // a GPU cap never outlives the helper
                 fanGroup.releaseAll()                       // neither does a fixed fan speed
+                st.config.clearFanRequest()
             }
             st.cleanStop = !persistDisabled
             Journal.recover(reason: "shutdown")
@@ -175,7 +184,9 @@ final class Engine {
             c.gpuReferenceWatts = min(max(c.gpuReferenceWatts, 5), 200)
             c.gpuFloorWatts = min(max(c.gpuFloorWatts, 0.5), 20)
             rejected = nil
-            if c.enabled {
+            // The fans are their own control: a fixed speed is held with or without the CPU and
+            // GPU limits. Either one needs a live session.
+            if c.wantsManaging {
                 // The fence: only the current session may switch anything on. A request that was
                 // queued, delayed or retried from before Off carries an old number and is ignored.
                 guard let t = token, core.isCurrent(t), c.session == t.generation else {
@@ -197,7 +208,7 @@ final class Engine {
             save()
             return statusLocked()
         }
-        return (!c.enabled || !c.wantsFixedFans) ? urgent(work) : q.sync(execute: work)
+        return !c.wantsFixedFans ? urgent(work) : q.sync(execute: work)
     }
 
     func releaseAll(reason: String) -> HelperStatus {
@@ -277,8 +288,10 @@ final class Engine {
 
     private func applyLocked(reason: String) {
         let c = st.config
-        guard c.enabled, !st.safeMode, let t = token, core.isCurrent(t) else { releaseLocked(reason: "not enabled"); return }
-        let cpu = c.effectiveCPU, gpuLevel = c.effectiveGPU
+        guard c.wantsManaging, !st.safeMode, let t = token, core.isCurrent(t) else { releaseLocked(reason: "not enabled"); return }
+        // With the limits switched off (fans only) the CPU and GPU are left to macOS: every
+        // limit below is released, exactly as at 100 %.
+        let cpu = c.enabled ? c.effectiveCPU : 100, gpuLevel = c.enabled ? c.effectiveGPU : 100
 
         // GPU — firmware power target.
         if gpuLevel >= 100 || !AGX.isCapSupported {
@@ -306,7 +319,7 @@ final class Engine {
         } else {
             cycler.stop()
         }
-        Log.write("Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]")
+        Log.write(c.enabled ? "Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]" : "Limits off, fans only [\(reason)]")
 
         // Fans last: the first time, macOS needs about 8 s to let go of them, and nothing
         // else should wait for that.
@@ -321,15 +334,29 @@ final class Engine {
         case .applied(let speeds):
             let text = Set(speeds).count == 1 ? "\(speeds[0])" : speeds.map(String.init).joined(separator: " / ")
             if let after { event("Fixed fan speed \(text) RPM set again \(after).") }
+            else if speeds != fanSpeedsHeld { event("Fans held at \(text) RPM.") }
+            fanSpeedsHeld = speeds
         case .released(let pending):
+            if fanSpeedsHeld != nil, pending == 0 { event("Fans handed back to macOS.") }
+            fanSpeedsHeld = nil
             if pending > 0 { event("The fans were asked to go back to macOS; \(pending) hand-back(s) not confirmed yet. PerfLimiter keeps trying.") }
         case .refused(let why):
-            st.config.clearFanRequest()
+            st.config.clearFanRequest(); fanSpeedsHeld = nil
             event("Fixed fan speed not started: \(why)")
+            endIfNothingLeftLocked()
         case .failed(let why, let pending):
-            st.config.clearFanRequest()
+            st.config.clearFanRequest(); fanSpeedsHeld = nil
             event("Fixed fan speed failed: \(why)" + (pending > 0 ? " \(pending) hand-back(s) not confirmed yet; PerfLimiter keeps trying." : ""))
+            endIfNothingLeftLocked()
         }
+    }
+
+    /// The fans were the only thing held and they are gone (refused, failed or handed back for
+    /// safety): nothing is left to manage, so the session ends instead of idling.
+    private func endIfNothingLeftLocked() {
+        guard !st.config.wantsManaging, core.mode == .managing else { return }
+        st.config.session = nil
+        releaseLocked(reason: "nothing left to hold")
     }
 
     @discardableResult
@@ -337,6 +364,9 @@ final class Engine {
         cycler.stop()                                   // temporary throttles go first, immediately
         if fanGroup.ownsAny { Fans.driver.requestAutomaticAll() }   // fans start going back now; confirmed last
         fanReapplyAfterWake = false
+        // Giving everything back ends a fixed fan speed for good: it comes back only when a
+        // person chooses it again, never from a stored setting.
+        st.config.clearFanRequest(); fanSpeedsHeld = nil
         let r = core.turnOff(reason: reason)
         token = nil
         Journal.recover(reason: "release")
@@ -362,9 +392,10 @@ final class Engine {
     /// when the temperature can no longer be read (FanGroup.guardTick).
     private func fanGuard() {
         guard let why = fanGroup.guardTick() else { return }
-        st.config.clearFanRequest()
+        st.config.clearFanRequest(); fanSpeedsHeld = nil
         fanReapplyAfterWake = false
         event(why)
+        endIfNothingLeftLocked()
         save()
     }
 
@@ -425,6 +456,7 @@ final class Engine {
         s.rejected = rejected
         s.leaseSeconds = core.mode == .managing ? max(0, leaseUntil.timeIntervalSinceNow) : nil
         s.perFanSpeeds = true
+        s.fansAlone = true
         let pm = PowerMode.readCached(); s.lowPowerMode = pm.ac == 1 || pm.battery == 1
         let snap = cycler.snapshot()
         s.throttledProcesses = snap.names

@@ -2,7 +2,8 @@
 // panel next to the CPU and GPU limits and on the Limits page of Settings. One speed for every
 // fan by default; one speed per fan under "More settings".
 //
-// Experimental. The helper decides whether a fixed speed may start (chip temperature, thermal
+// The fans are their own control: Custom holds the speed with or without "Limit performance".
+// The helper decides whether a fixed speed may start (chip temperature, thermal
 // pressure) and hands the fans back by itself; these views only ask and show what was read back.
 import SwiftUI
 import PerfLimiterShared
@@ -21,7 +22,7 @@ private struct FanModePicker: View {
         .labelsHidden()
         .fixedSize()
         .disabled(!model.helperReachable || model.fanCommonRange == nil)
-        .help("Auto: macOS runs the fans. Custom: PerfLimiter holds the speed you set while Limit performance is on.")
+        .help("Auto: macOS runs the fans. Custom: PerfLimiter holds the speed you set, with or without Limit performance.")
     }
 }
 
@@ -48,7 +49,6 @@ struct FanPanelRow: View {
             HStack(spacing: 6) {
                 Image(systemName: "fanblades.fill").foregroundStyle(.teal).frame(width: 16)
                 Text(model.fans.count == 1 ? "Fan" : "Fans").font(.system(size: 12, weight: .medium))
-                Badge(text: "EXPERIMENTAL", color: Palette.limited)
                 Spacer()
                 FanModePicker().controlSize(.small)
             }
@@ -75,7 +75,7 @@ struct FanPanelRow: View {
                 }
             }
             HStack(alignment: .firstTextBaseline) {
-                Text(model.fanCustom ? model.fanStateLine : "macOS manages the fans")
+                Text(model.fanStateLine)
                     .font(.system(size: 10)).foregroundStyle(model.fanStateNeedsAttention ? Color.orange : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
@@ -119,7 +119,7 @@ struct FanSettingsSection: View {
                 }
                 Text(model.fanStateLine).font(.caption).foregroundStyle(model.fanStateNeedsAttention ? Color.orange : Color.secondary)
                 DisclosureGroup("More settings", isExpanded: $model.fanMoreShown) { more }
-                Text("Experimental. macOS normally runs the fans itself. While a fixed speed is held macOS no longer adjusts them, so a low speed makes the Mac run hotter and slower under load. A fixed speed starts only while the chip is below \(Int(Fans.safety.engageBelowCelsius)) °C and its temperature can be read. PerfLimiter keeps the speed inside each fan's own range and hands the fans back to macOS at \(Int(Fans.guardCelsius)) °C, under thermal pressure, before sleep, and on Off, Quit or a crash. The first switch to Custom takes about 8 seconds: macOS needs that long to let go of the fans. After that the slider changes the speed at once.")
+                Text("Custom works by itself: it does not need “Limit performance”, and it stays when you switch the limits off. Choose Auto to give the fans back. macOS normally runs the fans itself. While a fixed speed is held macOS no longer adjusts them, so a low speed makes the Mac run hotter and slower under load. A fixed speed starts only while the chip is below \(Int(Fans.safety.engageBelowCelsius)) °C and its temperature can be read. PerfLimiter keeps the speed inside each fan's own range and hands the fans back to macOS at \(Int(Fans.guardCelsius)) °C, under thermal pressure, before sleep, and on Quit or a crash; after any of those the fans stay on Auto until you choose Custom again. Switching to Custom takes about 10 seconds: macOS needs that long to let go of the fans. After that the slider changes the speed within a second or two. Tested on a MacBook Pro with M4 Max; on other Macs PerfLimiter checks that each fan really took the speed and gives the fans back if not.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         } header: { Text("Fans") }

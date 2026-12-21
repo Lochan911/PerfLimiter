@@ -179,7 +179,9 @@ final class AppModel: ObservableObject {
     private let localMonitor = TelemetryMonitor()
     private var timer: Timer?
     private var heartbeatTimer: Timer?
-    private var applyWork: DispatchWorkItem?
+    var applyWork: DispatchWorkItem?
+    /// A session for the fans alone is being opened (see `startFansAlone`).
+    var fanSessionStarting = false
     private var syncedFromHelper = false
 
     init() {
@@ -204,6 +206,7 @@ final class AppModel: ObservableObject {
         menuBarSink = objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in
             MainActor.assumeIsolated { self?.updateMenuBar() }
         }
+        FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
             // Opens the menu-bar panel the way a click does, so its cost can be measured unattended.
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
@@ -281,7 +284,7 @@ final class AppModel: ObservableObject {
         // helper checks its own limits, temperature and authorization by itself.
         let watching = panelVisible || settingsVisible
         if sec % 3 == 0 { observeUserControls() }
-        if sec % ((watching || config.enabled || optimizeOn) ? 3 : 12) == 0 { refreshStatus() }
+        if sec % ((watching || config.enabled || optimizeOn || fanCustom) ? 3 : 12) == 0 { refreshStatus() }
         if fansOnScreen, sec % 3 == 0 { refreshFans() }
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
@@ -311,6 +314,9 @@ final class AppModel: ObservableObject {
             c.text = menuBarStyle == "cpu" ? String(format: "%.0f%%", sample.cpuUsage * 100)
                 : String(format: "%.0f·%.0f", sample.cpuUsage * 100, sample.gpuUsage * 100)
         }
+        // A fixed fan speed held with the limits off still shows in the menu bar: PerfLimiter
+        // is changing something.
+        if !config.enabled, fanCustom, fansAloneAvailable, helperReachable { c.symbol = "fan" }
         if menuBar.content != c { menuBar.content = c }
     }
 
@@ -349,6 +355,9 @@ final class AppModel: ObservableObject {
                 if self.syncedFromHelper, self.config.enabled, !s.config.enabled, !s.lastEvent.isEmpty {
                     self.logEvent(.change, "Switched off outside the app: " + s.lastEvent)
                 }
+                if self.syncedFromHelper, self.fanCustom, !s.config.wantsFixedFans, !s.lastEvent.isEmpty {
+                    self.logEvent(.change, "The fans are back with macOS: " + s.lastEvent)
+                }
                 if !self.syncedFromHelper || self.config != s.config { self.config = s.config }
                 // The helper switched off by itself (CLI, expired authorization): the display follows.
                 if !self.config.enabled {
@@ -373,7 +382,19 @@ final class AppModel: ObservableObject {
     func setEnabled(_ on: Bool) {
         guard on != config.enabled else { return }
         config.enabled = on
-        guard on else { endOptimize(); logEvent(.mode, "Turned off — PerfLimiter handed back everything it had changed."); releaseNow(); return }
+        guard on else {
+            endOptimize()
+            // The fans are their own control: a fixed speed chosen by hand stays when the CPU and
+            // GPU limits are switched off, and the panel keeps showing it. Fans → Auto gives them back.
+            guard fanCustom, fansAloneAvailable, helperReachable, config.session != nil else {
+                logEvent(.mode, "Turned off — PerfLimiter handed back everything it had changed."); releaseNow(); return
+            }
+            logEvent(.mode, "Limits turned off — CPU and GPU are back with macOS. The fixed fan speed stays until you set the fans to Auto.")
+            applyWork?.cancel(); applyWork = nil
+            restoreUserControls(reason: "off")
+            if !restoreManualSlidersIfNeeded() { applyNow() }
+            return
+        }
         if !optimizeOn { logEvent(.mode, "Manual limits turned on (CPU \(config.cpuLevel) %, GPU \(config.gpuLevel) %).") }
         // Turning management on is an explicit act: it opens a new session in the helper.
         // Everything sent later carries that session's number; after Off the number is dead,
@@ -427,7 +448,7 @@ final class AppModel: ObservableObject {
         helper.apply(c) { [weak self] s in if let s { self?.helperStatus = s } }
     }
 
-    private func scheduleApply(immediate: Bool = false) {
+    func scheduleApply(immediate: Bool = false) {
         applyWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             Task { @MainActor in self?.applyNow() }
@@ -476,6 +497,8 @@ final class AppModel: ObservableObject {
             return "Optimize · \(optimizeDecision?.band.rawValue.capitalized ?? "starting")" + (owned.isEmpty ? " — nothing changed" : " — " + owned.map(\.title).joined(separator: ", "))
         }
         if st.applied { return owned.isEmpty ? "PerfLimiter is on — nothing changed yet" : "PerfLimiter manages: " + owned.map(\.title).joined(separator: ", ") }
+        // Limits off, fans held by themselves.
+        if !owned.isEmpty { return "PerfLimiter holds: " + owned.map(\.title).joined(separator: ", ") + " — CPU and GPU are managed by macOS" }
         return "Managed by macOS"
     }
 

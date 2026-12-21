@@ -200,6 +200,37 @@ struct FanSafetyTests {
         #expect(r.bus.number("F0Tg") == 4500 && r.bus.number("F0Md") == 1)
     }
 
+    @Test("PerfLimiter's own hand-back is never reported as a change from outside (closing the unlock returns every fan at once)")
+    func ownHandBackIsNotAnOutsideChange() {
+        // Seen on the real Mac: the second fan was already with macOS when its turn came, and
+        // the log said it "was changed after PerfLimiter set it".
+        for off in [false, true] {
+            let r = Rig()
+            _ = r.group.apply(speeds: [2000, 4000], token: r.token)
+            if off {
+                r.driver.requestAutomaticAll()                                           // what the helper does first on Off
+                let report = r.core.turnOff(reason: "test")
+                #expect(report.clean)
+                #expect(report.items.filter { $0.key.field == "fan.speed" }.allSatisfy { if case .restored = $0.outcome { return true }; return false })
+            } else {
+                #expect(r.group.apply(speeds: nil, token: r.token) == .released(pending: 0))
+            }
+            #expect(r.withMacOS)
+            #expect(r.fanRecords == 0)
+            #expect(!r.core.events.contains { $0.text.contains("was changed after") || $0.text.contains("from outside") })
+        }
+    }
+
+    @Test("A hand-back from outside while a speed is held is still noticed, and PerfLimiter lets go")
+    func outsideHandBackIsStillNoticed() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        r.bus.values["F0Md"] = 0; r.bus.values["F1Md"] = 0; r.bus.values["Ftst"] = 0     // another tool gave the fans back
+        let events = r.core.observe()
+        #expect(events.contains { $0.text.contains("from outside PerfLimiter") })
+        #expect(r.fanRecords == 0)
+    }
+
     // MARK: sleep and wake
 
     @Test("Sleep hands the fans back at once; wake does not bring the speed back by itself")

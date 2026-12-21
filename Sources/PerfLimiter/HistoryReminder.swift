@@ -107,14 +107,17 @@ extension AppModel {
         refreshFans()
         hardware = HardwareInventory.scan(chip: chip, fans: fans)
     }
-    // MARK: fan speed (experimental)
+    // MARK: fan speed
     //
     // Auto = macOS manages the fans (nothing is sent). Custom = a fixed speed, either one for
-    // every fan (`config.fanRPM`) or one per fan (`config.fanRPMs`). The helper holds it only
-    // while "Limit performance" is on, checks the temperature first, and hands the fans back by
-    // itself; none of that depends on this code.
+    // every fan (`config.fanRPM`) or one per fan (`config.fanRPMs`). The fans are their own
+    // control: Custom holds the speed with or without "Limit performance". The helper checks the
+    // temperature first and hands the fans back by itself; none of that depends on this code.
 
     var fanCustom: Bool { config.wantsFixedFans }
+    /// The installed helper holds a fixed fan speed also while the CPU and GPU limits are off.
+    /// (An older helper holds it only while "Limit performance" is on.)
+    var fansAloneAvailable: Bool { helperStatus?.fansAlone == true }
     var fanPerFan: Bool { !(config.fanRPMs ?? []).isEmpty }
     /// The installed helper can hold a different speed on each fan.
     var fanPerFanAvailable: Bool { fans.count > 1 && helperStatus?.perFanSpeeds == true }
@@ -187,14 +190,20 @@ extension AppModel {
 
     private func commitFans(one: Int?, each: [Int]?) {
         guard one != config.fanRPM || each != config.fanRPMs else { return }
-        update { $0.fanRPM = one; $0.fanRPMs = each }
+        let wasCustom = fanCustom
+        config.fanRPM = one; config.fanRPMs = each
         if let keep = each ?? one.map({ [$0] }) { UserDefaults.standard.set(keep, forKey: "fan.lastSpeeds") }
+        if config.enabled { scheduleApply() }                    // the limits' session carries the fans too
+        else if !fansAloneAvailable { pushConfigQuietly() }         // older helper: stored until the limits are on
+        else if !fanCustom { releaseFansAlone() }                   // Auto with the limits off: nothing left to hold
+        else if wasCustom, config.session != nil, !fanSessionStarting { scheduleApply() }   // held already: only the speed changes
+        else { startFansAlone() }
         // One note per adjustment, not one per slider step.
         sliderNoteWork?.cancel()
         let w = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let tail = self.config.enabled ? "." : " (saved; applies when Limit performance is on)."
+                let tail = self.config.enabled || self.fansAloneAvailable ? "." : " (saved; applies when Limit performance is on)."
                 if let each = self.config.fanRPMs, !each.isEmpty {
                     self.logEvent(.mode, "Fan speeds set to " + each.enumerated().map { "\(self.fanName($0.offset)) \($0.element) RPM" }.joined(separator: ", ") + tail)
                 } else if let one = self.config.fanRPM {
@@ -208,20 +217,52 @@ extension AppModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: w)
     }
 
+    /// Custom chosen while "Limit performance" is off: the fans get a session of their own.
+    private func startFansAlone() {
+        guard helperReachable else { config.clearFanRequest(); return }
+        guard !fanSessionStarting else { return }               // the request under way sends the newest speeds
+        fanSessionStarting = true
+        applying = true
+        helper.beginSession(minutes: 2) { [weak self] gen in
+            guard let self else { return }
+            self.fanSessionStarting = false
+            // Auto or "Limit performance" was chosen meanwhile: that choice already did its own work.
+            guard gen != 0, self.fanCustom, !self.config.enabled else {
+                self.applying = false
+                if gen == 0 { self.config.clearFanRequest() }
+                self.refreshStatus(); return
+            }
+            self.config.session = gen
+            self.applyNow()
+        }
+    }
+    /// Auto chosen while only the fans were held: give them back and end the session.
+    private func releaseFansAlone() {
+        applyWork?.cancel(); applyWork = nil
+        config.session = nil
+        guard helperReachable else { return }
+        applying = true
+        helper.releaseAll { [weak self] s in
+            guard let self else { return }
+            self.applying = false
+            if let s { self.helperStatus = s }
+        }
+    }
     /// One sentence on what the fans are doing right now. Never "held" unless the helper read it back.
     var fanStateLine: String {
-        guard fanCustom else { return "macOS manages the fans." }
-        if !config.enabled { return "Saved, but not applied: fans are held only while \"Limit performance\" is on." }
+        // Auto was just chosen: the hand-back takes two or three seconds and is not claimed early.
+        guard fanCustom else { return applying && fans.contains(where: \.isManual) ? "Handing the fans back to macOS…" : "macOS manages the fans." }
+        if !config.enabled, !fansAloneAvailable { return "Saved, but not applied: with this helper version the fans are held only while \"Limit performance\" is on. Update the helper to use the fans by themselves." }
         let fields = (helperStatus?.fields ?? []).filter { $0.key.field == "fan.speed" }
         if fields.contains(where: { $0.state == .userOverride }) { return "Something else changed the fans, so PerfLimiter let go of them." }
         if fields.contains(where: { $0.state == .restorePending }) { return "The fans have not been handed back yet — see \"What's being applied\" to retry." }
         if !fields.isEmpty, fields.allSatisfy({ $0.state == .applied }) { return "Fixed speed is being held." }
-        if applying || fans.contains(where: \.isManual) { return "Applying… (the first time, macOS needs about 8 seconds to let go of the fans)" }
+        if applying || fans.contains(where: \.isManual) { return "Applying… (macOS needs about 10 seconds to let go of the fans)" }
         return "Not held right now: the fixed speed was not accepted (chip too warm, or the fan controller refused). macOS manages the fans."
     }
     var fanStateNeedsAttention: Bool {
         guard fanCustom else { return false }
-        if !config.enabled { return true }
+        if !config.enabled, !fansAloneAvailable { return true }
         let fields = (helperStatus?.fields ?? []).filter { $0.key.field == "fan.speed" }
         return fields.isEmpty || !fields.allSatisfy { $0.state == .applied }
     }

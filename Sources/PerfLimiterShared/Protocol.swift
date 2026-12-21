@@ -7,7 +7,7 @@ public enum PL {
     public static let machService = "com.perflimiter.helper"
     public static let appBundleID = "com.perflimiter.app"
     public static let ctlIdentifier = "com.perflimiter.plctl"
-    public static let helperVersion = "2.0.0"
+    public static let helperVersion = "2.1.0"
     public static let helperPath = "/Library/PrivilegedHelperTools/com.perflimiter.helper"
     public static let daemonPlistPath = "/Library/LaunchDaemons/com.perflimiter.helper.plist"
     public static let stateDir = "/Library/Application Support/PerfLimiter"
@@ -57,7 +57,10 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     /// True when Optimize (not a person's hand) sent this request. An automatic request never
     /// takes back a control the person changed themselves.
     public var automatic: Bool? = nil
-    /// Fixed fan speed in RPM for every fan (nil = macOS manages the fans). Experimental.
+    /// Fixed fan speed in RPM for every fan (nil = macOS manages the fans).
+    /// A helper that reports `fansAlone` holds it also while `enabled` is false: the fans are
+    /// their own control. Such a request needs a session like any other, and the helper removes
+    /// it whenever it gives the fans back, so a stored config never starts the fans by itself.
     public var fanRPM: Int? = nil
     /// One fixed speed per fan, in the Mac's fan order. Used instead of `fanRPM` when set.
     /// Needs a helper that reports `perFanSpeeds`; an older helper ignores it.
@@ -73,6 +76,8 @@ public struct LimitConfig: Codable, Sendable, Equatable {
         return fanRPM.map { Array(repeating: $0, count: count) }
     }
     public mutating func clearFanRequest() { fanRPM = nil; fanRPMs = nil }
+    /// PerfLimiter has something to hold: the CPU and GPU limits, a fixed fan speed, or both.
+    public var wantsManaging: Bool { enabled || wantsFixedFans }
 
     public var effectiveCPU: Int { cpuLevel }
     public var effectiveGPU: Int { linked ? cpuLevel : gpuLevel }
@@ -118,6 +123,9 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     public var leaseSeconds: Double? = nil
     /// True from helpers that can hold a different speed on each fan (nil from older ones).
     public var perFanSpeeds: Bool? = nil
+    /// True from helpers that hold a fixed fan speed also while the CPU and GPU limits are off
+    /// (nil from older ones, which hold it only while `config.enabled` is true).
+    public var fansAlone: Bool? = nil
     public init() {}
     public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }
 }
