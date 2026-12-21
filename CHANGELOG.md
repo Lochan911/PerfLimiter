@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Performance (built and unit-tested; the helper part has not run on hardware yet)
+- Each reading subscribes only to the 4 energy counters it uses instead of all 328. Measured on one Mac: a full
+  reading costs about 10 ms of CPU time instead of 12, or 13.5 instead of 21 on the efficiency cores, with the same values.
+- Apple's `powermetrics` is woken every 10 s instead of every second. It is needed because macOS fills the CPU
+  power counter only while it runs; the helper now reads that counter itself, still once a second. If the counter
+  does not stay live that way, the helper goes back to the old method by itself and logs it.
+
 ## [2.1.0] — 2026-12-21
 
 The fans become their own control, next to the CPU and GPU limits, and the app costs far less while idle.

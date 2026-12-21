@@ -96,12 +96,24 @@ private final class IOReportSampler {
         (eFreqs, pFreqs, gFreqs) = IOReportSampler.loadFrequencyTables()
         guard let copy = IOR.copy, let merge = IOR.merge, let createSub = IOR.createSub,
               let energy = copy("Energy Model" as CFString, nil, 0, 0, 0)?.takeRetainedValue() else { return }
+        Self.keepOnlyUsed(energy)
         for (g, s) in [("CPU Stats", "CPU Core Performance States"), ("GPU Stats", "GPU Performance States")] {
             if let c = copy(g as CFString, s as CFString, 0, 0, 0)?.takeRetainedValue() { merge(energy, c, nil) }
         }
         var subbed: Unmanaged<CFMutableDictionary>?
         sub = createSub(nil, energy, &subbed, 0, nil)?.takeRetainedValue()
         channels = subbed?.takeRetainedValue()
+    }
+
+    /// The energy counters `fill` reads.
+    private static let usedEnergy: Set<String> = ["CPU Energy", "GPU Energy", "ANE", "DRAM"]
+    /// The group holds hundreds of counters (328 on an M4 Max) and every one is copied and
+    /// compared on each reading. Subscribe only to the ones that are used.
+    private static func keepOnlyUsed(_ energy: CFMutableDictionary) {
+        let d = energy as NSMutableDictionary
+        guard let all = d["IOReportChannels"] as? [NSDictionary] else { return }
+        let used = all.filter { usedEnergy.contains((IOR.name?($0 as CFDictionary)?.takeUnretainedValue() as String?) ?? "") }
+        if !used.isEmpty { d["IOReportChannels"] = NSMutableArray(array: used) }
     }
 
     /// Fills power and frequency fields in `s` using the delta since the last call.
@@ -306,6 +318,9 @@ public final class TelemetryMonitor {
     private let ticks = CPUTicks()
     /// Peak ANE power used to turn ANE watts into an activity estimate.
     public var anePeakW: Double = 8.0
+    /// False while the CPU energy counter is known to be only partly filled (the helper's power
+    /// sampler has just started): the reading is then estimated and marked as such.
+    public var cpuCounterTrusted = true
     /// Non-CPU part of chip power at idle, in W (learned; nil until first idle moment).
     private var idleFloor: Double? = UserDefaults.standard.object(forKey: TelemetryMonitor.floorKey) as? Double
     private static let floorKey = "PerfLimiter.chipIdleFloorW.\(ChipInfo.current.modelID)"
@@ -319,6 +334,7 @@ public final class TelemetryMonitor {
         s.onlineCores = Int(sysconf(_SC_NPROCESSORS_ONLN))
         s.cpuUsage = per.isEmpty ? 0 : per.reduce(0, +) / Double(per.count)
         ior.fill(&s)
+        if !cpuCounterTrusted { s.cpuPowerW = 0 }
         s.gpuUsage = AGX.utilization()
         s.aneActivity = min(s.anePowerW / anePeakW, 1)
         let t = temps.read()
