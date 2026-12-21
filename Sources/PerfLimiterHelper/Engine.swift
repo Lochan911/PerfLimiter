@@ -56,7 +56,7 @@ final class Engine {
     }
     /// The one writer for every persistent system change this helper makes.
     private lazy var core = ControlCoordinator(
-        adapters: [gpu, PowerModeAdapter(.ac), PowerModeAdapter(.battery)] + fans,
+        adapters: [gpu, PowerModeAdapter(.ac), PowerModeAdapter(.battery), GPUMemoryAdapter()] + fans,
         store: FileJournalStore(path: PL.journalPath, mode: 0o600),
         log: { Log.write("core: \($0)") })
     private var token: SessionToken?
@@ -317,6 +317,13 @@ final class Engine {
             }
         }
 
+        // GPU memory — only as a part of Overclock.
+        if c.wantsOverclock, let want = c.gpuMemoryMB, let most = GPUMemory.offer {
+            Log.write("GPU memory limit: \(core.apply(Keys.gpuMemory, .number(Double(min(want, most))), token: t))")
+        } else {
+            core.releaseField(Keys.gpuMemory)
+        }
+
         // CPU — duty cycling + efficiency-core confinement (approximate budget, self-expiring:
         // a watchdog process resumes everything if the helper dies).
         if cpu < 100 && c.dutyCycleEnabled {
@@ -484,6 +491,7 @@ final class Engine {
         s.perFanSpeeds = true
         s.fansAlone = true
         s.overclockAvailable = true
+        s.gpuMemoryOfferMB = GPUMemory.offer
         s.highPowerSupported = PowerModes.highPowerSupported
         let pm = PowerMode.readCached(); s.lowPowerMode = pm.ac == 1 || pm.battery == 1
         s.highPowerMode = pm.ac == 2 || pm.battery == 2

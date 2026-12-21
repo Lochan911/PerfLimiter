@@ -7,8 +7,9 @@ enum Keys {
     static let gpu = FieldKey("gpu.cap")
     static let lpmAC = FieldKey("power.mode", scope: "ac")
     static let lpmBattery = FieldKey("power.mode", scope: "battery")
+    static let gpuMemory = FieldKey("gpu.memory")
     static var fans: [FieldKey] { (0..<Fans.driver.count).map(FanAdapter.key) }
-    static var all: [FieldKey] { [gpu, lpmAC, lpmBattery] + fans }
+    static var all: [FieldKey] { [gpu, lpmAC, lpmBattery, gpuMemory] + fans }
 }
 
 enum HelperAdapters {
@@ -113,6 +114,29 @@ final class PowerModeAdapter: ControlAdapter {
         guard let n = value.number else { throw ControlError.writeFailed("no value") }
         _ = run("/usr/bin/pmset", [source == .ac ? "-c" : "-b", "powermode", String(Int(n))])
         PowerMode.forgetCache()
+    }
+    func release(to baseline: ControlValue) throws { try apply(baseline) }
+}
+
+/// How much of the shared memory the GPU may use (kernel setting `iogpu.wired_limit_mb`, 0 = macOS decides).
+final class GPUMemoryAdapter: ControlAdapter {
+    let descriptor = ControlDescriptor(key: Keys.gpuMemory, title: "GPU memory limit", unit: " MB",
+                                       method: "kernel setting iogpu.wired_limit_mb (undocumented)",
+                                       sideEffects: ["Less memory is left for other apps while something really uses it."],
+                                       verifyDeadline: 1, verifyAttempts: 3)
+    func probe() -> Capability { GPUMemory.limitMB == nil ? .unavailable : .experimental }
+    func read() throws -> Reading {
+        guard let mb = GPUMemory.limitMB else { throw ControlError.readFailed("This macOS has no GPU memory setting.") }
+        return Reading(.number(Double(mb)), unit: "MB", source: "sysctl iogpu.wired_limit_mb")
+    }
+    func plan(_ requested: ControlValue, baseline: Reading) -> Plan {
+        guard let mb = requested.number, let most = GPUMemory.offer, mb > 0, Int(mb) <= most else { return .refuse(reason: "Not offered on this Mac.") }
+        // Somebody already chose a value (the setting is not 0): theirs stays.
+        if let own = baseline.value.number, own > 0 { return .skip(reason: "A GPU memory limit of \(Int(own)) MB was already set by someone else; it stays.") }
+        return .write(expected: .number(mb.rounded()))
+    }
+    func apply(_ value: ControlValue) throws {
+        guard let mb = value.number, GPUMemory.set(Int(mb)) else { throw ControlError.writeFailed("macOS refused the GPU memory limit.") }
     }
     func release(to baseline: ControlValue) throws { try apply(baseline) }
 }

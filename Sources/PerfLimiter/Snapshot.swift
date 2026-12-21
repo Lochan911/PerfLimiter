@@ -31,7 +31,7 @@ enum Snapshot {
                     var st = model.helperStatus ?? HelperStatus()
                     st.overclockAvailable = true; st.highPowerSupported = PowerModes.highPowerSupported; st.highPowerMode = oc == "on"
                     model.helperStatus = st; model.helperOutdated = false
-                    model.overclockAsking = oc == "ask"; model.config.overclock = oc == "on" ? true : nil
+                    model.overclockAsking = oc == "ask"; model.extraBrightness.asking = oc == "bright"; st.gpuMemoryOfferMB = GPUMemory.offer; model.helperStatus = st; model.config.overclock = oc == "on" ? true : nil
                 }
                 render(PopoverView().environmentObject(model), name: "popover", in: dir)
                 if ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_FAN"] != nil {

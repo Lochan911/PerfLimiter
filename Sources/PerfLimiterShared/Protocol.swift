@@ -70,11 +70,14 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     /// It is not a real overclock: clocks and power stay inside Apple's own limits. Like a fixed
     /// fan speed it needs a session and is never started from a stored setting.
     public var overclock: Bool? = nil
+    /// Part of Overclock: how much memory the GPU may use, in MB (nil = macOS decides). The helper
+    /// never sets more than `HelperStatus.gpuMemoryOfferMB`.
+    public var gpuMemoryMB: Int? = nil
     public init() {}
 
     public var wantsOverclock: Bool { overclock == true }
     /// Everything that is only ever held on request and must never come back by itself.
-    public mutating func clearHeldRequests() { clearFanRequest(); overclock = nil }
+    public mutating func clearHeldRequests() { clearFanRequest(); overclock = nil; gpuMemoryMB = nil }
 
     /// True when a fixed fan speed is asked for, in either form.
     public var wantsFixedFans: Bool { fanRPM != nil || !(fanRPMs ?? []).isEmpty }
@@ -141,6 +144,8 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     public var highPowerSupported: Bool? = nil
     /// macOS is set to High Power Mode right now, for either power source (whoever set it).
     public var highPowerMode: Bool? = nil
+    /// The most GPU memory PerfLimiter offers on this Mac, in MB (nil = not offered).
+    public var gpuMemoryOfferMB: Int? = nil
     public init() {}
     public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }
 }

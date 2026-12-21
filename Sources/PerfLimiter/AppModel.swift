@@ -79,6 +79,8 @@ final class AppModel: ObservableObject {
     @Published var showTopApps = false
     /// The warning in front of Overclock is open.
     @Published var overclockAsking = false
+    let extraBrightness = ExtraBrightness()
+    private var boostSink: AnyCancellable?
     /// The fan choice to go back to when Overclock ends.
     var fansBeforeOverclock: (one: Int?, each: [Int]?) = (nil, nil)
     /// What the menu bar shows while limits are off: "icon", "cpu" or "cpugpu".
@@ -210,6 +212,13 @@ final class AppModel: ObservableObject {
         menuBarSink = objectWillChange.receive(on: RunLoop.main).sink { [weak self] _ in
             MainActor.assumeIsolated { self?.updateMenuBar() }
         }
+        extraBrightness.stopReason = { [weak self] in
+            guard let self else { return nil }
+            let f = self.battery.facts
+            return BoostRule.stopReason(thermal: ProcessInfo.processInfo.thermalState, onAC: self.battery.onAC || !f.hasBattery, batteryPercent: f.chargePercent)
+        }
+        extraBrightness.log = { [weak self] in self?.logEvent(.mode, $0) }
+        boostSink = extraBrightness.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
             // The real panel only opens for a real click (macOS 27 ignores a simulated one), so the

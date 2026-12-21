@@ -41,7 +41,7 @@ enum FanCheck {
             @MainActor func note(_ label: String) async {
                 for _ in 0..<2 { m.refreshStatus(); m.refreshFans(); try? await Task.sleep(nanoseconds: 700_000_000) }
                 snap(m, label)
-                write("         overclock \(m.overclockOn) asking \(m.overclockAsking) limits \(m.config.enabled)  shows: “\(m.overclockStateLine)”")
+                write("         overclock \(m.overclockOn) asking \(m.overclockAsking) limits \(m.config.enabled)  shows: “\(m.overclockStateLine)”  GPU memory limit \(GPUMemory.limitMB ?? -1) MB, Metal \(GPUMemory.budgetMB) MB")
             }
             func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
             await pause(6); m.refreshFans(); await note("start")
@@ -61,6 +61,19 @@ enum FanCheck {
             m.startOverclock(fullFans: true); await pause(6); await note("on")
             m.setEnabled(true); await pause(5); await note("limits on")
             m.setEnabled(false); m.setFanCustom(false); await pause(6); await note("everything off")
+            @MainActor func light(_ label: String) {
+                let b = m.extraBrightness
+                write(String(format: "         %@: on %@ asking %@ factor %.2f table top %.2f note %@", label, "\(b.on)", "\(b.asking)", b.factor, ExtraBrightness.tableTop ?? -1, b.note ?? "-"))
+            }
+            write("-- 8  Extra brightness (supported: \(ExtraBrightness.supported)): switch, Cancel, switch, button, off")
+            light("start"); m.extraBrightness.switched(true); await pause(1); light("asking")
+            m.extraBrightness.asking = false; await pause(1); light("cancelled")
+            m.extraBrightness.switched(true); m.extraBrightness.start(); await pause(5); light("on")
+            m.extraBrightness.switched(false); await pause(1); light("off")
+            let real = m.extraBrightness.stopReason
+            m.extraBrightness.start(); await pause(3); light("on again")
+            m.extraBrightness.stopReason = { "simulated heat" }; await pause(3); light("after simulated heat"); m.extraBrightness.stopReason = real
+            if ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK_END"] == "bright" { m.extraBrightness.start(); await pause(3); light("left on") }
             write("DONE")
         }
     }

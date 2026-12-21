@@ -81,7 +81,7 @@ case "status":
     show(HelperStatus.from(wait { helper().status(reply: $0) })!)
 case "set":
     var c = HelperStatus.from(wait { helper().status(reply: $0) })!.config
-    c.enabled = true; c.overclock = nil
+    c.enabled = true; c.overclock = nil; c.gpuMemoryMB = nil
     // An explicit command opens a new management session; the helper ignores anything older.
     let gen: UInt64 = wait { helper().beginSession(minutes: value("--minutes") ?? 60, reply: $0) }
     guard gen != 0 else { print("The helper refused to start managing (see: plctl status)."); exit(4) }
@@ -114,7 +114,7 @@ case "fan":
     guard args.count >= 2 else { print("usage: plctl fan RPM | RPM,RPM | auto  [--minutes M]"); exit(1) }
     var c = HelperStatus.from(wait { helper().status(reply: $0) })!.config
     setFans(&c, from: args[1])
-    c.overclock = nil
+    c.overclock = nil; c.gpuMemoryMB = nil
     guard c.wantsManaging else {
         // Nothing left to hold: give everything back.
         show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!); break
@@ -133,11 +133,13 @@ case "overclock":
         print("\(ChipInfo.current.name) (\(ChipInfo.current.modelID))")
         print("High Power Mode: \(PowerModes.highPowerSupported ? "offered by macOS" : "not offered on this Mac")")
         print("Full fan speed:  \(fanMax.isEmpty ? "no controllable fan" : fanMax.map(String.init).joined(separator: " / ") + " RPM")")
+        let total = Int(ProcessInfo.processInfo.physicalMemory / 1_048_576)
+        print("GPU memory:      \(GPUMemory.budgetMB) of \(total) MB now, " + (GPUMemory.offer.map { "\($0) MB with Overclock" } ?? "no higher limit offered"))
         print(String(format: "Apple's top clocks: performance cores %.0f MHz, efficiency cores %.0f MHz, GPU %.0f MHz. No software can go above these.",
                      clocks.performance, clocks.efficiency, clocks.gpu))
         break
     }
-    guard what == "on" || what == "off" else { print("usage: plctl overclock on [--no-fans] [--minutes M] | off | info"); exit(1) }
+    guard what == "on" || what == "off" else { print("usage: plctl overclock on [--no-fans] [--no-gpu-memory] [--minutes M] | off | info"); exit(1) }
     if what == "off" { show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!); break }
     let before = HelperStatus.from(wait { helper().status(reply: $0) })!
     guard before.overclockAvailable == true else { print("The installed helper is too old for this. Update it in PerfLimiter."); exit(5) }
@@ -145,6 +147,7 @@ case "overclock":
     var c = before.config
     c.enabled = false; c.overclock = true; c.clearFanRequest(); c.automatic = nil
     if !args.contains("--no-fans"), !fanMax.isEmpty { c.fanRPMs = fanMax }
+    c.gpuMemoryMB = args.contains("--no-gpu-memory") ? nil : before.gpuMemoryOfferMB
     let gen: UInt64 = wait { helper().beginSession(minutes: value("--minutes") ?? 60, reply: $0) }
     guard gen != 0 else { print("The helper refused to start managing (see: plctl status)."); exit(4) }
     c.session = gen
