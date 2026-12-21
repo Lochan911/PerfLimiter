@@ -14,6 +14,7 @@ The helper (`com.perflimiter.helper`, a LaunchDaemon) can only:
 
 - set or remove the GPU power target,
 - switch macOS Low Power Mode,
+- hold the fans at one fixed speed inside the range the Mac reports, and hand them back to macOS (since 2.0),
 - pause, resume and change the scheduling priority of **non-system processes owned by ordinary users**,
 - run `powermetrics` to read power figures.
 
@@ -33,6 +34,6 @@ address that differs from that file, please report it privately as above.
 Release builds are **ad-hoc signed**, because there is no Apple Developer ID. The helper accepts
 XPC clients by code-signing identifier (`com.perflimiter.app` or `com.perflimiter.plctl`), but
 with ad-hoc signing a local program could sign itself with the same identifier. Such a program
-could change the limits above, but it could not run code as root.
+could change the limits above, including the fan speed inside the fans' own range, but it could not run code as root.
 
 A Developer ID build would close this gap by pinning the Team ID in the requirement.
