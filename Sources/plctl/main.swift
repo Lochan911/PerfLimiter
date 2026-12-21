@@ -31,7 +31,7 @@ func wait<T>(_ body: (@escaping (T) -> Void) -> Void) -> T {
     let sem = DispatchSemaphore(value: 0)
     var out: T?
     body { out = $0; sem.signal() }
-    if sem.wait(timeout: .now() + 15) == .timedOut { print("Helper did not answer."); exit(3) }
+    if sem.wait(timeout: .now() + 45) == .timedOut { print("Helper did not answer."); exit(3) }
     return out!
 }
 

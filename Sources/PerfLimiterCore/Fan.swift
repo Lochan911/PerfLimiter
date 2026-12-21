@@ -52,21 +52,26 @@ public final class FanDriver {
     public static func clamp(_ rpm: Double, _ f: FanInfo) -> Double { min(f.maxRPM, max(f.minRPM, rpm.rounded())) }
 
     /// Forces fan `i` to a fixed speed. Throws with a plain reason when the SMC does not go along.
+    ///
+    /// Measured on a 2024 MacBook Pro (Mac16,5, macOS 27.3): a mode change is refused until the
+    /// unlock key is set, and after setting it macOS needs about 8 seconds to let go of the fans.
+    /// So the first fan waits (up to 20 s); the others follow at once.
     public func setManual(_ i: Int, rpm: Double) throws {
         guard let f = info(i) else { throw ControlError.unavailable("This Mac does not report fan \(i + 1) as controllable.") }
         let target = Self.clamp(rpm, f)
-        // Unlock: without this the SMC ignores mode changes on Apple-silicon Macs.
-        if let t = bus.number("Ftst"), t != 1 { _ = bus.write("Ftst", 1) }
         var manual = bus.number("F\(i)Md") == Self.manualMode
-        var tries = 0
-        while !manual, tries < 60 {                       // macOS's thermal service can take a few seconds to let go
-            _ = bus.write("F\(i)Md", Self.manualMode)
-            manual = bus.number("F\(i)Md") == Self.manualMode
-            if !manual { bus.pause(0.1) }
-            tries += 1
+        if !manual {
+            if let t = bus.number("Ftst"), t != 1 { _ = bus.write("Ftst", 1) }
+            var tries = 0
+            while !manual, tries < 80 {
+                _ = bus.write("F\(i)Md", Self.manualMode)
+                manual = bus.number("F\(i)Md") == Self.manualMode
+                if !manual { bus.pause(0.25) }
+                tries += 1
+            }
         }
         guard manual else {
-            relock()
+            relockIfUnused(force: true)        // the unlock may still be pending and read as 0: cancel it for sure
             throw ControlError.writeFailed("The fan controller did not accept a fixed speed for fan \(i + 1).")
         }
         for _ in 0..<10 {
@@ -78,27 +83,26 @@ public final class FanDriver {
     }
 
     /// Hands fan `i` back to macOS.
+    ///
+    /// On the Mac that was measured a single fan cannot be handed back by itself (writing the
+    /// old mode is refused): closing the unlock hands back every fan, about 2.5 seconds later.
+    /// PerfLimiter always switches all fans together, so that is the same thing.
     public func setAutomatic(_ i: Int) throws {
         guard i >= 0, i < count else { return }
         func isAuto() -> Bool { bus.number("F\(i)Md").map { $0 != Self.manualMode } ?? false }
-        if isAuto() { relock(); return }
-        var candidates: [Double] = []
-        if let o = originalMode[i] { candidates.append(o) }
-        for c in [3.0, 0.0] where !candidates.contains(c) { candidates.append(c) }
-        for c in candidates {
-            _ = bus.write("F\(i)Md", c)
-            if isAuto() { break }
-        }
-        relock()
+        if isAuto() { relockIfUnused(); return }
+        if let o = originalMode[i] { _ = bus.write("F\(i)Md", o) }       // works on some firmware; harmless where refused
+        if !isAuto() { _ = bus.write("Ftst", 0) }
         var waited = 0
-        while !isAuto(), waited < 30 { bus.pause(0.1); waited += 1 }
+        while !isAuto(), waited < 32 { bus.pause(0.25); waited += 1 }
         guard isAuto() else { throw ControlError.writeFailed("Fan \(i + 1) is still at a fixed speed; macOS has not taken it back.") }
+        relockIfUnused()
     }
 
     /// Closes the unlock once no fan is forced any more, so macOS is fully in charge again.
-    private func relock() {
+    private func relockIfUnused(force: Bool = false) {
         let anyManual = (0..<count).contains { bus.number("F\($0)Md") == Self.manualMode }
-        if !anyManual, let t = bus.number("Ftst"), t != 0 { _ = bus.write("Ftst", 0) }
+        if !anyManual, let t = bus.number("Ftst"), t != 0 || force { _ = bus.write("Ftst", 0) }
     }
 }
 
@@ -159,40 +163,51 @@ public final class FanAdapter: ControlAdapter {
     }
 }
 
-/// Pretend SMC for tests. Behaves like the 2024 MacBook Pro that was probed: mode 3 = automatic,
-/// mode changes are ignored until the unlock key is set, and the thermal service lets go only
-/// after a few attempts.
+/// Pretend SMC for tests, modelled on what was measured on a 2024 MacBook Pro (evidence 20):
+///   • a mode change is refused until the unlock key is set AND the system has let go, which
+///     takes a number of polls; until then the unlock key still reads 0;
+///   • writing the old mode back is refused; closing the unlock hands every fan back a few polls later.
 public final class FakeFanBus: FanBus {
     public var values: [String: Double]
-    public var attemptsBeforeManual = 3
+    /// Polls (pauses) the system needs before it lets go after the unlock was requested.
+    public var pollsUntilUnlocked = 30
+    /// Polls until the system has taken the fans back after the unlock was closed.
+    public var pollsUntilReclaimed = 10
     public var refuseManual = false
     public var stuckManual = false
     public var writes: [String] = []
-    private var modeAttempts: [String: Int] = [:]
+    public private(set) var pauses = 0
+    private var unlockAt: Int?
+    private var reclaimAt: Int?
     public init(fans: Int = 2, min: Double = 1350, max: Double = 5777) {
         values = ["FNum": Double(fans), "Ftst": 0]
         for i in 0..<fans { values["F\(i)Mn"] = min; values["F\(i)Mx"] = max; values["F\(i)Ac"] = 0; values["F\(i)Tg"] = 0; values["F\(i)Md"] = 3 }
     }
-    public func number(_ key: String) -> Double? { values[key] }
-    public func pause(_ seconds: Double) {}
+    private func settle() {
+        if let u = unlockAt, pauses >= u, !refuseManual {
+            unlockAt = nil; values["Ftst"] = 1
+            for k in values.keys where k.hasSuffix("Md") && values[k] == 3 { values[k] = 0 }
+        }
+        if let r = reclaimAt, pauses >= r, !stuckManual {
+            reclaimAt = nil
+            for k in values.keys where k.hasSuffix("Md") { values[k] = 3 }
+            for k in values.keys where k.hasSuffix("Tg") || k.hasSuffix("Ac") { values[k] = 0 }
+        }
+    }
+    public func number(_ key: String) -> Double? { settle(); return values[key] }
+    public func pause(_ seconds: Double) { pauses += 1 }
     public func write(_ key: String, _ value: Double) -> Bool {
+        settle()
         writes.append("\(key)=\(Int(value))")
         guard values[key] != nil else { return false }
         if key == "Ftst" {
-            values[key] = value
-            // Closing the unlock gives every fan back to the system.
-            if value == 0, !stuckManual { for k in values.keys where k.hasSuffix("Md") { values[k] = 3 } }
+            if value == 1 { if values["Ftst"] != 1, unlockAt == nil { unlockAt = pauses + pollsUntilUnlocked }; reclaimAt = nil }
+            else { values["Ftst"] = 0; unlockAt = nil; reclaimAt = pauses + pollsUntilReclaimed }
             return true
         }
         if key.hasSuffix("Md") {
-            if value == 1 {
-                guard values["Ftst"] == 1, !refuseManual else { return false }
-                modeAttempts[key, default: 0] += 1
-                guard modeAttempts[key]! >= attemptsBeforeManual else { return false }
-                values[key] = 1; return true
-            }
-            if stuckManual { return false }
-            values[key] = value; modeAttempts[key] = 0; return true
+            guard value == 1, values["Ftst"] == 1 else { return false }       // old mode cannot be written back
+            values[key] = 1; return true
         }
         if key.hasSuffix("Tg") {
             let fan = String(key.prefix(2))

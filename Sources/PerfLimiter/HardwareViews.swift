@@ -175,7 +175,7 @@ struct HardwareTab: View {
                     }
                 }
                 Text(stateLine).font(.caption).foregroundStyle(model.config.fanRPM != nil && !model.config.enabled ? Color.orange : Color.secondary)
-                Text("Experimental. macOS normally runs the fans itself. While a fixed speed is held macOS no longer adjusts them, so a low speed makes the Mac run hotter and slower under load. PerfLimiter keeps the speed inside the fans' own range, hands them back to macOS above \(Int(Fans.guardCelsius)) °C, and always hands them back on Off, Quit, a crash or sleep.")
+                Text("Experimental. macOS normally runs the fans itself. While a fixed speed is held macOS no longer adjusts them, so a low speed makes the Mac run hotter and slower under load. PerfLimiter keeps the speed inside the fans' own range, hands them back to macOS above \(Int(Fans.guardCelsius)) °C, and always hands them back on Off, Quit or a crash. Switching on takes about 8 seconds: macOS needs that long to let go of the fans.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         } header: { Text("Fan speed") }

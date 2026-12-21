@@ -235,16 +235,6 @@ final class Engine {
             Log.write("GPU cap \(gpuLevel)% → \(Int(watts * 1000)) mW: \(out) [\(reason)]")
         }
 
-        // Fans — one fixed speed for all of them (the SMC unlock is system-wide).
-        for f in fans {
-            if let rpm = c.fanRPM {
-                let out = core.apply(f.descriptor.key, .number(Double(rpm)), token: t)
-                if case .applied = out {} else { Log.write("\(f.descriptor.key): \(out)") }
-            } else {
-                core.releaseField(f.descriptor.key)
-            }
-        }
-
         // CPU — Low Power Mode, per power source, each with its own original value.
         for k in [Keys.lpmAC, Keys.lpmBattery] {
             if let th = c.lowPowerModeAtOrBelow, cpu <= th {
@@ -263,6 +253,16 @@ final class Engine {
             cycler.stop()
         }
         Log.write("Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]")
+
+        // Fans last: the first time, macOS needs about 8 s to let go of them, and nothing
+        // else should wait for that. One fixed speed for all fans (the unlock is system-wide).
+        for f in fans {
+            guard let rpm = c.fanRPM else { core.releaseField(f.descriptor.key); continue }
+            let out = core.apply(f.descriptor.key, .number(Double(rpm)), token: t)
+            if case .applied = out { continue }
+            Log.write("\(f.descriptor.key): \(out)")
+            if case .failed = out { break }           // the controller said no: do not wait again for the next fan
+        }
     }
 
     @discardableResult
