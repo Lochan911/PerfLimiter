@@ -77,6 +77,8 @@ case "set":
     if let v = value("--gpu-ref") { c.gpuReferenceWatts = Double(v) }
     if args.contains("--link") { c.linked = true; if let v = value("--cpu") ?? value("--gpu") { c.cpuLevel = v } }
     if args.contains("--unlink") { c.linked = false }
+    // --automatic: send the request the way Optimize does (it may not take back a hand-changed control).
+    c.automatic = args.contains("--automatic") ? true : nil
     if args.contains("--no-lpm") { c.lowPowerModeAtOrBelow = nil }
     if let v = value("--lpm-at") { c.lowPowerModeAtOrBelow = v }
     if args.contains("--no-duty") { c.dutyCycleEnabled = false }
