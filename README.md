@@ -33,7 +33,7 @@ and monitors Apple Silicon performance, with one switch back to macOS. Tested on
 - **One switch back to macOS:** **Limit performance** off gives back everything PerfLimiter changed, and failsafes give the limits back after a crash. A setting you change yourself is never overwritten.
 - **Optimize (optional):** turns down the controls you tick (GPU limit, display brightness, Low Power Mode) step by step as the battery runs down. On battery only, and off until you start it.
 - **Battery, history and hardware pages:** battery health facts, a 70 % charge reminder (a notification, not a charge limit), up to 7 days of local history, and a list of every device the Mac reports.
-- **Fan speed (experimental):** hold one fixed fan speed; macOS takes the fans back on Off, Quit, sleep, a crash, or when the chip gets hot.
+- **Fan speed:** Auto (macOS) or Custom: hold the fans at a speed you choose, one for all or one per fan, with or without the CPU and GPU limits. macOS takes the fans back on Quit, a crash, sleep, a hot chip (95 °C), macOS thermal pressure, or when the temperature cannot be read.
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
 - **Honest about what's real:** the Neural Engine is read-only because macOS has no control for it, and every control says whether it is real or approximate.
 
@@ -73,7 +73,7 @@ The full table, with what was checked on which Mac and what each word in the app
 | **CPU: Low Power Mode** | **Real**, single step | `pmset powermode 1` at CPU levels ≤ 50 % (you can change the threshold). It lowers clocks across the whole system. Your previous setting is restored afterwards. |
 | **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the efficiency cores. |
 | **CPU: budget** | **Approximate** | Apple Silicon has no CPU clock or power cap that a third-party app can set. The CPU level is enforced as a CPU-time budget (*N %* of all cores). Apps that use more than their share are paused (SIGSTOP) and resumed (SIGCONT) within every 100 ms slice, the same way `cputhrottle` works. Total CPU usage follows the slider. Throttled apps stutter instead of running at a lower clock. |
-| **Fan speed** | **Experimental** | One fixed speed for all fans through the SMC (unlock, forced mode, target), clamped to the range the Mac reports. Tested on one Mac (Mac16,5); switching on takes about 8 s there. If the controller refuses, PerfLimiter says so and leaves the fans with macOS. **Known problems in 2.0.0:** nothing checks the temperature before a fixed speed is switched on; if the chip temperature cannot be read, the 100 °C hand-back cannot work; the fans are not handed back before sleep, and the speed is set again right after wake; if one fan refuses, the other can stay at the fixed speed; Off may have to wait several seconds behind a fan change. Fixes are written and being tested; they are not in any release yet. |
+| **Fan speed** | **Real**, one Mac tested | A fixed speed per fan through the SMC (unlock, forced mode, target), clamped to the range the Mac reports and read back. It is its own control: **Custom** holds the speed with or without **Limit performance**, and **Auto** gives the fans back. Both fans are always held together. Tested on the real fans of one Mac (Mac16,5): taking the fans takes about 10 s (macOS needs that long to let go), a new speed is reached in 2 to 3 s, the hand-back takes about 3 s. It starts only when the chip temperature can be read and is below 85 °C, and hands the fans back at 95 °C, on macOS thermal pressure, before sleep, on Quit or a crash, or if the temperature can no longer be read; after a hand-back the fans stay on Auto until you choose Custom again (also after a restart). Those temperature rules are tested with a simulated controller, not on a hot chip. The numbers are PerfLimiter's own conservative limits, not a safety guarantee for any Mac. The SMC keys are undocumented; if a Mac's controller refuses, PerfLimiter says so and leaves the fans with macOS. |
 | **Display brightness ceiling** | **Experimental** | Built-in display only, through Apple's private DisplayServices. Any later brightness change, yours or automatic, makes PerfLimiter let go. |
 | **Neural Engine (NPU)** | **Read-only** | macOS offers no limit for the Neural Engine. Its power and an estimated activity level are shown only. |
 
@@ -132,6 +132,9 @@ plctl pm                           # one powermetrics sample, taken by the helpe
 plctl chip                         # what this Mac has and which controls exist
 plctl restart                      # restart the helper exactly as a reboot does
 plctl fans                         # fan speeds and range (read-only)
+plctl fan 3000                     # hold every fan at 3000 RPM (the CPU and GPU limits are not touched)
+plctl fan 2400,3600                # one speed per fan
+plctl fan auto                     # give the fans back to macOS
 plctl battery                      # charge, capacity, cycles, condition (read-only)
 ```
 
@@ -235,12 +238,16 @@ watchdog are killed at the same moment, a paused app stays paused until macOS re
 
 ## Turning it off
 
-Switch off **Limit performance** in the menu (or run `plctl off`). This:
+Switch off **Limit performance** in the menu. This:
 - removes the GPU cap (writes `-1000`),
 - restores Low Power Mode to the values it had before (per power source), unless you changed it yourself meanwhile,
-- hands the fans back to macOS and puts the display brightness back,
+- puts the display brightness back,
 - resumes every paused app and clears background priority,
 - stops the pause/resume loop.
+
+The fans are their own control (since 2.1): a fixed speed you chose under **Fans → Custom** stays when the
+limits are switched off, and the panel and the menu bar keep showing it. Choose **Fans → Auto** to give the
+fans back. **Quit & restore** and `plctl off` give back everything at once, the fans included.
 
 ## Troubleshooting
 
@@ -249,7 +256,8 @@ Switch off **Limit performance** in the menu (or run `plctl off`). This:
 | "PerfLimiter can't be opened" on first launch | It isn't notarized. Go to **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/PerfLimiter.app`. |
 | Sliders are greyed out | Install the helper: menu-bar window → **Install Helper…** (one administrator password). |
 | "Helper update available" | A new version changed the helper. Click **Update Helper…** (one password). |
-| The Mac feels slow and you're not sure why | Switch **Limit performance** off, or run `plctl off`. Everything returns to macOS. |
+| The Mac feels slow and you're not sure why | Switch **Limit performance** off, or run `plctl off`. The CPU and GPU return to macOS. |
+| The fans stay at one speed | **Fans** is on **Custom**. Choose **Auto**, or run `plctl fan auto`. |
 | An app stutters | That's how the approximate CPU limit works (pause/resume). Raise the CPU level or turn limits off. |
 | The whole Mac is very slow at CPU 10–20 % | Expected: that level leaves apps a small share of the CPU. Use 40 % or more for normal work, or limit only the GPU (unlink the sliders). |
 | GPU slider missing | This Mac's GPU driver doesn't accept a power target, so the GPU is shown read-only. |

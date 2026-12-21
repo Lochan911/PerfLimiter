@@ -6,18 +6,38 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added (fan control; tested with a simulated fan controller, not yet on hardware)
+## [2.1.0] — 2026-12-21
+
+The fans become their own control, next to the CPU and GPU limits, and the app costs far less while idle.
+
+### Added (fan control; tested on the real fans of one Mac: MacBook Pro, M4 Max, 2 fans, macOS 27.3)
 - A fan control next to the CPU and GPU limits in the menu-bar panel and in Settings → Limits: Auto (macOS runs
-  the fans) or Custom (a fixed speed), the live speed of each fan, and a slider that changes the speed as it moves.
+  the fans) or Custom (a fixed speed), the live speed of each fan, and a slider that sets the speed as it moves.
+- **Custom works by itself.** It no longer needs "Limit performance", and it stays when the limits are switched
+  off. Auto gives the fans back. While only the fans are held the menu bar shows a fan and the panel says so.
 - Settings → Limits → Fans → More settings: "Set each fan separately" gives each fan its own speed. Both fans are
   still held together; one fan is never left with macOS next to a held one.
 - The fans are called "Left fan" and "Right fan" on a notebook with two fans, not "CPU fan" and "GPU fan": on Apple
   Silicon both cool the same chip. The Mac this was built on does not report which fan is which, so the order
-  follows the usual MacBook Pro one and a "Swap left and right" switch is there in case it is the other way round.
-- `plctl set --fan 3000,2400` sets one speed per fan.
-- As before, a fixed speed is held only while "Limit performance" is on.
+  follows the usual MacBook Pro one (not confirmed on that Mac) and a "Swap left and right" switch is there in
+  case it is the other way round.
+- `plctl fan 3000`, `plctl fan 2400,3600` and `plctl fan auto` set the fans without touching the limits.
+- Measured on that Mac: taking the fans takes 9 to 10 s (macOS needs that long to let go), a new speed is
+  reached in 2 to 3 s, the hand-back takes about 3 s. Requests outside the range are held at the range's ends
+  (1350 and 5777 RPM there).
 
-### Fixed (fan safety; tested with a simulated fan controller, not yet on hardware)
+### Changed
+- Whenever the fans go back to macOS (Auto, Quit, a crash, expired authorization, a hot chip, sleep without the
+  app checking in, a helper restart) the fixed speed is forgotten: the fans stay on Auto until you choose Custom
+  again. In 2.0.0 a fixed speed could start again by itself after a restart with "resume after restart" on.
+- Switching "Limit performance" off no longer hands back fans you set to Custom. "Quit & restore" and `plctl off`
+  still give back everything at once.
+- The fan control is no longer labelled experimental. It still uses undocumented controller keys and has been
+  tested on one Mac model; on any Mac every speed is read back, and the fans are given back if it did not take.
+- Panel: the chip and whole-Mac power readings use a chip and a laptop icon and are labelled "Chip use" and
+  "Mac use". The bolt and plug icons looked like charging while on battery.
+
+### Fixed (fan safety; the rules below are tested with a simulated fan controller, the hand-backs on Off, Quit, crash and expiry also on the real fans)
 - A missing or unreadable chip temperature was treated as a cool chip. A fixed fan speed is now refused
   without a temperature reading, and handed back if the reading disappears while a speed is held.
 - The fans are taken from macOS only below 85 °C and with no thermal pressure reported by macOS. They are
@@ -31,8 +51,10 @@ All notable changes to this project are documented here. The format follows
 - On Off the quick controls are given back first and the fans are confirmed last.
 - A control that cannot be set again after the system moved it is given back instead of staying listed as applied.
 - `plctl fan-lab` refuses to start without a temperature reading or on a warm chip, and stops if the chip gets hot.
+- PerfLimiter's own hand-back was logged for one fan as "changed after PerfLimiter set it" (closing the
+  controller's unlock returns every fan at once). Found on the real fans; the hand-back itself was correct.
 
-### Performance (measured on one Mac, limits off, a passive copy of the new build next to the installed 2.0.0)
+### Performance (measured on one Mac, limits off, a passive copy of the new build next to the installed 2.0.0, before the fan control was added)
 - With all windows closed the app now uses about 0.08 % of one CPU core (2.0.0: 3.3 %, 15-minute test), still
   taking one reading a second. The menu-bar item is redrawn only when what it shows changes.
 - Settings draws nothing while it is not on screen, and the process list and fan state are read only while shown.
@@ -45,9 +67,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 - The helper refuses connections from accounts that are neither the person logged in at the Mac, an
-  administrator, nor root. (Not yet run on hardware: needs a helper update.)
-- `SECURITY.md` lists what the helper can do in 2.0 (including fan speed), what a local program could
+  administrator, nor root. (On hardware only the accepting path has run: the logged-in user is let in. A copy
+  of `plctl` signed with another identifier was refused.)
+- `SECURITY.md` lists what the helper can do (including fan speed), what a local program could
   do with it, and what a Developer ID build would change.
+
+### Not tested in 2.1.0
+- Sleep and wake, a real restart, the 95 °C and thermal-pressure hand-backs on a really hot chip (simulated only),
+  which fan is left and which is right, clicking the controls with a mouse (the app's own functions behind the
+  controls were run against the real fans instead), a Mac with one fan or more than two, any Mac other than the one above.
 
 ## [2.0.0] — 2026-12-20
 
@@ -160,6 +188,7 @@ First public release.
 - **`plbench` and `scripts/verify.sh`** to measure each level on your own Mac.
 - **Buy me a beer:** crypto QR codes, shown only after a fingerprint check and a check that the QR reads back as exactly the listed address.
 
+[2.1.0]: https://github.com/OpenIteration/PerfLimiter/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/OpenIteration/PerfLimiter/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/OpenIteration/PerfLimiter/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/OpenIteration/PerfLimiter/compare/v1.0.0...v1.0.1

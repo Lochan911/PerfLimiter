@@ -14,7 +14,7 @@ The helper (`com.perflimiter.helper`, a LaunchDaemon) can only:
 
 - set or remove the GPU power target,
 - switch the macOS energy mode (Low Power Mode) for the power adapter and for the battery,
-- hold the fans at one fixed speed inside the range the Mac reports, and hand them back to macOS (2.0 and later),
+- hold each fan at a fixed speed inside the range the Mac reports, and hand them back to macOS (2.0 and later; since 2.1 also while the CPU and GPU limits are off),
 - pause, resume and change the scheduling priority of **non-system processes owned by ordinary users**,
 - run `powermetrics` with a fixed set of arguments to read power figures.
 
@@ -48,7 +48,7 @@ everything in the list above: change the limits, pause that user's apps, hold th
 speed inside their own range (a low speed makes the Mac run hotter until the helper's
 temperature rules or macOS step in), or stop the helper. It could not run its own code as root.
 
-Since the version after 2.0.0 the helper also refuses connections from accounts that are neither
+Since 2.1.0 the helper also refuses connections from accounts that are neither
 the person logged in at the Mac, nor an administrator, nor root.
 
 **The installer runs from the app bundle.** The helper is installed by a script inside

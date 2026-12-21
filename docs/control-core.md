@@ -1,6 +1,6 @@
 # How PerfLimiter changes — and gives back — your settings
 
-Status: released in version 2.0.0. Version 1.1.0 does not contain this.
+Status: released in version 2.0.0; fan handling changed in 2.1.0. Version 1.1.0 does not contain this.
 
 ## The promise
 
@@ -33,7 +33,7 @@ all go through it.
 | Energy mode, power adapter | direct | `pmset -c powermode` | 0 / 1 / 2 as found |
 | Energy mode, battery | direct | `pmset -b powermode` | 0 / 1 / 2 as found |
 | Display brightness ceiling | experimental | DisplayServices (undocumented) | brightness in % |
-| Fan speed | experimental | SMC unlock, forced mode and target (undocumented); needs the helper | "managed by macOS" |
+| Fan speed | direct (undocumented keys; tested on one Mac) | SMC unlock, forced mode and target; needs the helper; held with or without the limits | "managed by macOS" |
 | CPU time budget | approximate | pause/resume of heavy apps, self-expiring via watchdog | — (nothing persistent) |
 
 Behaviour that changed from 1.1.0:
