@@ -19,7 +19,7 @@ All notable changes to this project are documented here. The format follows
 - Settings → General: hide the Buy me a beer button. Settings → About: version, licence and links.
 - `scripts/benchmark.sh` and `scripts/llm-benchmark.py`, with results in [docs/benchmarks.md](docs/benchmarks.md):
   GPU 50 % halves GPU power under a synthetic load and keeps 79 % of the throughput; with a local
-  35B LLM, GPU 25 % uses 23 % less chip power for 4 % slower generation.
+  35B LLM, GPU 30 % uses 23 % less chip power for 4 % slower generation.
 - Website: <https://lochan911.github.io/PerfLimiter/>.
 - README: troubleshooting, compatibility table, why the helper needs administrator rights.
 

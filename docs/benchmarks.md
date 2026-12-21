@@ -4,7 +4,12 @@ Measured on 2026-12-20. Every number below can be reproduced with the scripts in
 
 **Hardware:** MacBook Pro, Apple M4 Max (12 performance + 4 efficiency CPU cores, 40-core GPU, 48 GB), on AC power.
 **Software:** macOS 27.3, PerfLimiter 1.1.0. **Runs:** 2 per setting, mean shown.
-"Limits off" means PerfLimiter's switch was off and macOS managed everything.
+"Limits off" means PerfLimiter's switch was off and macOS managed everything. Limits come in 10 % steps; at this
+Mac's calibrated 70 W reference, GPU 80 % = 56 W, 50 % = 35 W, 30 % = 21 W and 10 % = 7 W.
+
+> **Correction (2026-12-20):** the first version of this page labelled two settings "75 %" and "25 %". The app rounds
+> to 10 % steps, so those runs actually used **80 %** and **30 %** (the caps shown, 56 W and 21 W, were always right).
+> The measurements are unchanged; only the labels were fixed.
 
 ## GPU power limit: synthetic Metal load
 
@@ -15,9 +20,9 @@ SoC temperature) and from plbench's throughput.
 | Setting | GPU power | Throughput | Kept | Energy efficiency | Whole Mac |
 |---|---:|---:|---:|---:|---:|
 | Limits off | 67.1 W | 2,382 GFLOP/s | 100 % | 35.5 GFLOP/J | 109 W |
-| GPU 75 % (cap 56 W) | 53.2 W | 2,240 GFLOP/s | 94 % | 42.1 GFLOP/J (+19 %) | 89 W |
+| GPU 80 % (cap 56 W) | 53.2 W | 2,240 GFLOP/s | 94 % | 42.1 GFLOP/J (+19 %) | 89 W |
 | GPU 50 % (cap 35 W) | 33.4 W | 1,883 GFLOP/s | 79 % | 56.4 GFLOP/J (+59 %) | 58 W |
-| GPU 25 % (cap 21 W) | 20.1 W | 1,474 GFLOP/s | 62 % | 73.3 GFLOP/J (+107 %) | 36 W |
+| GPU 30 % (cap 21 W) | 20.1 W | 1,474 GFLOP/s | 62 % | 73.3 GFLOP/J (+107 %) | 36 W |
 
 Run-to-run spread was under 1 W. A fixed job of 100,000 GFLOP takes 42 s with limits off and 53 s at 50 %, and uses
 2.8 kJ vs 1.8 kJ of GPU energy.
@@ -32,9 +37,9 @@ prompt caching. **Prompt processing** uses a ~4,500-token prompt (time to first 
 | Setting | Generation | Prompt processing | 1,500 tokens in | GPU power | Chip power | Tokens per joule (chip) |
 |---|---:|---:|---:|---:|---:|---:|
 | Limits off | 138.7 tok/s | 1,576 tok/s | 10.8 s | 33.0 W | 86.0 W | 1.61 |
-| GPU 50 % | 136.7 tok/s | 1,391 tok/s | 11.0 s | 38.4 W | 81.7 W | 1.67 |
-| GPU 25 % | 132.9 tok/s (−4 %) | 1,132 tok/s (−28 %) | 11.3 s | 22.8 W | 66.2 W (−23 %) | 2.01 (+25 %) |
-| GPU 10 % | 82.4 tok/s (−41 %) | 556 tok/s (−65 %) | 18.2 s | 8.1 W | 32.1 W (−63 %) | 2.57 (+60 %) |
+| GPU 50 % (cap 35 W) | 136.7 tok/s | 1,391 tok/s | 11.0 s | 38.4 W | 81.7 W | 1.67 |
+| GPU 30 % (cap 21 W) | 132.9 tok/s (−4 %) | 1,132 tok/s (−28 %) | 11.3 s | 22.8 W | 66.2 W (−23 %) | 2.01 (+25 %) |
+| GPU 10 % (cap 7 W) | 82.4 tok/s (−41 %) | 556 tok/s (−65 %) | 18.2 s | 8.1 W | 32.1 W (−63 %) | 2.57 (+60 %) |
 
 Why the shape: generating tokens is limited mostly by memory bandwidth, so it barely slows until the GPU limit gets
 low. Prompt processing is compute-bound and slows sooner. This model draws only about 33 W of GPU power by itself,
@@ -49,13 +54,13 @@ from the SSD.
 | Setting | CPU busy | Throughput | CPU power | Whole Mac |
 |---|---:|---:|---:|---:|
 | Limits off | 93 % | 5,591 Mops/s | 31.2 W | 37 W |
-| CPU 75 % | 77 % | 4,513 Mops/s | 24.7 W | 31 W |
+| CPU 80 % | 77 % | 4,513 Mops/s | 24.7 W | 31 W |
 | CPU 50 % | 48 % | 2,224 Mops/s | 7.6 W | 12 W |
-| CPU 25 % | 24 % | 428 Mops/s | 0.3 W | 4 W |
+| CPU 30 % | 24 % | 428 Mops/s | 0.3 W | 4 W |
 
 The CPU limit is **approximate**. It is a CPU-time budget that pauses and resumes heavy apps in 100 ms slices.
 At 50 % and below, macOS Low Power Mode is also switched on, which is why power drops much more than the busy
-share. At 25 % the throttled work is also confined to the 4 efficiency cores.
+share. At 30 % and below the throttled work is also confined to the 4 efficiency cores (4 of 16 cores, which is why it reads about 24 % busy).
 
 ## Limitations
 
@@ -71,7 +76,7 @@ share. At 25 % the throttled work is also confined to the 4 efficiency cores.
 ```bash
 swift build -c release
 scripts/benchmark.sh all                 # GPU and CPU, about 10 minutes, limits switched off afterwards
-scripts/llm-benchmark.py --url http://127.0.0.1:8000/v1 --model <model-id> --levels default,50,25,10
+scripts/llm-benchmark.py --url http://127.0.0.1:8000/v1 --model <model-id> --levels default,50,30,10
 ```
 
 Raw results are written to `build/bench/`. Please share yours with a

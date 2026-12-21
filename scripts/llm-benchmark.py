@@ -9,7 +9,7 @@ Power comes from `plctl watch --helper` running alongside the request. Limits ar
 at the end, also on error or Ctrl-C.
 
 Usage:
-  scripts/llm-benchmark.py --url http://127.0.0.1:8000/v1 --model MODEL_ID [--levels default,75,50,25] [--runs 2]
+  scripts/llm-benchmark.py --url http://127.0.0.1:8000/v1 --model MODEL_ID [--levels default,80,50,30] [--runs 2]
 Output: JSON lines on stdout and in build/bench/llm.jsonl.
 """
 import argparse, json, os, subprocess, sys, threading, time, urllib.request, uuid
@@ -92,7 +92,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
     ap.add_argument("--model", required=True)
-    ap.add_argument("--levels", default="default,75,50,25")
+    ap.add_argument("--levels", default="default,80,50,30")
     ap.add_argument("--runs", type=int, default=2)
     ap.add_argument("--max-tokens", type=int, default=1500)
     ap.add_argument("--long-prompt", type=int, default=120, help="filler repetitions for the prefill test (0 = skip)")
@@ -101,6 +101,9 @@ def main():
     os.makedirs("build/bench", exist_ok=True)
     log = open("build/bench/llm.jsonl", "w")
     try:
+        bad = [l for l in a.levels.split(",") if l != "default" and (not l.isdigit() or int(l) % 10 or int(l) > 100)]
+        if bad:
+            sys.exit(f"Levels must be 0-100 in 10 % steps (the app rounds anything else): {', '.join(bad)}")
         print("warm-up…", file=sys.stderr)
         plctl("off")
         stream(a.url, a.model, 32)

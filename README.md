@@ -39,7 +39,7 @@ Apple Silicon performance, with one switch back to macOS.</b></p>
 MacBook Pro M4 Max (40-core GPU), macOS 27.3, mean of 2 runs. Full method, CPU results and limitations are in
 **[docs/benchmarks.md](docs/benchmarks.md)**.
 
-| Workload | Limits off | GPU 50 % | GPU 25 % |
+| Workload | Limits off | GPU 50 % | GPU 30 % |
 |---|---:|---:|---:|
 | **Synthetic GPU load:** GPU power | 67.1 W | 33.4 W (−50 %) | 20.1 W (−70 %) |
 | Synthetic GPU load: throughput | 2,382 GFLOP/s | 1,883 (79 % kept) | 1,474 (62 % kept) |

@@ -7,7 +7,7 @@
   "measured": true,
   "gpu": [
     {
-      "level": 25,
+      "level": 30,
       "power_w": 20.1,
       "gflops": 1474,
       "soc_c": 55.8,
@@ -15,7 +15,7 @@
       "mac_w": 35.8,
       "runs": 2,
       "cap_w": 21.0,
-      "setting": "GPU limit 25 %"
+      "setting": "GPU limit 30 %"
     },
     {
       "level": 50,
@@ -29,7 +29,7 @@
       "setting": "GPU limit 50 %"
     },
     {
-      "level": 75,
+      "level": 80,
       "power_w": 53.2,
       "gflops": 2240,
       "soc_c": 55.9,
@@ -37,7 +37,7 @@
       "mac_w": 89.4,
       "runs": 2,
       "cap_w": 56.0,
-      "setting": "GPU limit 75 %"
+      "setting": "GPU limit 80 %"
     },
     {
       "level": 100,
@@ -53,14 +53,14 @@
   ],
   "cpu": [
     {
-      "level": 25,
+      "level": 30,
       "busy_pct": 24.4,
       "mops": 428,
       "cpu_w": 0.3,
       "soc_c": 46.1,
       "mac_w": 4.2,
       "runs": 2,
-      "setting": "CPU limit 25 %"
+      "setting": "CPU limit 30 %"
     },
     {
       "level": 50,
@@ -73,14 +73,14 @@
       "setting": "CPU limit 50 %"
     },
     {
-      "level": 75,
+      "level": 80,
       "busy_pct": 76.5,
       "mops": 4513,
       "cpu_w": 24.7,
       "soc_c": 50.8,
       "mac_w": 30.5,
       "runs": 2,
-      "setting": "CPU limit 75 %"
+      "setting": "CPU limit 80 %"
     },
     {
       "level": 100,
@@ -96,9 +96,10 @@
   "notes": [
     "Synthetic throughput is not game FPS or LLM tokens per second.",
     "Lower GPU power is not the same as proportionally longer battery life.",
-    "CPU 50 % and below also switch on macOS Low Power Mode; 25 % keeps the load on the 4 efficiency cores, which is why power drops so far.",
+    "CPU 50 % and below also switch on macOS Low Power Mode; 30 % and below keep the throttled load on the 4 efficiency cores, which is why power drops so far.",
     "Whole-Mac power includes the display and everything else that was running.",
-    "Temperatures were not controlled for (room temperature, run order); treat them as indicative only."
+    "Temperatures were not controlled for (room temperature, run order); treat them as indicative only.",
+    "Limits come in 10 % steps. An earlier version of this data labelled the 80 % and 30 % runs as 75 % and 25 %; the app had rounded them. Measurements unchanged."
   ],
   "llm": {
     "model": "Qwen4-35B-A3B, 4-bit MLX (mixture of experts, about 3B active parameters), served by oMLX",
@@ -117,7 +118,8 @@
         "mac_w": 94.4,
         "soc_c": 55.0,
         "tok_per_joule_chip": 1.61,
-        "runs": 2
+        "runs": 2,
+        "cap_w": null
       },
       {
         "level": 50,
@@ -132,11 +134,12 @@
         "mac_w": 93.0,
         "soc_c": 59.1,
         "tok_per_joule_chip": 1.67,
-        "runs": 2
+        "runs": 2,
+        "cap_w": 35
       },
       {
-        "level": 25,
-        "setting": "GPU limit 25 %",
+        "level": 30,
+        "setting": "GPU limit 30 %",
         "decode_tok_s": 132.9,
         "prefill_tok_s": 1132,
         "prompt_tokens": 4506,
@@ -147,7 +150,8 @@
         "mac_w": 73.6,
         "soc_c": 61.1,
         "tok_per_joule_chip": 2.01,
-        "runs": 2
+        "runs": 2,
+        "cap_w": 21
       },
       {
         "level": 10,
@@ -162,7 +166,8 @@
         "mac_w": 39.6,
         "soc_c": 59.3,
         "tok_per_joule_chip": 2.57,
-        "runs": 2
+        "runs": 2,
+        "cap_w": 7
       }
     ],
     "notes": [

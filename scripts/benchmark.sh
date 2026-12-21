@@ -58,14 +58,14 @@ if [ "$WHAT" = gpu ] || [ "$WHAT" = all ]; then
   echo "== GPU: Metal matrix multiply, CPU unlimited"
   for r in $(seq 1 "$RUNS"); do
     measure gpu default gpu-default off gpu "$r"
-    for l in 75 50 25; do measure gpu "$l" "gpu-$l" "set --unlink --cpu 100 --gpu $l" gpu "$r"; done
+    for l in 80 50 30; do measure gpu "$l" "gpu-$l" "set --unlink --cpu 100 --gpu $l" gpu "$r"; done
   done
 fi
 if [ "$WHAT" = cpu ] || [ "$WHAT" = all ]; then
   echo "== CPU: 16-thread integer loop, GPU unlimited"
   for r in $(seq 1 "$RUNS"); do
     measure cpu default cpu-default off "cpu 16" "$r"
-    for l in 75 50 25; do measure cpu "$l" "cpu-$l" "set --unlink --cpu $l --gpu 100" "cpu 16" "$r"; done
+    for l in 80 50 30; do measure cpu "$l" "cpu-$l" "set --unlink --cpu $l --gpu 100" "cpu 16" "$r"; done
   done
 fi
 
