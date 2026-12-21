@@ -13,6 +13,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "DonationKit"),
+        .target(name: "PerfLimiterCore"),
         .target(name: "PerfLimiterShared", linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("Metal")]),
         .executableTarget(name: "PerfLimiter", dependencies: ["PerfLimiterShared", "DonationKit"],
                           linkerSettings: [.linkedFramework("ServiceManagement")]),
@@ -20,6 +21,7 @@ let package = Package(
         .executableTarget(name: "plctl", dependencies: ["PerfLimiterShared"]),
         .executableTarget(name: "plbench", linkerSettings: [.linkedFramework("Metal")]),
         .executableTarget(name: "plwallets", dependencies: ["DonationKit"]),
+        .testTarget(name: "PerfLimiterCoreTests", dependencies: ["PerfLimiterCore"]),
     ],
     swiftLanguageModes: [.v5]
 )
