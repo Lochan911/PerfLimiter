@@ -110,6 +110,67 @@ case "fans":
         print(String(format: "Fan %d: %@  now %.0f RPM  target %.0f RPM  range %.0f–%.0f RPM", f.index + 1,
                      f.isManual ? "fixed speed" : "managed by macOS", f.actualRPM, f.targetRPM, f.minRPM, f.maxRPM))
     }
+case "fan-lab":
+    // Diagnostic, needs root: finds out how this Mac's fan controller reacts. About one minute.
+    // It always ends by handing the fans back to macOS.
+    guard geteuid() == 0 else { print("fan-lab must run as root: sudo plctl fan-lab"); exit(1) }
+    setvbuf(stdout, nil, _IOLBF, 0)
+    let smc = SMC.shared
+    let n = smc.fanCount
+    let t0 = Date()
+    func ts() -> String { String(format: "%5.1fs", Date().timeIntervalSince(t0)) }
+    func g(_ k: String) -> String { smc.float(k).map { String(format: "%.0f", $0) } ?? "-" }
+    func state() -> String { "Ftst=\(g("Ftst")) " + (0..<n).map { "F\($0): Md=\(g("F\($0)Md")) Tg=\(g("F\($0)Tg")) Ac=\(g("F\($0)Ac"))" }.joined(separator: "  ") }
+    func w(_ k: String, _ v: Double) -> String { smc.writeNumberCode(k, v) }
+    func restore() {
+        for i in 0..<n { print("\(ts()) restore F\(i)Md=3 → \(w("F\(i)Md", 3))") }
+        print("\(ts()) restore Ftst=0 → \(w("Ftst", 0))")
+        for _ in 0..<10 { Thread.sleep(forTimeInterval: 0.5); print("\(ts()) \(state())") ; if (0..<n).allSatisfy({ smc.float("F\($0)Md") != 1 }) { break } }
+    }
+    signal(SIGINT) { _ in _ = SMC.shared.writeNumberCode("Ftst", 0); exit(2) }
+    print("\(ts()) start      \(state())")
+    print("\(ts()) A: mode 1 without unlock: " + (0..<n).map { "F\($0)Md=1 → \(w("F\($0)Md", 1))" }.joined(separator: ", "))
+    print("\(ts())            \(state())")
+    print("\(ts()) B: Ftst=1 → \(w("Ftst", 1)); then ask for mode 1 on every fan four times a second, up to 20 s")
+    var got = Set<Int>()
+    var last = ""
+    for _ in 0..<80 {
+        var line = ""
+        for i in 0..<n where smc.float("F\(i)Md") != 1 { line += "F\(i)Md=1 → \(w("F\(i)Md", 1))  " }
+        for i in 0..<n where smc.float("F\(i)Md") == 1 && !got.contains(i) { got.insert(i); print("\(ts())   fan \(i + 1) is in forced mode") }
+        if line != last { print("\(ts())   \(line)[\(state())]"); last = line }
+        if got.count == n { break }
+        Thread.sleep(forTimeInterval: 0.25)
+    }
+    if got.isEmpty { print("\(ts()) no fan accepted forced mode"); restore(); exit(0) }
+    print("\(ts()) C: target 2500 on forced fans: " + got.sorted().map { "F\($0)Tg → \(w("F\($0)Tg", 2500))" }.joined(separator: ", "))
+    print("\(ts()) D: hold for 20 s without writing anything")
+    var reclaimedAt: Double?
+    for _ in 0..<20 {
+        Thread.sleep(forTimeInterval: 1)
+        print("\(ts())   \(state())")
+        if reclaimedAt == nil, got.contains(where: { smc.float("F\($0)Md") != 1 }) { reclaimedAt = Date().timeIntervalSince(t0); print("\(ts())   ^ the system took a fan back") }
+    }
+    if reclaimedAt != nil {
+        print("\(ts()) E: keep-alive: every second set Ftst=1, mode 1 and target 3000 again, for 20 s")
+        for _ in 0..<20 {
+            var line = "Ftst=\(g("Ftst"))"
+            if smc.float("Ftst") != 1 { line += " Ftst=1 → \(w("Ftst", 1))" }
+            for i in 0..<n {
+                if smc.float("F\(i)Md") != 1 { line += " F\(i)Md=1 → \(w("F\(i)Md", 1))" }
+                if smc.float("F\(i)Md") == 1, smc.float("F\(i)Tg") != 3000 { line += " F\(i)Tg → \(w("F\(i)Tg", 3000))" }
+            }
+            print("\(ts())   \(line)  [\(state())]")
+            Thread.sleep(forTimeInterval: 1)
+        }
+    } else {
+        print("\(ts()) E: it held. Changing the target to 3500 and watching 8 s")
+        for i in got.sorted() { print("\(ts())   F\(i)Tg → \(w("F\(i)Tg", 3500))") }
+        for _ in 0..<8 { Thread.sleep(forTimeInterval: 1); print("\(ts())   \(state())") }
+    }
+    print("\(ts()) F: hand back")
+    restore()
+    print("\(ts()) end        \(state())")
 case "fan-probe":
     // Read-only: which fan keys this Mac's SMC has, and their current values.
     let smc = SMC.shared

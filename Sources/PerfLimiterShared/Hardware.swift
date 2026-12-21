@@ -178,6 +178,20 @@ public final class SMC: @unchecked Sendable {
         }
     }
 
+    /// Like writeNumber, but returns what the SMC answered, for diagnostics.
+    public func writeNumberCode(_ key: String, _ v: Double) -> String {
+        guard let (t, _) = read(key) else { return "no such key" }
+        let bytes: [UInt8]
+        switch t {
+        case "flt ": bytes = withUnsafeBytes(of: Float(v)) { Array($0) }
+        case "ui8 ": bytes = [UInt8(max(0, min(255, v)))]
+        case "ui16": let u = UInt16(max(0, min(65535, v))); bytes = [UInt8(u >> 8), UInt8(u & 0xff)]
+        default: return "unknown type \(t)"
+        }
+        guard let r = write(key, bytes) else { return "call refused" }
+        return r == 0 ? "ok" : String(format: "0x%02x", r)
+    }
+
     /// Writes a number in the key's own type. Needs root.
     public func writeNumber(_ key: String, _ v: Double) -> Bool {
         guard let (t, _) = read(key) else { return false }
