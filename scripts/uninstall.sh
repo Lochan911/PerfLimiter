@@ -8,8 +8,17 @@ LABEL=com.perflimiter.helper
 launchctl bootout "system/$LABEL" 2>/dev/null || true
 sleep 1
 # 2. Belt and braces: the same restore, run directly from the saved state.
-[ -x "/Library/PrivilegedHelperTools/$LABEL" ] && "/Library/PrivilegedHelperTools/$LABEL" --recover || true
-# 3. Remove files.
+#    Every change still recorded as ours is undone and verified first. If one cannot be
+#    (exit 3), nothing is removed: the helper and its records stay so the restore can be retried.
+if [ -x "/Library/PrivilegedHelperTools/$LABEL" ]; then
+  "/Library/PrivilegedHelperTools/$LABEL" --recover
+  if [ $? -eq 3 ]; then
+    launchctl bootstrap system "/Library/LaunchDaemons/$LABEL.plist" 2>/dev/null || true
+    echo "A setting could not be restored yet. Nothing was removed. Open PerfLimiter and press Retry (or run: plctl retry), then uninstall again."
+    exit 3
+  fi
+fi
+# 3. Remove files (only this app's own).
 rm -f "/Library/LaunchDaemons/$LABEL.plist" "/Library/PrivilegedHelperTools/$LABEL" /usr/local/bin/plctl
 rm -rf "/Library/Application Support/PerfLimiter"
 rm -f /Library/Logs/PerfLimiter-helper.log /Library/Logs/PerfLimiter-helper.log.1 /Library/Logs/PerfLimiter-helper.err.log
