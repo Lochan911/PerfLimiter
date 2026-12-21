@@ -21,6 +21,12 @@ All notable changes to this project are documented here. The format follows
 - A control that cannot be set again after the system moved it is given back instead of staying listed as applied.
 - `plctl fan-lab` refuses to start without a temperature reading or on a warm chip, and stops if the chip gets hot.
 
+### Security
+- The helper refuses connections from accounts that are neither the person logged in at the Mac, an
+  administrator, nor root. (Not yet run on hardware: needs a helper update.)
+- `SECURITY.md` lists what the helper can do in 2.0 (including fan speed), what a local program could
+  do with it, and what a Developer ID build would change.
+
 ## [2.0.0] — 2026-12-20
 
 A new control core: every change PerfLimiter makes is recorded, checked and given back.
