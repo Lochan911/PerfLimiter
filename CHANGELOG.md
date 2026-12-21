@@ -18,10 +18,12 @@ Much less memory and a lighter background: same readings, once a second, same gr
   an ordinary window, because macOS 27 does not open the menu-bar panel for a simulated click.
 - Apple's `powermetrics`, which the helper runs for CPU power while the app is open, was started again every 30 s,
   and each start costs as much CPU time as about 20 readings (0.55 s). One run now lasts up to 10 minutes and still
-  stops within seconds once the app no longer asks.
+  stops about 15 s after the app is closed.
 - Each reading subscribes only to the 4 energy counters it uses instead of all 328: about 10 ms of CPU time
   instead of 12, or 13.5 instead of 21 on the efficiency cores, with the same values.
-HELPER_RESULT
+- Everything together with the windows closed and limits off (app, helper and `powermetrics`; one minute each, installed
+  versions): 5.75 % of one core in 2.1.0, 4.69 % in 2.1.1 (app 0.2, helper 2.1 → 1.6, `powermetrics` 3.4 → 2.9).
+  Most of what is left is `powermetrics` itself, the only source of measured CPU power on macOS 27.
 
 ### Fixed
 - Panel: while plugged in, the bottom row was too narrow for its text ("plugged in" broke over two lines and the
