@@ -80,7 +80,9 @@ apps: a 2-point HDR window makes macOS raise the backlight, and a scaled colour 
 take the brightness back at any time.
 
 - The warning comes first here too: eyes, heat, power, clipped HDR highlights, wrong colours.
+- A checkbox, ticked by default, sets the normal brightness to maximum first, through the same undocumented calls the
+  brightness keys use. The earlier value comes back afterwards unless it was changed in between.
 - It ends by itself when macOS reports serious heat, on sleep, when displays change, and at 20 % battery or less.
-- Nothing is stored in the system. macOS drops the colour table when PerfLimiter ends, also after a crash.
+- macOS drops the colour table when PerfLimiter ends, also after a crash.
 - It does not work together with other apps that change the colour table, such as f.lux.
 - It is offered only where the built-in screen reports more than twice its normal brightness as possible.

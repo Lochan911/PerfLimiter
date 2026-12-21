@@ -16,6 +16,11 @@ final class ExtraBrightness: ObservableObject {
     @Published private(set) var factor = 1.0
     @Published var asking = false
     @Published private(set) var note: String?
+    /// The checkbox in the warning: set the normal brightness to maximum first. On unless switched off.
+    static let maxFirstKey = "extraBrightness.maxFirst"
+    static var maxFirst: Bool { UserDefaults.standard.object(forKey: maxFirstKey) as? Bool ?? true }
+    /// The brightness from before, kept on disk so that it also comes back after a crash.
+    private static let originalKey = "extraBrightness.originalPercent"
     /// Checked every 2 seconds while the boost is on.
     var stopReason: () -> String? = { nil }
     var log: (String) -> Void = { _ in }
@@ -46,7 +51,9 @@ final class ExtraBrightness: ObservableObject {
             note = "This screen did not accept extra brightness."; closeWindow(); return
         }
         base = table; on = true; note = nil
-        log("Extra brightness turned on.")
+        let raised = Self.maxFirst && raiseBrightness()
+        if Self.maxFirst && !raised { note = "On, but the normal brightness could not be set to maximum." }
+        log("Extra brightness turned on" + (raised ? ", with the normal brightness at maximum." : "."))
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
         let ws = NSWorkspace.shared.notificationCenter, nc = NotificationCenter.default
         func watch(_ c: NotificationCenter, _ n: Notification.Name, _ why: String) {
@@ -69,8 +76,33 @@ final class ExtraBrightness: ObservableObject {
         observers.forEach { $0.0.removeObserver($0.1) }; observers = []
         CGDisplayRestoreColorSyncSettings()
         closeWindow()
+        restoreBrightness()
         note = why.map { "Switched off: \($0)." }
         log("Extra brightness turned off" + (why.map { ": \($0)." } ?? "."))
+    }
+
+    /// Launch: a run that crashed may have left the brightness at maximum. Also tried again whenever
+    /// the screen wakes, because a sleeping screen does not take a new brightness.
+    func recover() {
+        guard !HelperClient.readOnly else { return }
+        restoreBrightness()
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if let self, !self.on { self.restoreBrightness() } }
+        }
+    }
+    private func raiseBrightness() -> Bool {
+        guard let d = DisplayBrightness.builtin, DisplayBrightness.canChange(d), let now = DisplayBrightness.percent(d) else { return false }
+        if now >= 99 { return true }
+        // A value still waiting to be put back is the real original; it is not replaced.
+        if UserDefaults.standard.object(forKey: Self.originalKey) == nil { UserDefaults.standard.set(now, forKey: Self.originalKey) }
+        guard DisplayBrightness.set(d, percent: 100) else { UserDefaults.standard.removeObject(forKey: Self.originalKey); return false }
+        return true
+    }
+    private func restoreBrightness() {
+        guard let original = UserDefaults.standard.object(forKey: Self.originalKey) as? Double,
+              let d = DisplayBrightness.builtin, DisplayBrightness.canChange(d), let now = DisplayBrightness.percent(d) else { return }
+        if BoostRule.restoresBrightness(original: original, now: now), !DisplayBrightness.set(d, percent: original) { return }
+        UserDefaults.standard.removeObject(forKey: Self.originalKey)
     }
 
     private func tick() {
@@ -120,6 +152,7 @@ final class ExtraBrightness: ObservableObject {
 /// The switch in the panel, with its warning.
 struct ExtraBrightnessRow: View {
     @ObservedObject var boost: ExtraBrightness
+    @AppStorage(ExtraBrightness.maxFirstKey) private var maxFirst = true
 
     private var line: String {
         if let n = boost.note { return n }
@@ -150,6 +183,8 @@ struct ExtraBrightnessRow: View {
             WarningLine("thermometer.high", "The screen gets warmer and uses clearly more power. Apple does not plan for this all day long: use it for sunlight, not as a habit.")
             WarningLine("photo", "HDR videos and very bright pictures lose detail in the highlights. Do not judge colours while it is on.")
             WarningLine("arrow.uturn.backward", "It ends by itself when the Mac gets too hot, sleeps, changes displays, or has 20 % battery or less. Quitting PerfLimiter ends it too.")
+            Toggle("Set the normal brightness to maximum first", isOn: $maxFirst).toggleStyle(.checkbox).font(.system(size: 11.5))
+                .help("For the brightest picture. Your earlier brightness comes back when Extra brightness ends, unless you changed it in between.")
             HStack {
                 Button("Cancel") { boost.asking = false }.keyboardShortcut(.cancelAction)
                 Spacer()

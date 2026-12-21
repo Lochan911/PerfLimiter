@@ -218,6 +218,7 @@ final class AppModel: ObservableObject {
             return BoostRule.stopReason(thermal: ProcessInfo.processInfo.thermalState, onAC: self.battery.onAC || !f.hasBattery, batteryPercent: f.chargePercent)
         }
         extraBrightness.log = { [weak self] in self?.logEvent(.mode, $0) }
+        extraBrightness.recover()
         boostSink = extraBrightness.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
