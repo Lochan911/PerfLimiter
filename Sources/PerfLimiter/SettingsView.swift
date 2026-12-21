@@ -320,8 +320,8 @@ private struct AboutTab: View {
                 Text("PerfLimiter is free and open source. If it makes your Mac experience better, consider supporting its development.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    Link("Website", destination: URL(string: "https://lochan911.github.io/PerfLimiter/")!)
-                    Link("Source code", destination: URL(string: "https://github.com/Lochan911/PerfLimiter")!)
+                    Link("Website", destination: URL(string: "https://openiteration.github.io/PerfLimiter/")!)
+                    Link("Source code", destination: URL(string: "https://github.com/OpenIteration/PerfLimiter")!)
                     Button("Buy me a beer") { model.donation.page = .home; model.settingsTab = "support" }
                 }
                 .controlSize(.small)

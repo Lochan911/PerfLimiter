@@ -430,7 +430,7 @@ struct SupportView: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Go to Send cryptocurrency") { donation.page = .crypto; donation.prices.refreshIfNeeded() }
-                Link("Star on GitHub", destination: URL(string: "https://github.com/Lochan911/PerfLimiter")!)
+                Link("Star on GitHub", destination: URL(string: "https://github.com/OpenIteration/PerfLimiter")!)
             }
             .controlSize(.small)
         }

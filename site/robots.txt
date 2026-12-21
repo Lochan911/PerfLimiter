@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lochan911.github.io/PerfLimiter/sitemap.xml
+Sitemap: https://openiteration.github.io/PerfLimiter/sitemap.xml
