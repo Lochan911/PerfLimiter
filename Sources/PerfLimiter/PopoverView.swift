@@ -7,6 +7,21 @@ struct PopoverView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        Group {
+            if model.panelVisible || model.alwaysDraw {
+                content.background(GeometryReader { g in
+                    Color.clear
+                        .onAppear { model.panelHeight = g.size.height }
+                        .onChange(of: g.size.height) { _, h in model.panelHeight = h }
+                })
+            } else {
+                Color.clear.frame(width: 360, height: model.panelHeight)
+            }
+        }
+        .background(WindowVisibilityReader { v in if model.panelVisible != v { model.panelVisible = v } })
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             if !model.helperInstalled || model.helperOutdated {

@@ -32,6 +32,10 @@ A setting you change yourself always wins.
   and the diagnostics `fan-probe` and `fan-lab`.
 - 64 unit tests for the control core, battery policy, history, charge reminder and fans (`scripts/test.sh`).
 
+### Fixed
+- The closed menu-bar panel kept redrawing once a second (measured: 26 % of one CPU core with nothing on
+  screen). It now draws only while it is open (about 3 %).
+
 ### Changed
 - **Off no longer overwrites your own changes.** If you switch Low Power Mode or the energy mode
   yourself while PerfLimiter is on, your choice stays, during use and after Off.
@@ -49,7 +53,8 @@ A setting you change yourself always wins.
   levels (checked with a simulated battery level and real controls), the 100 °C fan hand-back on a hot
   chip, the charge reminder's system notification, external displays, and fan control on any other Mac.
   If a Mac's fan controller refuses a fixed speed, PerfLimiter says so and leaves the fans with macOS.
-- Known: with a PerfLimiter window open the app used about 20 % of one CPU core in a 5-minute measurement.
+- Known: while the menu-bar panel or the settings window is open, the app uses 10–25 % of one CPU core
+  for drawing. With both closed it measured about 3 % (the 0.5 % goal is not met yet).
 - Not notarized by Apple, as before.
 
 ## [1.1.0] — 2026-12-20

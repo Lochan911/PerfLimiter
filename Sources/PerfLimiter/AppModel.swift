@@ -44,6 +44,12 @@ final class AppModel: ObservableObject {
     @Published var calibrationMessage = ""
     // UI state (kept here: the Command Line Tools SDK lacks the @State macro plugin)
     @Published var showDetails = false
+    /// True while the menu-bar panel is on screen. A hidden panel draws nothing.
+    @Published var panelVisible = false
+    /// Last measured height of the menu-bar panel, so the empty stand-in has the same size.
+    var panelHeight: CGFloat = 620
+    /// Picture-rendering runs draw into off-screen windows: always draw there.
+    let alwaysDraw = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] != nil
     @Published var pm = ""
     @Published var loadingPM = false
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
