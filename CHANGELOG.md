@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-21
+
+Two optional switches that push the Mac harder instead of limiting it. Both warn first, every time.
+
+### Added
+- **Overclock** (panel): macOS High Power Mode where the Mac offers it (otherwise Low Power Mode off), all fans at their
+  own maximum, and a higher GPU memory limit for big AI models started afterwards. The last two can be unticked in the warning. The warning
+  names this Mac's own numbers. It is not a true overclock: Apple's top clocks cannot be raised, and the app says so.
+- **Extra brightness** (panel, XDR screens only): ordinary windows can use up to 1.6 times the normal signal, within the
+  headroom macOS reports. Ends by itself on heat, sleep, a display change, or at 20 % battery or less.
+- `plctl overclock on|off|info`; `info` shows what this Mac offers and Apple's top clocks, and changes nothing.
+- [docs/overclock.md](docs/overclock.md): what both switches do and do not do, which Macs offer what, and sources.
+
+### Measured (one MacBook Pro, M4 Max, macOS 27.3; 4 minutes of synthetic full CPU and GPU load per run)
+- Overclock against normal, minutes 2 to 4: GPU about 2 % faster, CPU the same within the spread, chip about 11 °C cooler
+  (60 instead of 71 °C), whole Mac 3 W more. The gain in speed is small, and the warning in the app says so.
+- After the app was killed with Overclock on, energy modes, fans and GPU memory were back in about 1 second.
+
+### Changed
+- With every fan at its own maximum, a hot chip no longer hands the fans back, because macOS could not cool more. Critical
+  thermal pressure or a missing temperature reading still does. Lower fixed speeds behave as before.
+- The panel scrolls when it does not fit on the screen.
+
+### Not tested
+- Other Macs than one MacBook Pro (M4 Max, macOS 27.3); sleep and wake; a real chip hot enough to end Overclock. The fan heat rules
+  and the end of Extra brightness on heat were tested with simulated values; the rule that ends Overclock at critical heat
+  has not been triggered in any test. Extra brightness was checked through the values macOS reports, not with a light meter.
+
 ## [2.1.1] — 2026-12-21
 
 Much less memory and a lighter background: same readings, once a second, same graphs.

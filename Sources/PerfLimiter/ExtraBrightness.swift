@@ -28,6 +28,8 @@ final class ExtraBrightness: ObservableObject {
         (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
     private static var screen: NSScreen? { NSScreen.screens.first { displayID($0).map { CGDisplayIsBuiltin($0) != 0 } ?? false } }
+    /// Which displays are connected, and at which size.
+    private static var displays: [String] { NSScreen.screens.map { "\(displayID($0) ?? 0) \($0.frame)" }.sorted() }
     /// Only XDR screens report more than twice the normal brightness as possible.
     static var supported: Bool { (screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1) > 2 }
 
@@ -52,7 +54,11 @@ final class ExtraBrightness: ObservableObject {
         }
         watch(ws, NSWorkspace.willSleepNotification, "the Mac went to sleep")
         watch(ws, NSWorkspace.screensDidSleepNotification, "the screen went to sleep")
-        watch(nc, NSApplication.didChangeScreenParametersNotification, "the displays changed")
+        // macOS sends this also when it raises the backlight for the boost itself, so only a real change of displays ends it.
+        let before = Self.displays
+        observers.append((nc, nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { if Self.displays == before { self?.tick() } else { self?.stop("the displays changed") } }
+        }))
         for delay in [0.6, 1.2, 1.8] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.tick() } }
     }
 

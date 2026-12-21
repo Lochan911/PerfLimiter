@@ -34,6 +34,8 @@ and monitors Apple Silicon performance, with one switch back to macOS. Tested on
 - **Optimize (optional):** turns down the controls you tick (GPU limit, display brightness, Low Power Mode) step by step as the battery runs down. On battery only, and off until you start it.
 - **Battery, history and hardware pages:** battery health facts, a 70 % charge reminder (a notification, not a charge limit), up to 7 days of local history, and a list of every device the Mac reports.
 - **Fan speed:** Auto (macOS) or Custom: hold the fans at a speed you choose, one for all or one per fan, with or without the CPU and GPU limits. macOS takes the fans back on Quit, a crash, sleep, a hot chip (95 °C), macOS thermal pressure, or when the temperature cannot be read.
+- **Overclock (optional, warns first):** High Power Mode where macOS offers it, full fan speed, and a higher GPU memory limit for big AI models. It helps a Mac hold its speed under long, heavy load. It is not a true overclock: Apple's top clocks stay. Details and sources: [docs/overclock.md](docs/overclock.md).
+- **Extra brightness (optional, warns first):** on XDR screens, ordinary windows can use part of the brightness kept for HDR video.
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
 - **Honest about what's real:** the Neural Engine is read-only because macOS has no control for it, and every control says whether it is real or approximate.
 
@@ -74,6 +76,8 @@ The full table, with what was checked on which Mac and what each word in the app
 | **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the efficiency cores. |
 | **CPU: budget** | **Approximate** | Apple Silicon has no CPU clock or power cap that a third-party app can set. The CPU level is enforced as a CPU-time budget (*N %* of all cores). Apps that use more than their share are paused (SIGSTOP) and resumed (SIGCONT) within every 100 ms slice, the same way `cputhrottle` works. Total CPU usage follows the slider. Throttled apps stutter instead of running at a lower clock. |
 | **Fan speed** | **Real**, one Mac tested | A fixed speed per fan through the SMC (unlock, forced mode, target), clamped to the range the Mac reports and read back. It is its own control: **Custom** holds the speed with or without **Limit performance**, and **Auto** gives the fans back. Both fans are always held together. Tested on the real fans of one Mac (Mac16,5): taking the fans takes about 10 s (macOS needs that long to let go), a new speed is reached in 2 to 3 s, the hand-back takes about 3 s. It starts only when the chip temperature can be read and is below 85 °C, and hands the fans back at 95 °C, on macOS thermal pressure, before sleep, on Quit or a crash, or if the temperature can no longer be read; after a hand-back the fans stay on Auto until you choose Custom again (also after a restart). Those temperature rules are tested with a simulated controller, not on a hot chip. The numbers are PerfLimiter's own conservative limits, not a safety guarantee for any Mac. The SMC keys are undocumented; if a Mac's controller refuses, PerfLimiter says so and leaves the fans with macOS. |
+| **Overclock** | **Real**, one Mac tested | `pmset powermode 2` where `pmset -g cap` lists High Power Mode, otherwise Low Power Mode off; optionally the fans at their own maximum and a higher `iogpu.wired_limit_mb` (undocumented). Clocks and voltages are Apple's and stay as they are. Everything is given back on Off, Quit, a crash or critical heat. |
+| **Extra brightness** | **Real**, one Mac tested | HDR content in a tiny window plus a scaled colour table, never above the headroom macOS reports. XDR screens only. |
 | **Display brightness ceiling** | **Experimental** | Built-in display only, through Apple's private DisplayServices. Any later brightness change, yours or automatic, makes PerfLimiter let go. |
 | **Neural Engine (NPU)** | **Read-only** | macOS offers no limit for the Neural Engine. Its power and an estimated activity level are shown only. |
 
@@ -310,7 +314,8 @@ Every push and pull request is built by CI; releases are built and checksummed b
 
 PerfLimiter uses undocumented Apple interfaces (the GPU driver's power target, IOReport, SMC).
 A future macOS update may change or remove them; the app then shows the control as unavailable.
-It never overclocks and never raises limits above what macOS allows. Use it at your own risk.
+It cannot push the chip past Apple's own top clocks. Two optional switches do go beyond macOS's defaults, each behind
+a warning: **Overclock** (High Power Mode, full fan speed, a higher GPU memory limit) and **Extra brightness**. Use it at your own risk.
 
 ## License
 

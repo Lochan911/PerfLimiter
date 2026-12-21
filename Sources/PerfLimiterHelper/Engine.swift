@@ -480,7 +480,7 @@ final class Engine {
         // budget in MaxGPUAbsolutePower moves around and would look like a cap.
         let recs = core.records
         func owned(_ k: FieldKey) -> Bool { recs.contains { $0.key == k && $0.phase == .applied } }
-        let gpuApplied = owned(Keys.gpu), lpmApplied = owned(Keys.lpmAC) || owned(Keys.lpmBattery)
+        let gpuApplied = owned(Keys.gpu), lpmApplied = !st.config.wantsOverclock && (owned(Keys.lpmAC) || owned(Keys.lpmBattery))
         s.gpuCapW = recs.first { $0.key == Keys.gpu && $0.phase == .applied }?.applied?.number.map { $0 / 1000 }
         s.fields = core.status()
         s.coreMode = core.mode.rawValue

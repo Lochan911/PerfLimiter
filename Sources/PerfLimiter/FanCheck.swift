@@ -48,6 +48,8 @@ enum FanCheck {
             guard m.overclockAvailable, !m.config.enabled, !m.fanCustom, m.config.cpuLevel == 100, m.config.effectiveGPU == 100 else {
                 write("NOT RUN: needs the new helper, limits off, fans on Auto and both limit sliders at 100 %."); write("DONE"); return
             }
+            let part = ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK_END"]
+            if part != "light" {
             write("-- 1  switch moved: only the warning may open"); m.overclockSwitched(true); await pause(2); await note("asking")
             write("-- 2  Cancel"); m.overclockAsking = false; await pause(1); await note("cancelled")
             write("-- 3  switch, then the red button, fans at full speed"); m.overclockSwitched(true); m.startOverclock(fullFans: true); await pause(14); await note("on, full fans")
@@ -61,6 +63,7 @@ enum FanCheck {
             m.startOverclock(fullFans: true); await pause(6); await note("on")
             m.setEnabled(true); await pause(5); await note("limits on")
             m.setEnabled(false); m.setFanCustom(false); await pause(6); await note("everything off")
+            }
             @MainActor func light(_ label: String) {
                 let b = m.extraBrightness
                 write(String(format: "         %@: on %@ asking %@ factor %.2f table top %.2f note %@", label, "\(b.on)", "\(b.asking)", b.factor, ExtraBrightness.tableTop ?? -1, b.note ?? "-"))

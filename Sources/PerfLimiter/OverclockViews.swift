@@ -134,18 +134,18 @@ struct OverclockRow: View {
         VStack(alignment: .leading, spacing: 7) {
             Label("Read this before you turn it on", systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 12, weight: .bold)).foregroundStyle(.red)
-            WarningLine("thermometer.high", "Your Mac will run hot. The case can get uncomfortable to touch: keep it on a hard surface, not on your lap or a bed.")
+            WarningLine("thermometer.high", "Heavy work makes your Mac hot. The case can get uncomfortable to touch: keep it on a hard surface, not on your lap or a bed.")
             if !p.fanMax.isEmpty {
                 WarningLine("fanblades.fill", "At full speed the fans hold \(p.fanText) the whole time. That is loud, and it wears them more than normal use.")
             } else {
                 WarningLine("fanblades.fill", "This Mac has no fan. It will still slow itself down when it gets hot, and Overclock cannot prevent that.")
             }
             if model.battery.facts.hasBattery {
-                WarningLine("battery.25percent", model.battery.onAC ? "It uses much more power. Stay on the power adapter." : "You are on battery. It will drain much faster: plug in first.")
+                WarningLine("battery.25percent", model.battery.onAC ? "It uses more power. Stay on the power adapter." : "You are on battery. It will drain much faster: plug in first.")
             }
             WarningLine("gauge.with.dots.needle.100percent", String(format: "It is not a true overclock. Apple locks the top speed of the %@ at %.2f GHz (GPU %.2f GHz) and no app can go past it. %@",
                                                             model.chip.name, p.cpuGHz, p.gpuGHz,
-                                                            p.highPower ? "What you gain is holding a high speed for longer under heavy load. Short or light work will not feel faster."
+                                                            p.highPower ? "What you gain is a cooler chip that holds its speed for longer. Expect a few percent at most: on the M4 Max we measured, the GPU was 2 % faster and the CPU the same."
                                                                 : p.useful ? "This Mac has no High Power Mode, so the only gain is better cooling under long, heavy load."
                                                                 : "On this Mac it can only make sure Low Power Mode is off."))
             WarningLine("arrow.uturn.backward", "Limits and Optimize switch off. Turning Overclock off or quitting gives everything back, and macOS can still slow the chip down to protect it.")
@@ -153,7 +153,7 @@ struct OverclockRow: View {
                 Toggle("Run the fans at full speed", isOn: $fullFans).toggleStyle(.checkbox).font(.system(size: 11.5))
             }
             if let mb = p.gpuMemoryMB {
-                Toggle(String(format: "Let the GPU use up to %.0f of %.0f GB (for big AI models)", Double(mb) / 1024, p.totalMemoryGB), isOn: $moreGPUMemory)
+                Toggle(String(format: "Let the GPU use up to %.0f of %.0f GB: helps big AI models you open after this", Double(mb) / 1024, p.totalMemoryGB), isOn: $moreGPUMemory)
                     .toggleStyle(.checkbox).font(.system(size: 11.5))
                     .help("Raises macOS's own limit until Overclock ends. If a model really fills it, other apps can run short of memory. Memory speed itself is fixed by Apple.")
             }
