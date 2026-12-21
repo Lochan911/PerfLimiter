@@ -64,10 +64,14 @@ public struct ControlDescriptor: Sendable {
     public var verifyDeadline: TimeInterval
     /// Verify attempts inside the deadline.
     public var verifyAttempts: Int
+    /// Giving this control back can take seconds (a fan controller). On Off it is restored after
+    /// the quick controls, so a slow device never delays the others.
+    public var restoreLast: Bool
     public init(key: FieldKey, title: String, unit: String, method: String, sideEffects: [String] = [],
-                verifyDeadline: TimeInterval = 1, verifyAttempts: Int = 3) {
+                verifyDeadline: TimeInterval = 1, verifyAttempts: Int = 3, restoreLast: Bool = false) {
         self.key = key; self.title = title; self.unit = unit; self.method = method
         self.sideEffects = sideEffects; self.verifyDeadline = verifyDeadline; self.verifyAttempts = verifyAttempts
+        self.restoreLast = restoreLast
     }
 }
 

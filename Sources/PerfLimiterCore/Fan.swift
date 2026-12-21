@@ -1,7 +1,7 @@
 // Fan.swift — a fixed fan speed, set through the Mac's system management controller (SMC).
 //
 // macOS normally manages the fans by itself. This control exists because the owner asked for it;
-// it is experimental and goes through the same writer as every other control, so Off, Quit, a
+// it goes through the same writer as every other control, so Off, Quit, a
 // crash or an expired authorization all hand the fans back to macOS.
 //
 // Rules:
@@ -36,7 +36,25 @@ public final class FanDriver {
     let bus: FanBus
     /// The mode each fan had before we touched it (3 on a 2024 MacBook Pro), to write back.
     private var originalMode: [Int: Double] = [:]
+    /// Asked while waiting for the controller. True = stop waiting now (Off, Quit or sleep is
+    /// waiting behind this call); the unlock is cancelled and the change is reported as failed.
+    public var shouldAbort: (() -> Bool)?
     public init(bus: FanBus) { self.bus = bus }
+
+    /// The immediate part of handing every fan back: closes the unlock without waiting for the
+    /// controller to follow (about 2.5 s on the measured Mac). `setAutomatic` verifies it later.
+    public func requestAutomaticAll() {
+        handBackRequested = true
+        for i in 0..<count where bus.number("F\(i)Md") == Self.manualMode {
+            if let o = originalMode[i] { _ = bus.write("F\(i)Md", o) }
+        }
+        if bus.number("Ftst") != nil { _ = bus.write("Ftst", 0) }
+    }
+
+    /// True from the moment PerfLimiter itself asked for the fans to go back until it next takes
+    /// one. Closing the unlock hands back every fan at once, so the second fan is already with
+    /// macOS when its turn comes; that is PerfLimiter's own doing, not a change from outside.
+    public private(set) var handBackRequested = false
 
     public var count: Int { Int(bus.number("FNum") ?? 0) }
 
@@ -59,11 +77,16 @@ public final class FanDriver {
     public func setManual(_ i: Int, rpm: Double) throws {
         guard let f = info(i) else { throw ControlError.unavailable("This Mac does not report fan \(i + 1) as controllable.") }
         let target = Self.clamp(rpm, f)
+        handBackRequested = false
         var manual = bus.number("F\(i)Md") == Self.manualMode
         if !manual {
             if let t = bus.number("Ftst"), t != 1 { _ = bus.write("Ftst", 1) }
             var tries = 0
             while !manual, tries < 80 {
+                if shouldAbort?() == true {
+                    relockIfUnused(force: true)
+                    throw ControlError.writeFailed("Stopped waiting for the fan controller because PerfLimiter was switched off.")
+                }
                 _ = bus.write("F\(i)Md", Self.manualMode)
                 manual = bus.number("F\(i)Md") == Self.manualMode
                 if !manual { bus.pause(0.25) }
@@ -91,6 +114,7 @@ public final class FanDriver {
         guard i >= 0, i < count else { return }
         func isAuto() -> Bool { bus.number("F\(i)Md").map { $0 != Self.manualMode } ?? false }
         if isAuto() { relockIfUnused(); return }
+        handBackRequested = true
         if let o = originalMode[i] { _ = bus.write("F\(i)Md", o) }       // works on some firmware; harmless where refused
         if !isAuto() { _ = bus.write("Ftst", 0) }
         var waited = 0
@@ -113,6 +137,9 @@ public final class FanAdapter: ControlAdapter {
     public let descriptor: ControlDescriptor
     /// Set on wake: the SMC forgets a forced speed across sleep, which is not a user decision.
     public var wokeRecently = false
+    /// Asked before a fan is taken away from macOS (not when only the speed of an already held
+    /// fan changes). A returned sentence is the reason not to: unknown or high temperature.
+    public var preflight: (() -> String?)?
 
     public static func key(_ i: Int) -> FieldKey { FieldKey("fan.speed", scope: "\(i)") }
 
@@ -122,9 +149,9 @@ public final class FanAdapter: ControlAdapter {
                                        method: "SMC fan target (forced mode)",
                                        sideEffects: ["macOS no longer adjusts this fan while the fixed speed is held.",
                                                      "A speed that is too low makes the Mac run hotter and slower under load."],
-                                       verifyDeadline: 2, verifyAttempts: 4)
+                                       verifyDeadline: 2, verifyAttempts: 4, restoreLast: true)
     }
-    public func probe() -> Capability { driver.info(index) == nil ? .unavailable : .experimental }
+    public func probe() -> Capability { driver.info(index) == nil ? .unavailable : .direct }
     private func now() throws -> FanInfo {
         guard let f = driver.info(index) else { throw ControlError.readFailed("Fan \(index + 1) could not be read.") }
         return f
@@ -144,6 +171,7 @@ public final class FanAdapter: ControlAdapter {
     }
     public func apply(_ value: ControlValue) throws {
         guard let rpm = value.number else { throw ControlError.writeFailed("no value") }
+        if driver.info(index)?.isManual != true, let why = preflight?() { throw ControlError.unavailable(why) }
         try driver.setManual(index, rpm: rpm)
     }
     public func release(to baseline: ControlValue) throws { try driver.setAutomatic(index) }
@@ -154,6 +182,8 @@ public final class FanAdapter: ControlAdapter {
     public func classifyDrift(applied: ControlValue, current: Reading) -> Drift {
         if matches(applied, current.value) { wokeRecently = false; return .none }
         if current.value == .systemManaged, wokeRecently { wokeRecently = false; return .systemAdaptation }
+        // PerfLimiter asked for the hand-back itself (all fans go back together).
+        if current.value == .systemManaged, driver.handBackRequested { return .none }
         // Back to automatic without a wake, or a different fixed speed: another tool or the
         // person did that. We do not fight over the fans.
         return .userOverride
@@ -175,6 +205,10 @@ public final class FakeFanBus: FanBus {
     public var pollsUntilReclaimed = 10
     public var refuseManual = false
     public var stuckManual = false
+    /// Fans (0-based) whose mode write is refused although the unlock is open.
+    public var refuseManualFor: Set<Int> = []
+    /// Fans (0-based) that accept forced mode but refuse a target speed.
+    public var refuseTargetFor: Set<Int> = []
     public var writes: [String] = []
     public private(set) var pauses = 0
     private var unlockAt: Int?
@@ -207,11 +241,13 @@ public final class FakeFanBus: FanBus {
         }
         if key.hasSuffix("Md") {
             guard value == 1, values["Ftst"] == 1 else { return false }       // old mode cannot be written back
+            if let i = Int(key.dropFirst().prefix(1)), refuseManualFor.contains(i) { return false }
             values[key] = 1; return true
         }
         if key.hasSuffix("Tg") {
             let fan = String(key.prefix(2))
             guard values[fan + "Md"] == 1 else { return false }
+            if let i = Int(fan.dropFirst()), refuseTargetFor.contains(i) { return false }
             values[key] = value; values[fan + "Ac"] = value; return true
         }
         return false

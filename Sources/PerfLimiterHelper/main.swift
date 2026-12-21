@@ -3,6 +3,7 @@ import Foundation
 import IOKit
 import IOKit.pwr_mgt
 import Darwin
+import SystemConfiguration
 import PerfLimiterShared
 
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -143,8 +144,26 @@ enum TelemetryService {
     static let monitor = TelemetryMonitor()
 }
 
+/// Who may talk to the helper at all: root, the person logged in at this Mac, or an
+/// administrator. Another ordinary account (a guest, a background login) may not change the
+/// limits of the person using the Mac.
+func mayControl(uid: uid_t) -> Bool {
+    if uid == 0 { return true }
+    var consoleUID: uid_t = 0
+    if let name = SCDynamicStoreCopyConsoleUser(nil, &consoleUID, nil) as String?, name != "loginwindow", consoleUID == uid { return true }
+    guard let pw = getpwuid(uid), let admin = getgrnam("admin") else { return false }
+    var groups = [Int32](repeating: 0, count: 128)
+    var n = Int32(groups.count)
+    _ = getgrouplist(pw.pointee.pw_name, Int32(bitPattern: pw.pointee.pw_gid), &groups, &n)
+    return groups.prefix(Int(max(n, 0))).contains(Int32(bitPattern: admin.pointee.gr_gid))
+}
+
 final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
+        guard mayControl(uid: c.effectiveUserIdentifier) else {
+            Log.write("Refused a connection from uid \(c.effectiveUserIdentifier): not the logged-in user or an administrator.")
+            return false
+        }
         // Only our own signed binaries may connect (ad-hoc signatures carry the identifier).
         c.setCodeSigningRequirement("identifier \"\(PL.appBundleID)\" or identifier \"\(PL.ctlIdentifier)\"")
         let s = Session()

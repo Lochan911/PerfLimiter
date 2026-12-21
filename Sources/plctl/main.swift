@@ -37,7 +37,7 @@ func wait<T>(_ body: (@escaping (T) -> Void) -> Void) -> T {
 
 func show(_ s: HelperStatus) {
     let c = s.config
-    print("Limits:    \(s.applied ? "ON" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
+    print("Limits:    \(s.applied ? "ON" : c.wantsFixedFans ? "OFF — only the fans are held" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
     print("Requested: CPU \(c.effectiveCPU)%  GPU \(c.effectiveGPU)%\(c.linked ? "  (linked)" : "")  GPU 100% = \(Int(c.gpuReferenceWatts)) W")
     print("GPU cap:   \(s.gpuCapW.map { String(format: "%.1f W", $0) } ?? "none")   Low Power Mode: \(s.lowPowerMode ? "on" : "off")")
     if !s.throttledProcesses.isEmpty { print("Throttled: \(s.throttledProcesses.joined(separator: ", "))") }
@@ -57,10 +57,18 @@ func show(_ s: HelperStatus) {
     if !s.lastEvent.isEmpty { print("Last event: \(s.lastEvent)") }
 }
 
-/// --fan 3000 = fixed speed in RPM, --fan auto = macOS manages the fans.
+/// 3000 = one fixed speed in RPM for every fan, 3000,2400 = one speed per fan (in the order
+/// `plctl fans` lists them), auto = macOS manages the fans.
+func setFans(_ c: inout LimitConfig, from text: String) {
+    c.clearFanRequest()
+    if text == "auto" { return }
+    let parts = text.split(separator: ",").map { Int($0.trimmingCharacters(in: .whitespaces)) }
+    guard !parts.isEmpty, !parts.contains(nil) else { print("The fans need a speed in RPM, a list such as 3000,2400, or auto."); exit(1) }
+    if parts.count == 1 { c.fanRPM = parts[0] } else { c.fanRPMs = parts.compactMap { $0 } }
+}
 func applyFanFlag(_ c: inout LimitConfig) {
     guard let i = args.firstIndex(of: "--fan"), i + 1 < args.count else { return }
-    c.fanRPM = args[i + 1] == "auto" ? nil : Int(args[i + 1])
+    setFans(&c, from: args[i + 1])
 }
 
 func value(_ flag: String) -> Int? {
@@ -100,7 +108,20 @@ case "prefs":
     if let v = value("--cpu") { c.cpuLevel = v }
     if let v = value("--gpu") { c.gpuLevel = v }
     if args.contains("--unlink") { c.linked = false }
-    applyFanFlag(&c)
+    show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
+case "fan":
+    // The fans by themselves: a fixed speed (or auto) without touching the CPU and GPU limits.
+    guard args.count >= 2 else { print("usage: plctl fan RPM | RPM,RPM | auto  [--minutes M]"); exit(1) }
+    var c = HelperStatus.from(wait { helper().status(reply: $0) })!.config
+    setFans(&c, from: args[1])
+    guard c.wantsManaging else {
+        // Nothing left to hold: give everything back.
+        show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!); break
+    }
+    let gen: UInt64 = wait { helper().beginSession(minutes: value("--minutes") ?? 60, reply: $0) }
+    guard gen != 0 else { print("The helper refused to start managing (see: plctl status)."); exit(4) }
+    c.session = gen
+    c.automatic = nil
     show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
 case "fans":
     // Read-only: what the fans are doing now.
@@ -116,6 +137,18 @@ case "fan-lab":
     guard geteuid() == 0 else { print("fan-lab must run as root: sudo plctl fan-lab"); exit(1) }
     setvbuf(stdout, nil, _IOLBF, 0)
     let smc = SMC.shared
+    // The same temperature rules as the app: no test without a temperature, none on a warm chip.
+    let labProbe = TemperatureProbe()
+    let labSensors = { FanSensors(celsius: labProbe.maxCelsius(), pressure: ProcessInfo.processInfo.thermalState.rawValue >= 2 ? .serious : .nominal) }
+    if let why = Fans.safety.engageRefusal(labSensors()) { print("Not started: \(why)"); exit(1) }
+    /// True (after handing the fans back) when the test must stop for temperature reasons.
+    func tooWarm() -> Bool {
+        let s = labSensors()
+        guard s.celsius == nil || s.celsius! >= Fans.safety.handBackAtCelsius || s.pressure >= .serious else { return false }
+        print("Stopping: \(s.celsius.map { "chip at \(Int($0)) °C" } ?? "temperature unreadable") — handing the fans back.")
+        _ = smc.writeNumberCode("Ftst", 0)
+        return true
+    }
     let n = smc.fanCount
     let t0 = Date()
     func ts() -> String { String(format: "%5.1fs", Date().timeIntervalSince(t0)) }
@@ -149,6 +182,7 @@ case "fan-lab":
     for _ in 0..<20 {
         Thread.sleep(forTimeInterval: 1)
         print("\(ts())   \(state())")
+        if tooWarm() { exit(1) }
         if reclaimedAt == nil, got.contains(where: { smc.float("F\($0)Md") != 1 }) { reclaimedAt = Date().timeIntervalSince(t0); print("\(ts())   ^ the system took a fan back") }
     }
     if reclaimedAt != nil {
@@ -161,12 +195,13 @@ case "fan-lab":
                 if smc.float("F\(i)Md") == 1, smc.float("F\(i)Tg") != 3000 { line += " F\(i)Tg → \(w("F\(i)Tg", 3000))" }
             }
             print("\(ts())   \(line)  [\(state())]")
+            if tooWarm() { exit(1) }
             Thread.sleep(forTimeInterval: 1)
         }
     } else {
         print("\(ts()) E: it held. Changing the target to 3500 and watching 8 s")
         for i in got.sorted() { print("\(ts())   F\(i)Tg → \(w("F\(i)Tg", 3500))") }
-        for _ in 0..<8 { Thread.sleep(forTimeInterval: 1); print("\(ts())   \(state())") }
+        for _ in 0..<8 { Thread.sleep(forTimeInterval: 1); print("\(ts())   \(state())"); if tooWarm() { exit(1) } }
     }
     print("\(ts()) F: hand back")
     restore()
@@ -175,6 +210,7 @@ case "fan-probe":
     // Read-only: which fan keys this Mac's SMC has, and their current values.
     let smc = SMC.shared
     print("Fans reported: \(smc.fanCount)")
+    for i in 0..<smc.fanCount { print("Fan \(i + 1) name from the controller: \(Fans.controllerName(i) ?? "none reported")") }
     var keys = ["FNum", "Ftst", "FS! "]
     for i in 0..<max(smc.fanCount, 1) { for suffix in ["Ac", "Mn", "Mx", "Tg", "Md", "md", "Sf", "St", "Dc"] { keys.append("F\(i)\(suffix)") } }
     for k in keys {
@@ -297,6 +333,35 @@ case "watch":
                      s.anePowerW, s.pClusterMHz, s.gpuMHz, s.socTempC, s.socPowerW, s.systemPowerW))
     }
 default:
-    print("usage: plctl status | set [--cpu N] [--gpu N] [--link] [--fan RPM|auto] | off | fans | watch [s] [--helper] | pm | chip | restart | shutdown")
+    print("""
+    plctl — command-line control for PerfLimiter (talks to the same helper as the app)
+
+    Read only:
+      status              what is applied now, control by control
+      chip                this Mac's chip and what can be limited on it
+      fans                fan speeds, range and who controls them
+      battery             charge, capacity, cycles, condition
+      display             built-in display brightness and whether it can be set
+      watch [s]           one line of readings per second
+      pm                  one CPU power reading from powermetrics
+      selftest            checks the restore logic on pretend hardware; touches nothing on this Mac
+
+    Changes something (everything is given back by `plctl off`, after --minutes, and when the helper stops;
+    the fans also before the Mac sleeps):
+      set [--cpu N] [--gpu N] [--link|--unlink] [--fan RPM|RPM,RPM|auto] [--minutes M]
+                          CPU % is approximate (apps are paused and resumed); GPU % is a real power target.
+                          Default --minutes 60.
+      fan RPM|RPM,RPM|auto [--minutes M]
+                          the fans by themselves, with the CPU and GPU limits left as they are:
+                          one speed for every fan, or one per fan in the order `plctl fans` lists
+                          them; auto gives them back to macOS.
+      off                 stop managing and give everything back to macOS
+      retry               try again to put back a setting that could not be restored
+
+    Helper:
+      restart | shutdown  restart the helper, or stop it after giving everything back
+
+    What each control really does, and where it was tested: docs/capabilities.md
+    """)
 }
 exit(0)
