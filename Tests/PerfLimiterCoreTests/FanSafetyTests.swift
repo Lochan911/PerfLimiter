@@ -1,0 +1,256 @@
+import Testing
+import Foundation
+@testable import PerfLimiterCore
+
+/// Fault injection for fixed fan speeds, on a simulated fan controller modelled on the
+/// measured one (FakeFanBus). Nothing here touches real hardware.
+@Suite("Fan safety")
+struct FanSafetyTests {
+    final class SensorBox { var value = FanSensors(celsius: 50, pressure: .nominal) }
+    final class Rig {
+        let bus: FakeFanBus
+        let driver: FanDriver
+        let core: ControlCoordinator
+        let group: FanGroup
+        let other: FakeAdapter
+        let box = SensorBox()
+        var sensors: FanSensors { get { box.value } set { box.value = newValue } }
+        var token: SessionToken
+        init(fans: Int = 2) {
+            let bus = FakeFanBus(fans: fans)
+            let driver = FanDriver(bus: bus)
+            let adapters = (0..<driver.count).map { FanAdapter(index: $0, driver: driver) }
+            let other = FakeAdapter("gpu.cap", hardware: .systemManaged, title: "GPU power cap")
+            let core = ControlCoordinator(adapters: adapters + [other], store: MemoryJournalStore(), clock: VirtualClock())
+            core.start()
+            let box = self.box
+            self.bus = bus; self.driver = driver; self.other = other; self.core = core
+            token = core.beginSession()!
+            group = FanGroup(coordinator: core, adapters: adapters, driver: driver, sensors: { box.value })
+        }
+        var manual: [Bool] { (0..<driver.count).map { bus.number("F\($0)Md") == 1 } }
+        var withMacOS: Bool { !manual.contains(true) && bus.number("Ftst") == 0 }
+        var fanRecords: Int { core.records.filter { $0.key.field == "fan.speed" }.count }
+    }
+
+    // MARK: before the first write
+
+    @Test("No temperature reading: the fans are not taken from macOS and nothing is written")
+    func missingSensor() {
+        let r = Rig(); r.sensors.celsius = nil
+        guard case .refused(let why) = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must refuse"); return }
+        #expect(why.contains("cannot be read"))
+        #expect(r.bus.writes.isEmpty)
+        #expect(r.fanRecords == 0)
+    }
+
+    @Test("A warm chip or macOS thermal pressure: not started, nothing written")
+    func warmChip() {
+        let r = Rig(); r.sensors.celsius = 88
+        guard case .refused = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must refuse at 88 °C"); return }
+        r.sensors = FanSensors(celsius: 60, pressure: .serious)
+        guard case .refused = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must refuse under pressure"); return }
+        #expect(r.bus.writes.isEmpty)
+    }
+
+    @Test("A Mac without fans gets a plain refusal")
+    func fanless() {
+        let r = Rig(fans: 0)
+        guard case .refused(let why) = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must refuse"); return }
+        #expect(why.contains("no controllable fans"))
+    }
+
+    // MARK: partial failures
+
+    @Test("One fan refuses forced mode: every fan goes back to macOS and nothing stays owned")
+    func partialModeFailure() {
+        let r = Rig(); r.bus.refuseManualFor = [1]
+        guard case .failed(let why, let pending) = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must fail"); return }
+        #expect(why.contains("Every fan was handed back"))
+        #expect(pending == 0)
+        #expect(r.withMacOS)
+        #expect(r.fanRecords == 0)
+    }
+
+    @Test("One fan refuses the target speed: every fan goes back to macOS")
+    func partialTargetFailure() {
+        let r = Rig(); r.bus.refuseTargetFor = [1]
+        guard case .failed = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must fail"); return }
+        #expect(r.withMacOS)
+        #expect(r.fanRecords == 0)
+    }
+
+    @Test("A failure is never reported as applied, and a later Off is clean")
+    func failureThenOff() {
+        let r = Rig(); r.bus.refuseManual = true
+        if case .applied = r.group.apply(rpm: 3000, token: r.token) { Issue.record("must not report success") }
+        #expect(r.withMacOS)
+        #expect(r.core.turnOff(reason: "test").clean)
+    }
+
+    // MARK: while a speed is held
+
+    @Test("Hot chip twice in a row: fans handed back; one hot reading alone is not enough")
+    func hotChip() {
+        let r = Rig()
+        #expect(r.group.apply(rpm: 3000, token: r.token) == .applied(3000))
+        r.sensors.celsius = 97
+        #expect(r.group.guardTick() == nil)
+        r.sensors.celsius = 70
+        #expect(r.group.guardTick() == nil)                 // the count starts again
+        r.sensors.celsius = 96
+        #expect(r.group.guardTick() == nil)
+        let why = r.group.guardTick()
+        #expect(why?.contains("96 °C") == true)
+        #expect(r.withMacOS)
+        #expect(r.fanRecords == 0)
+    }
+
+    @Test("The temperature sensor disappears while a speed is held: fans handed back, never assumed cool")
+    func sensorLost() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        r.sensors.celsius = nil
+        #expect(r.group.guardTick() == nil)
+        #expect(r.group.guardTick()?.contains("can no longer be read") == true)
+        #expect(r.withMacOS)
+    }
+
+    @Test("macOS reports serious thermal pressure: fans handed back at the first check")
+    func pressure() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        r.sensors.pressure = .serious
+        #expect(r.group.guardTick()?.contains("thermal pressure") == true)
+        #expect(r.withMacOS)
+    }
+
+    @Test("Raising the speed of fans that are already held is allowed on a warm chip")
+    func raiseWhileWarm() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 2000, token: r.token)
+        r.sensors.celsius = 90
+        #expect(r.group.apply(rpm: 5000, token: r.token) == .applied(5000))
+        #expect(r.bus.number("F0Tg") == 5000 && r.bus.number("F1Tg") == 5000)
+    }
+
+    @Test("Twenty quick speed changes: the last one holds, with no second unlock and no hand-back in between")
+    func rapidChanges() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 2000, token: r.token)
+        let pauses = r.bus.pauses
+        for i in 1...20 { #expect(r.group.apply(rpm: 2000 + i * 100, token: r.token) == .applied(2000 + i * 100)) }
+        #expect(r.bus.number("F0Tg") == 4000 && r.bus.number("F1Tg") == 4000)
+        #expect(r.bus.pauses == pauses)
+        #expect(!r.bus.writes.contains("Ftst=0"))
+    }
+
+    // MARK: handing back
+
+    @Test("A hand-back that fails stays listed as pending and is retried while another control stays on")
+    func pendingHandBackWhileManaging() {
+        let r = Rig()
+        guard case .applied = r.core.apply(r.other.descriptor.key, .number(21000), token: r.token) else { Issue.record("gpu"); return }
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        r.bus.stuckManual = true
+        #expect(r.group.apply(rpm: nil, token: r.token) == .released(pending: 2))
+        #expect(r.core.status().filter { $0.state == .restorePending }.count == 2)      // visible, not hidden
+        #expect(r.core.mode == .managing)
+        #expect(!r.core.retryPending().clean)                                           // still stuck: still pending
+        r.bus.stuckManual = false
+        let again = r.core.retryPending()
+        #expect(again.clean && again.items.count == 2)
+        #expect(r.withMacOS)
+        #expect(r.other.hardware == .number(21000))                                     // the other control was not touched
+        #expect(r.core.records.count == 1)
+    }
+
+    @Test("Off gives the quick controls back before it waits for the fans")
+    func fansRestoreLast() {
+        let r = Rig()
+        _ = r.core.apply(r.other.descriptor.key, .number(21000), token: r.token)
+        _ = r.group.apply(rpm: 3000, token: r.token)                                    // fans were set last
+        let report = r.core.turnOff(reason: "test")
+        #expect(report.clean)
+        #expect(report.items.first?.key == r.other.descriptor.key)
+        #expect(report.items.dropFirst().allSatisfy { $0.key.field == "fan.speed" })
+    }
+
+    @Test("Off while the fan controller is still being waited for: the wait stops at once and nothing is left unlocked")
+    func abortableWait() {
+        let r = Rig(); r.bus.pollsUntilUnlocked = 1000                                  // would wait the full 20 s
+        var asked = 0
+        r.driver.shouldAbort = { asked += 1; return asked > 3 }                         // Off arrives after three polls
+        guard case .failed = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must fail"); return }
+        #expect(r.bus.pauses <= 4)
+        #expect(r.bus.writes.last == "Ftst=0")
+        #expect(r.withMacOS)
+        #expect(r.fanRecords == 0)
+    }
+
+    @Test("A fan speed another tool set is not taken back when PerfLimiter lets go of the fans")
+    func foreignSpeedIsKept() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        r.bus.values["F0Tg"] = 4500; r.bus.values["F1Tg"] = 4500                         // another tool
+        _ = r.core.observe()
+        #expect(r.fanRecords == 0)
+        _ = r.group.apply(rpm: nil, token: r.token)
+        _ = r.core.turnOff(reason: "test")
+        #expect(r.bus.number("F0Tg") == 4500 && r.bus.number("F0Md") == 1)
+    }
+
+    // MARK: sleep and wake
+
+    @Test("Sleep hands the fans back at once; wake does not bring the speed back by itself")
+    func sleepWake() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        let pauses = r.bus.pauses
+        r.group.prepareForSleep()
+        #expect(r.bus.pauses == pauses)                                                 // no waiting before sleep
+        #expect(r.bus.writes.last == "Ftst=0")
+        #expect(r.group.afterWake() == true)                                            // a speed was held: the caller may set it again
+        #expect(r.withMacOS)
+        #expect(r.fanRecords == 0)
+        #expect(r.group.afterWake() == false)
+    }
+
+    @Test("After wake the speed returns only if the temperature rules pass")
+    func wakeThenHot() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        r.group.prepareForSleep(); _ = r.group.afterWake()
+        r.sensors.celsius = nil                                                         // sensors not answering right after wake
+        guard case .refused = r.group.apply(rpm: 3000, token: r.token) else { Issue.record("must refuse"); return }
+        #expect(r.withMacOS)
+        r.sensors.celsius = 45
+        #expect(r.group.apply(rpm: 3000, token: r.token) == .applied(3000))
+    }
+
+    @Test("A session that ended (expired authorization, Off) cannot set the fans")
+    func staleSession() {
+        let r = Rig()
+        let old = r.token
+        _ = r.core.turnOff(reason: "authorization expired")
+        if case .applied = r.group.apply(rpm: 3000, token: old) { Issue.record("a stale session must not write") }
+        #expect(r.withMacOS)
+        #expect(r.bus.writes.allSatisfy { $0 == "Ftst=0" })
+    }
+
+    // MARK: coordinator
+
+    @Test("A control that cannot be set again after the system moved it is given back, not left looking applied")
+    func failedReassert() {
+        let r = Rig()
+        _ = r.group.apply(rpm: 3000, token: r.token)
+        for i in 0..<2 { r.bus.values["F\(i)Md"] = 3; r.bus.values["F\(i)Tg"] = 0 }; r.bus.values["Ftst"] = 0
+        r.group.adapters.forEach { $0.wokeRecently = true }
+        r.sensors.celsius = nil                                                         // the re-assert is refused
+        let events = r.core.observe()
+        #expect(events.count == 2)
+        #expect(r.fanRecords == 0)
+        #expect(r.core.status().filter { $0.key.field == "fan.speed" }.allSatisfy { $0.state == .userOverride && $0.note.contains("could not be set again") })
+        #expect(r.withMacOS)
+    }
+}

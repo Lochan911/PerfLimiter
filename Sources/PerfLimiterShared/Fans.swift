@@ -11,6 +11,8 @@ public final class SMCFanBus: FanBus {
 public enum Fans {
     /// One driver per process, so the fans' original mode is remembered between calls.
     public static let driver = FanDriver(bus: SMCFanBus())
-    /// Hand the fans back to macOS above this chip temperature.
-    public static let guardCelsius = 100.0
+    /// PerfLimiter's own limits for a fixed fan speed (see FanGroup.swift).
+    public static let safety = FanSafety()
+    /// Hand the fans back to macOS at this chip temperature.
+    public static var guardCelsius: Double { safety.handBackAtCelsius }
 }

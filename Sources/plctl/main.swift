@@ -116,6 +116,18 @@ case "fan-lab":
     guard geteuid() == 0 else { print("fan-lab must run as root: sudo plctl fan-lab"); exit(1) }
     setvbuf(stdout, nil, _IOLBF, 0)
     let smc = SMC.shared
+    // The same temperature rules as the app: no test without a temperature, none on a warm chip.
+    let labProbe = TemperatureProbe()
+    let labSensors = { FanSensors(celsius: labProbe.maxCelsius(), pressure: ProcessInfo.processInfo.thermalState.rawValue >= 2 ? .serious : .nominal) }
+    if let why = Fans.safety.engageRefusal(labSensors()) { print("Not started: \(why)"); exit(1) }
+    /// True (after handing the fans back) when the test must stop for temperature reasons.
+    func tooWarm() -> Bool {
+        let s = labSensors()
+        guard s.celsius == nil || s.celsius! >= Fans.safety.handBackAtCelsius || s.pressure >= .serious else { return false }
+        print("Stopping: \(s.celsius.map { "chip at \(Int($0)) °C" } ?? "temperature unreadable") — handing the fans back.")
+        _ = smc.writeNumberCode("Ftst", 0)
+        return true
+    }
     let n = smc.fanCount
     let t0 = Date()
     func ts() -> String { String(format: "%5.1fs", Date().timeIntervalSince(t0)) }
@@ -149,6 +161,7 @@ case "fan-lab":
     for _ in 0..<20 {
         Thread.sleep(forTimeInterval: 1)
         print("\(ts())   \(state())")
+        if tooWarm() { exit(1) }
         if reclaimedAt == nil, got.contains(where: { smc.float("F\($0)Md") != 1 }) { reclaimedAt = Date().timeIntervalSince(t0); print("\(ts())   ^ the system took a fan back") }
     }
     if reclaimedAt != nil {
@@ -161,12 +174,13 @@ case "fan-lab":
                 if smc.float("F\(i)Md") == 1, smc.float("F\(i)Tg") != 3000 { line += " F\(i)Tg → \(w("F\(i)Tg", 3000))" }
             }
             print("\(ts())   \(line)  [\(state())]")
+            if tooWarm() { exit(1) }
             Thread.sleep(forTimeInterval: 1)
         }
     } else {
         print("\(ts()) E: it held. Changing the target to 3500 and watching 8 s")
         for i in got.sorted() { print("\(ts())   F\(i)Tg → \(w("F\(i)Tg", 3500))") }
-        for _ in 0..<8 { Thread.sleep(forTimeInterval: 1); print("\(ts())   \(state())") }
+        for _ in 0..<8 { Thread.sleep(forTimeInterval: 1); print("\(ts())   \(state())"); if tooWarm() { exit(1) } }
     }
     print("\(ts()) F: hand back")
     restore()

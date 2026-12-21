@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed (fan safety; tested with a simulated fan controller, not yet on hardware)
+- A missing or unreadable chip temperature was treated as a cool chip. A fixed fan speed is now refused
+  without a temperature reading, and handed back if the reading disappears while a speed is held.
+- The fans are taken from macOS only below 85 °C and with no thermal pressure reported by macOS. They are
+  handed back at 95 °C (two checks in a row) or as soon as macOS reports serious thermal pressure. These
+  are PerfLimiter's own conservative limits, not a statement about what is safe for a particular Mac.
+- All fans or none: if one fan refuses, every fan goes back to macOS (before, the others stayed fixed).
+- Sleep hands the fans back at once. After wake a fixed speed returns only when the app has checked in
+  again and the temperature rules pass (before, it was set again immediately).
+- Off, Quit and sleep no longer wait behind a fan controller that is still being switched (up to 20 s).
+- A hand-back that cannot be confirmed is retried every 5 seconds while other limits stay on (before, only after Off).
+- On Off the quick controls are given back first and the fans are confirmed last.
+- A control that cannot be set again after the system moved it is given back instead of staying listed as applied.
+- `plctl fan-lab` refuses to start without a temperature reading or on a warm chip, and stops if the chip gets hot.
+
 ## [2.0.0] — 2026-12-20
 
 A new control core: every change PerfLimiter makes is recorded, checked and given back.

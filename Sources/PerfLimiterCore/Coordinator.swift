@@ -266,8 +266,19 @@ public final class ControlCoordinator {
             case .none:
                 rec.lastCheck = clock.now; _ = put(rec, persist: false)
             case .systemAdaptation:
-                if reassert { try? ad.apply(rec.expected) }
-                rec.lastCheck = clock.now; _ = put(rec, persist: false)
+                guard reassert else { rec.lastCheck = clock.now; _ = put(rec, persist: false); break }
+                do {
+                    try ad.apply(rec.expected)
+                    rec.lastCheck = clock.now; _ = put(rec, persist: false)
+                } catch {
+                    // It could not be put back, so it must not go on looking applied: give it
+                    // back properly and say why.
+                    let item = restoreLocked(rec, mayHaveWritten: rec.expected)
+                    let why = "\(ad.descriptor.title) could not be set again (\(error)). PerfLimiter stopped managing it"
+                        + (item.outcome.isPending ? "; giving it back is still pending." : ".")
+                    stateLock.lock(); suspended[rec.key] = why; stateLock.unlock()
+                    out.append(note(rec.key, why))
+                }
             case .userOverride, .ambiguous:
                 drop(rec.key)
                 let why = cur.value == .systemManaged
@@ -299,7 +310,7 @@ public final class ControlCoordinator {
         invalidate(to: intent)
         writer.lock(); defer { writer.unlock() }
         var report = RestoreReport()
-        for rec in records.reversed() { report.items.append(restoreLocked(rec)) }
+        for rec in restoreOrder() { report.items.append(restoreLocked(rec)) }
         stateLock.lock()
         suspended.removeAll()
         _mode = file.records.isEmpty ? (intent == .disabled ? .disabled : .monitoring) : .recoveryPending
@@ -312,11 +323,17 @@ public final class ControlCoordinator {
 
     /// Try the unfinished restores again (Retry button, a display that came back, next launch).
     @discardableResult
+    ///
+    /// While a session is running only the unfinished restores are tried again: a control that
+    /// could not be given back must not have to wait for Off while the other controls stay on.
     public func retryPending() -> RestoreReport {
         writer.lock(); defer { writer.unlock() }
         var report = RestoreReport()
-        guard mode != .managing else { return report }
-        for rec in records.reversed() { report.items.append(restoreLocked(rec)) }
+        guard mode != .managing else {
+            for rec in records.reversed() where rec.phase == .restorePending { report.items.append(restoreLocked(rec)) }
+            return report
+        }
+        for rec in restoreOrder() { report.items.append(restoreLocked(rec)) }
         stateLock.lock()
         if file.records.isEmpty, _mode == .recoveryPending { _mode = file.intent == .disabled ? .disabled : .monitoring }
         persistLocked()
@@ -393,6 +410,13 @@ public final class ControlCoordinator {
         }
         drop(rec.key)
         return RestoreItem(key: rec.key, outcome: .restored(seen.value))
+    }
+
+    /// Newest first, but controls that are slow to give back come after the quick ones.
+    private func restoreOrder() -> [JournalRecord] {
+        let recs = Array(records.reversed())
+        func slow(_ r: JournalRecord) -> Bool { adapters[r.key]?.descriptor.restoreLast ?? false }
+        return recs.filter { !slow($0) } + recs.filter(slow)
     }
 
     private func verify(_ ad: ControlAdapter, wants: (Reading) -> Bool) -> Reading? {

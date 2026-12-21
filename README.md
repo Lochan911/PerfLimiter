@@ -33,7 +33,7 @@ Apple Silicon performance, with one switch back to macOS.</b></p>
 - **One switch back to macOS:** **Limit performance** off gives back everything PerfLimiter changed, and failsafes make sure a crash never leaves your Mac throttled. A setting you change yourself is never overwritten.
 - **Optimize (optional):** eases the controls you tick as the battery runs down. Off until you start it.
 - **Battery, history and hardware pages:** battery health facts, a 70 % charge reminder (a notification, not a charge limit), up to 7 days of local history, and a list of every device the Mac reports.
-- **Fan speed (experimental):** hold one fixed fan speed; macOS takes the fans back on Off, Quit, a crash or at 100 °C.
+- **Fan speed (experimental):** hold one fixed fan speed; macOS takes the fans back on Off, Quit, sleep, a crash, or when the chip gets hot.
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
 - **Honest about what's real:** the Neural Engine is read-only because macOS has no control for it, and every control says whether it is real or approximate.
 
@@ -70,7 +70,7 @@ within about 1 W. These figures were measured with version 1.1.0.
 | **CPU: Low Power Mode** | **Real**, single step | `pmset powermode 1` at CPU levels ≤ 50 % (you can change the threshold). It lowers clocks across the whole system. Your previous setting is restored afterwards. |
 | **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the 4 efficiency cores. |
 | **CPU: budget** | **Approximate** | Apple Silicon has no CPU clock or power cap that a third-party app can set. The CPU level is enforced as a CPU-time budget (*N %* of all cores). Apps that use more than their share are paused (SIGSTOP) and resumed (SIGCONT) within every 100 ms slice, the same way `cputhrottle` works. Total CPU usage follows the slider. Throttled apps stutter instead of running at a lower clock. |
-| **Fan speed** | **Experimental** | One fixed speed for all fans through the SMC (unlock, forced mode, target), clamped to the range the Mac reports. Tested on one Mac (Mac16,5); switching on takes about 8 s there. If the controller refuses, PerfLimiter says so and leaves the fans with macOS. |
+| **Fan speed** | **Experimental** | One fixed speed for all fans through the SMC (unlock, forced mode, target), clamped to the range the Mac reports. Tested on one Mac (Mac16,5); switching on takes about 8 s there. If the controller refuses, PerfLimiter says so and leaves the fans with macOS. It starts only when the chip temperature can be read and is below 85 °C, and hands the fans back at 95 °C, on macOS thermal pressure, before sleep, or if the temperature can no longer be read. These numbers are PerfLimiter's own conservative limits, not a safety guarantee for any Mac. |
 | **Display brightness ceiling** | **Experimental** | Built-in display only, through Apple's private DisplayServices. Any later brightness change, yours or automatic, makes PerfLimiter let go. |
 | **Neural Engine (NPU)** | **Read-only** | macOS offers no limit for the Neural Engine. Its power and an estimated activity level are shown only. |
 
