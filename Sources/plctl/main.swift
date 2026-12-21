@@ -84,6 +84,14 @@ case "set":
     show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
 case "off":
     show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!)
+case "prefs":
+    // Store slider positions without switching anything on (what the app does while it is off).
+    var c = HelperStatus.from(wait { helper().status(reply: $0) })!.config
+    guard !c.enabled else { print("Limits are on; use: plctl set"); exit(6) }
+    if let v = value("--cpu") { c.cpuLevel = v }
+    if let v = value("--gpu") { c.gpuLevel = v }
+    if args.contains("--unlink") { c.linked = false }
+    show(HelperStatus.from(wait { helper().apply(config: c.json(), reply: $0) })!)
 case "retry":
     show(HelperStatus.from(wait { helper().retryRestore(reply: $0) })!)
 case "selftest":

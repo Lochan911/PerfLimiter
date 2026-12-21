@@ -269,7 +269,9 @@ public final class ControlCoordinator {
                 rec.lastCheck = clock.now; _ = put(rec, persist: false)
             case .userOverride, .ambiguous:
                 drop(rec.key)
-                let why = "You changed \(ad.descriptor.title) to \(cur.value)\(ad.descriptor.unit). PerfLimiter stopped managing it and will leave it as it is."
+                let why = cur.value == .systemManaged
+                    ? "\(ad.descriptor.title) was handed back to macOS from outside PerfLimiter. PerfLimiter stopped managing it and will not put it back."
+                    : "You changed \(ad.descriptor.title) to \(cur.value)\(ad.descriptor.unit). PerfLimiter stopped managing it and will leave it as it is."
                 stateLock.lock(); suspended[rec.key] = why; stateLock.unlock()
                 out.append(note(rec.key, why))
             }
