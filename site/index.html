@@ -100,7 +100,7 @@
     <figure class="shot">
       <img src="./images/popover.png" width="300" height="593" fetchpriority="high"
            alt="PerfLimiter's menu-bar window on an M4 Max: the Limit performance switch, a linked CPU and GPU slider at 10 %, a read-only Neural Engine row, live CPU, GPU and Neural Engine usage graphs with power in watts, and chip temperature, chip power, RAM, fan, whole-Mac power and battery readings.">
-      <figcaption>Real screenshot from version 1.1 on an M4 Max. Version 2.0 looks slightly different.</figcaption>
+      <figcaption>Real screenshot from version 1.1 on an M4 Max. Versions 2.0 and 2.1 look slightly different (2.1 adds a Fans row).</figcaption>
     </figure>
   </div>
 </section>
@@ -205,7 +205,7 @@
         <h3>Limitations</h3>
         <ul id="bench-notes">
           <li>Measured on one Mac only (M4 Max). Other M-series chips have not been measured.</li>
-          <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0.0, but the numbers were not measured again.</li>
+          <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0 and 2.1, but the numbers were not measured again.</li>
         </ul>
         <p class="small muted">Full method and every row are in <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>. Repeat the tests on your own Mac with <code>scripts/benchmark.sh</code>, and share them with a <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue.</p>
       </div>
@@ -251,15 +251,15 @@
 
     <div class="grid-2" style="margin-top:20px">
       <article class="card" id="fan-control" aria-labelledby="fan-h">
-        <p><span class="tag tag-approx">Experimental</span></p>
-        <h3 id="fan-h">Fixed fan speed <span class="small muted">(new in 2.0)</span></h3>
-        <p>Off by default. You can hold all fans at one fixed speed, inside the range your Mac reports. It is held only while <strong>Limit performance</strong> is on, and macOS stops adjusting the fans while it is held.</p>
+        <p><span class="tag tag-real">Updated in 2.1</span></p>
+        <h3 id="fan-h">Fan speed: Auto or Custom</h3>
+        <p>Auto by default: macOS runs the fans. Choose <strong>Custom</strong> to hold them at a speed you set, one for all fans or one per fan, inside the range your Mac reports. It works by itself, with or without <strong>Limit performance</strong>, and macOS stops adjusting the fans while it is held.</p>
         <ul>
           <li><strong>A speed that is too low makes the Mac run hotter and slower under load.</strong></li>
-          <li>The fans go back to macOS on Off, on Quit, if the app crashes, and when the chip reads 100&nbsp;°C or more on two checks five seconds apart. If the helper itself is killed, macOS restarts it and it then hands the fans back; that path was not tested with fans.</li>
-          <li>Tested on one Mac only (MacBook Pro, M4 Max). If a Mac's fan controller refuses, PerfLimiter says so and leaves the fans with macOS.</li>
-          <li>Not tested: sleep and wake with a fixed speed, and the 100&nbsp;°C hand-back on a really hot chip.</li>
-          <li><strong>Known problems in 2.0.0:</strong> nothing checks the temperature before a fixed speed is switched on; if the chip temperature cannot be read, the 100&nbsp;°C hand-back cannot work; the fans are not handed back before sleep, and the speed is set again right after wake; if one fan refuses, the other can stay at the fixed speed; and Off may have to wait several seconds behind a fan change. Fixes are written and being tested. They are not in any release yet.</li>
+          <li>A fixed speed starts only when the chip temperature can be read and is below 85&nbsp;°C. The fans go back to macOS when you choose Auto, on Quit, if the app crashes, before sleep, at 95&nbsp;°C, when macOS reports thermal pressure, and if the temperature can no longer be read. After that they stay on Auto until you choose Custom again, also after a restart.</li>
+          <li>Tested on the real fans of one Mac only (MacBook Pro, M4 Max): taking the fans takes about 10 seconds, a new speed is reached in 2 to 3 seconds. If a Mac's fan controller refuses, PerfLimiter says so and leaves the fans with macOS.</li>
+          <li>Not tested on real hardware: sleep and wake with a fixed speed, and the temperature hand-backs on a really hot chip. Those were checked with a simulated fan controller only.</li>
+          <li>The fan problems of 2.0.0 that were listed here (no temperature check before starting, no hand-back before sleep, one fan staying fixed when the other refused, Off waiting behind a fan change) are fixed in 2.1.0.</li>
         </ul>
       </article>
       <article class="card" id="core-20" aria-labelledby="core-h">
@@ -318,7 +318,7 @@
         <caption id="compat-caption">Support status by Mac</caption>
         <thead><tr><th scope="col">Mac</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page. The only Mac 2.0 has been tested on.</td></tr>
+          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page. The only Mac 2.0 and 2.1 have been tested on.</td></tr>
           <tr><th scope="row">Other Apple Silicon: M1, M2, M3, M4, M5 families</th><td><span class="tag tag-approx">Not yet tested</span></td><td>The app reads what the chip offers instead of assuming it, and shows a control as read-only where it is missing. But 2.0 has only been run on the Mac above, and fan control has only been tested there. <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Share yours</a>.</td></tr>
           <tr><th scope="row">Intel Macs</th><td><span class="tag tag-none">Not supported</span></td><td>PerfLimiter needs Apple Silicon.</td></tr>
         </tbody>
@@ -371,7 +371,7 @@
         <ul>
           <li>Set or remove the GPU power target</li>
           <li>Switch macOS Low Power Mode</li>
-          <li>Hold the fans at one fixed speed inside their reported range, and hand them back to macOS</li>
+          <li>Hold each fan at a fixed speed inside its reported range, and hand the fans back to macOS</li>
           <li>Pause, resume and change the priority of non-system processes owned by ordinary users</li>
           <li>Run <code>powermetrics</code> to read power figures</li>
         </ul>
@@ -396,10 +396,10 @@
       <ul>
         <li>If the app quits or crashes, the helper gives back everything it changed.</li>
         <li>If no app or <code>plctl</code> checks in, the helper stops managing by itself.</li>
-        <li>A fixed fan speed is handed back to macOS when the chip reads 100&nbsp;°C or more twice in a row. This was not tested on a hot chip and has <a href="#fan-control">known problems in 2.0.0</a>.</li>
+        <li>A fixed fan speed is handed back to macOS when the chip reads 95&nbsp;°C or more twice in a row, when macOS reports thermal pressure, or when the temperature can no longer be read. This was checked with a simulated fan controller, not on a hot chip.</li>
         <li>If the helper is killed, a watchdog resumes every paused app.</li>
         <li>If the helper restarts 4 times within 2 minutes, it enters safe mode and releases everything.</li>
-        <li>On shutdown or uninstall, the helper releases its live limits before it exits. One exception: if <strong>Resume limits after a normal restart</strong> is on and limits are still on when the helper stops, Low Power Mode and a fixed fan speed are left in place for the next start.</li>
+        <li>On shutdown or uninstall, the helper releases its live limits before it exits. One exception: if <strong>Resume limits after a normal restart</strong> is on and limits are still on when the helper stops, Low Power Mode is left in place for the next start. A fixed fan speed is always handed back, and since 2.1 it never starts again by itself.</li>
         <li>Not covered: a sudden power loss can leave Low Power Mode changed until the helper next starts, and if the helper and its watchdog are killed at the same moment, a paused app stays paused until macOS restarts the helper.</li>
       </ul>
       <p class="small muted" style="margin:0">Report security problems privately, as described in the <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/SECURITY.md">security policy</a>.</p>
@@ -421,11 +421,11 @@
       </details>
       <details>
         <summary>Will it hurt my Mac?</summary>
-        <div class="a"><p>The GPU and CPU limits only lower things. PerfLimiter never overclocks and never raises anything above what macOS allows, and failsafes give the limits back if the app crashes. If the helper crashes, macOS restarts it and it then gives them back.</p><p>The optional <strong>fixed fan speed</strong> is different: it takes the fans away from macOS, and a speed that is too low makes the Mac run hotter and slower under load. It is off by default, experimental, and tested on one Mac only. macOS still slows the chip to protect it, and PerfLimiter hands the fans back at 100&nbsp;°C, but that hand-back has not been tested on a really hot chip.</p><p>PerfLimiter uses undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
+        <div class="a"><p>The GPU and CPU limits only lower things. PerfLimiter never overclocks and never raises anything above what macOS allows, and failsafes give the limits back if the app crashes. If the helper crashes, macOS restarts it and it then gives them back.</p><p>The optional <strong>fixed fan speed</strong> is different: it takes the fans away from macOS, and a speed that is too low makes the Mac run hotter and slower under load. The fans stay on Auto until you choose Custom, and it has been tested on one Mac only. macOS still slows the chip to protect it, and PerfLimiter hands the fans back at 95&nbsp;°C, but that hand-back has not been tested on a really hot chip.</p><p>PerfLimiter uses undocumented Apple interfaces, so a future macOS update may change them; the app then shows that control as unavailable. Use it at your own risk.</p></div>
       </details>
       <details>
         <summary>How do I turn it off?</summary>
-        <div class="a"><p>Switch off <strong>Limit performance</strong> in the menu, or run <code>plctl off</code>. That removes the GPU cap, restores your previous Low Power Mode settings, hands the fans back to macOS, puts the display brightness back (the app does that part, so with <code>plctl off</code> it happens only while the app is open), resumes every paused app and stops the pause/resume loop. A setting you changed yourself while PerfLimiter was on is left as you set it. Quitting the app does the same. To remove it completely, use <strong>Settings → Helper → Uninstall…</strong> and delete the app.</p></div>
+        <div class="a"><p>Switch off <strong>Limit performance</strong> in the menu. That removes the GPU cap, restores your previous Low Power Mode settings, puts the display brightness back, resumes every paused app and stops the pause/resume loop. A setting you changed yourself while PerfLimiter was on is left as you set it.</p><p>Since 2.1 the fans are their own control: a speed you set under <strong>Fans → Custom</strong> stays until you choose <strong>Auto</strong>. <strong>Quit &amp; restore</strong> and <code>plctl off</code> give back everything at once, the fans included (the display brightness is put back by the app, so with <code>plctl off</code> that part happens only while the app is open). To remove it completely, use <strong>Settings → Helper → Uninstall…</strong> and delete the app.</p></div>
       </details>
       <details>
         <summary>Does it limit the Neural Engine?</summary>
@@ -449,11 +449,11 @@
       </details>
       <details>
         <summary>Do the limits survive sleep and restart?</summary>
-        <div class="a"><p><strong>Restart:</strong> not by default. Since 2.0 the limits stay off after a restart unless you switch on <strong>Settings → General → Resume limits after a normal restart</strong>. They never come back after Off, after quitting the app, a crash or an unfinished restore. This switch has not been tested on a real restart.</p><p><strong>Sleep:</strong> every paused app is resumed before sleep. A fixed fan speed is not handed back before sleep in 2.0.0. Sleep and wake have not been tested with 2.0 yet, so check the menu after waking.</p></div>
+        <div class="a"><p><strong>Restart:</strong> not by default. Since 2.0 the limits stay off after a restart unless you switch on <strong>Settings → General → Resume limits after a normal restart</strong>. They never come back after Off, after quitting the app, a crash or an unfinished restore. This switch has not been tested on a real restart.</p><p><strong>Sleep:</strong> every paused app is resumed before sleep. Since 2.1 a fixed fan speed is handed back before sleep, and it returns after waking only once the app has checked in and the temperature rules pass. Sleep and wake have not been tested on real hardware yet, so check the menu after waking.</p></div>
       </details>
       <details>
-        <summary>What has not been tested in 2.0?</summary>
-        <div class="a"><p>2.0 was tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the 100&nbsp;°C fan hand-back on a hot chip, the charge reminder's system notification, external displays, and fan control on any other Mac.</p><p>The app's own cost is also higher than it should be: about 3 % of one CPU core with its windows closed, and 10–25 % while its menu-bar panel is open. The settings window was not measured. On top of that, while the app is open the helper used up to 3 % and Apple's power sampler that it runs about 3.6 % of one core (15-minute test, windows closed).</p></div>
+        <summary>What has not been tested?</summary>
+        <div class="a"><p>2.0 and 2.1 were tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the fan hand-back on a hot chip (checked with a simulated fan controller), which fan is the left and which the right one, the charge reminder's system notification, external displays, and fan control on any other Mac.</p><p>The app's own cost: in 2.1 about 0.1 % of one CPU core with its windows closed (2.0.0: about 3 %) and about 2 to 3 % with a Settings tab open, measured before the fan control was added. The open menu-bar panel was not measured again (2.0.0: 10–25 %). While the app is open the helper still uses up to 3 % and Apple's power sampler that it runs about 3.6 % of one core (15-minute test, windows closed).</p></div>
       </details>
       <details>
         <summary>Is it really free?</summary>
