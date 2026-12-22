@@ -1,7 +1,7 @@
 WEBVTT
 
 00:00.000 --> 00:03.000 line:88%
-The PerfLimiter menu opens from the gauge in the menu bar.
+A metal gauge closes and becomes the gauge icon in the menu bar. The PerfLimiter menu opens.
 
 00:03.000 --> 00:06.300 line:88%
 CPU and GPU are unlinked. The GPU slider moves to 50%.
@@ -10,7 +10,7 @@ CPU and GPU are unlinked. The GPU slider moves to 50%.
 Limit performance is switched on. The CPU has no limit.
 
 00:08.000 --> 00:11.500 line:88%
-Power: 67.1 W with limits off, 33.4 W at 50%.
+Average GPU power: 67.1 W with limits off, 33.4 W at 50%.
 
 00:11.500 --> 00:15.000 line:88%
 Throughput: 2,382 GFLOP/s with limits off, 1,883 at 50%.
@@ -18,8 +18,8 @@ Throughput: 2,382 GFLOP/s with limits off, 1,883 at 50%.
 00:15.000 --> 00:19.000 line:88%
 Limit performance is switched off. macOS manages CPU and GPU again.
 
-00:19.000 --> 00:21.500 line:88%
+00:19.000 --> 00:22.000 line:88%
 Settings → Check shows a Check now button.
 
-00:21.500 --> 00:24.000 line:88%
+00:22.000 --> 00:24.000 line:88%
 PerfLimiter. Free for Apple Silicon.

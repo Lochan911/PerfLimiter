@@ -23,6 +23,7 @@ const price = () => Object.fromEntries(['bitcoin', 'ethereum', 'solana', 'binanc
 let failed = 0, passed = 0;
 const is = (ok, name, extra = '') => { if (ok) passed++; else { failed++; console.log(`  FAIL ${name} ${extra}`); } };
 const only = process.env.ONLY;
+let skipped = 0;
 
 for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], ['webkit', webkit, {}]]) {
   const browser = await type.launch(opts);
@@ -67,7 +68,7 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
       // 200% zoom of a 1280 px window leaves 640 CSS px; 400% leaves 320.
       for (const w of [640, 320]) { const t = await open('', { ctx: { viewport: { width: w, height: 360 } } }); await ready(t); is(await t.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `zoomed to ${w}px`); await t.done(); }
       const t = await open();
-      is(await t.p.evaluate(() => ['.hero [data-download]', '.hero .facts', '.popover img'].every((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }) && document.querySelector('.hero [data-download]').getBoundingClientRect().bottom < innerHeight), 'action, requirements and interface visible at 1280x720');
+      is(await t.p.evaluate(() => ['.hero [data-download]', '.hero .facts', '.poster img'].every((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }) && document.querySelector('.hero [data-download]').getBoundingClientRect().bottom < innerHeight), 'action, requirements and interface visible at 1280x720');
       await t.done();
     },
     async release() {
@@ -140,17 +141,17 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
     },
     async film() {
       const t = await open(); await ready(t);
-      is(await t.p.evaluate(() => { const v = document.querySelector('#player'); return v.preload === 'none' && v.controls && v.playsInline && v.paused && v.readyState === 0 && v.poster.endsWith('demo-poster.jpg'); }), 'nothing loads or plays by itself');
+      is(await t.p.evaluate(() => { const v = document.querySelector('#player'); return v.preload === 'none' && (v.controls || !document.querySelector('#big-play').hidden) && v.playsInline && v.paused && v.readyState === 0 && v.poster.endsWith('demo-poster.jpg'); }), 'nothing loads or plays by itself');
       await t.p.click('[data-play]');
       await t.p.waitForFunction(() => document.querySelector('#player').currentTime > 0.4, null, { timeout: 15000 });
       const r = await t.p.evaluate(async () => {
         const v = document.querySelector('#player'), at = (s) => new Promise((ok) => { v.addEventListener('seeked', () => ok(v.currentTime), { once: true }); v.currentTime = s; });
-        v.pause(); const out = { d: v.duration, w: v.videoWidth, h: v.videoHeight, a: await at(12), b: await at(21), c: await at(2) };
+        v.pause(); const out = { controls: v.controls && document.querySelector('#big-play').hidden, d: v.duration, w: v.videoWidth, h: v.videoHeight, a: await at(12), b: await at(21), c: await at(2) };
         const tr = v.textTracks[0]; tr.mode = 'showing'; await new Promise((ok) => setTimeout(ok, 500)); out.cues = tr.cues?.length;
         await at(23.8); await v.play(); await new Promise((ok) => v.addEventListener('ended', ok, { once: true })); await v.play(); out.again = v.currentTime < 5; v.pause(); return out;
       });
       is(Math.abs(r.d - 24) < 0.1 && r.w === 1920 && r.h === 1080, 'film is 24 s, 1920x1080', JSON.stringify(r));
-      is(Math.abs(r.a - 12) < 0.1 && Math.abs(r.b - 21) < 0.1 && Math.abs(r.c - 2) < 0.1, 'film seeks'); is(r.cues === 8, 'captions', String(r.cues)); is(r.again, 'film replays');
+      is(Math.abs(r.a - 12) < 0.1 && Math.abs(r.b - 21) < 0.1 && Math.abs(r.c - 2) < 0.1, 'film seeks'); is(r.cues === 8, 'captions', String(r.cues)); is(r.controls, 'the film has its controls once it plays'); is(r.again, 'film replays');
       is(!t.seen.errors.length, 'film has no errors', t.seen.errors.join()); await t.done();
       const b = await open('', { allowErrors: true, routes: (c) => c.route('**/*.mp4', (x) => x.abort()) }); await ready(b); await b.p.click('[data-play]'); await b.p.locator('#film-error').waitFor({ state: 'visible' }); is(true, 'message when the film cannot load'); await b.done();
     },
@@ -215,5 +216,89 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
   console.log(`${name} ${browser.version()}: ${passed} checks passed so far, ${failed} failed`);
   await browser.close();
 }
+if (!only || only.split(',').includes('tour')) await tour();
 server.close();
 process.exit(failed ? 1 : 0);
+
+/* The 3D tour with normal motion, in Chrome on real graphics hardware. Without hardware these checks are reported as skipped, never as passed. */
+async function tour() {
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] }), was = [passed, failed];
+  const open = async (url = '', { view = [1440, 900], ctx = {}, routes, wait = true, errors = [] } = {}) => {
+    const c = await browser.newContext({ viewport: { width: view[0], height: view[1] }, ...ctx }), seen = [];
+    await c.route((u) => /^https?:/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(good) }));
+    if (routes) await routes(c);
+    const p = await c.newPage(); p.on('pageerror', (e) => seen.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !errors.some((x) => m.text().includes(x))) seen.push(m.text()); });
+    await p.goto(base + url, { waitUntil: 'load' }); if (wait) await p.waitForFunction(() => document.documentElement.dataset.scene === 'ready', null, { timeout: 15000 });
+    const go = async (at, ms = 160) => { await p.evaluate((a) => scrollTo({ top: window.perflimiterTour.depth(a), behavior: 'instant' }), at); await p.waitForTimeout(ms); };
+    const chosen = async (k) => (await p.waitForTimeout(80), p.evaluate((x) => { const n = document.querySelector(`[data-try=${x}] [aria-pressed=true]`); return n?.dataset.set; }, k));
+    const place = () => p.evaluate(() => window.perflimiterTour.place());
+    // A plain mouse click. Playwright's own click first scrolls the page for elements in the sticky header, which a visitor's mouse never does.
+    const press = async (q) => { const r = await p.locator(q).boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+    const still = async () => { let a = -1; for (let i = 0; i < 40; i++) { const b = await p.evaluate(() => scrollY); if (a === b) return; a = b; await p.waitForTimeout(80); } };
+    return { p, c, seen, go, chosen, place, still, press, done: async (label) => { is(!seen.length, `tour: no errors ${label}`, seen.join(' | ')); await c.close(); } };
+  };
+  { const c = await browser.newPage(); const hard = await c.evaluate(() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })); await c.close(); if (!hard) { console.log('tour: SKIPPED, this computer offers no hardware 3D'); skipped++; await browser.close(); return; } }
+  const parts = {
+    async thresholds() {
+      const t = await open(); const n = await t.p.evaluate(() => history.length);
+      const edges = [['gpu', 0.15, '100', '80'], ['gpu', 0.21, '80', '50'], ['gpu', 0.32, '50', '30'], ['cpu', 0.45, '100', '50'], ['fans', 0.56, 'auto', '2400'], ['fans', 0.59, '2400', '3200'], ['fans', 0.62, '3200', '4200'], ['fans', 0.66, '4200', 'auto'], ['llm', 0.785, '100', '30']];
+      for (const [k, at, a, b] of edges) { await t.go(at - 0.002); const x = await t.chosen(k); await t.go(at + 0.002); const y = await t.chosen(k); await t.go(at - 0.002); const z = await t.chosen(k); is(x === a && y === b && z === a, `tour: ${k} changes at ${at} and back`, [x, y, z].join()); }
+      // Printed figures are always one measured row, never something in between.
+      const rows = data.gpu.map((r) => `${r.power_w.toFixed(1)}|${r.gflops.toLocaleString('en-US')}`); let odd = '';
+      for (let at = 0.12; at < 0.35; at += 0.006) { await t.go(at, 30); const v = await t.p.evaluate(() => ['power_w', 'gflops'].map((k) => document.querySelector(`#gpu [data-v=${k}]`).textContent).join('|')); if (!rows.includes(v)) odd += ` ${v}`; }
+      is(!odd, 'tour: only measured figures while scrolling', odd);
+      is(await t.p.evaluate(() => history.length) === n, 'tour: scrolling adds no history'); await t.done('thresholds');
+    },
+    async moving() {
+      const t = await open(); await t.go(0.26, 300);
+      await t.p.click('[data-step="1"]'); await t.still(); is(await t.p.evaluate(() => location.hash) === '#cpu' && Math.abs(await t.place() - 0.428) < 0.01 && await t.p.evaluate(() => document.activeElement.closest('#cpu') !== null), 'tour: next goes to CPU and moves focus', String(await t.place()));
+      await t.press('.site-head [data-index]'); await t.p.click('#index [href="#hand-back"]'); await t.still(); await t.p.waitForTimeout(450);
+      is(Math.abs(await t.place() - 0.876) < 0.01 && !(await t.p.evaluate(() => document.querySelector('#index').open)), 'tour: chapter list jumps far', String(await t.place()));
+      await t.p.goBack(); await t.still(); await t.p.waitForTimeout(500); is(await t.p.evaluate(() => location.hash) === '#cpu' && Math.abs(await t.place() - 0.428) < 0.03, 'tour: Back returns to CPU', String(await t.place()));
+      await t.p.goForward(); await t.still(); await t.p.waitForTimeout(500); is(Math.abs(await t.place() - 0.876) < 0.03, 'tour: Forward works', String(await t.place()));
+      await t.press('.site-head [data-index]'); is(await t.p.evaluate(() => document.querySelector('#index').contains(document.activeElement) && document.activeElement.getAttribute('aria-current') === 'location'), 'tour: list opens at the current chapter');
+      await t.p.keyboard.press('Escape'); is(await t.p.evaluate(() => !document.querySelector('#index').open && document.activeElement.matches('[data-index]')), 'tour: Escape closes the list and gives focus back');
+      await t.go(0, 400); await t.p.click('[data-spot=fans]'); await t.still(); await t.p.waitForTimeout(450); is(Math.abs(await t.place() - 0.553) < 0.01, 'tour: the fan itself opens Fans', String(await t.place()));
+      await t.done('moving');
+      const d = await open('#local-ai'); await d.p.waitForTimeout(400); is(Math.abs(await d.place() - 0.757) < 0.02, 'tour: address opens Local AI', String(await d.place())); await d.done('address');
+      const s = await open('?workload=llm&level=30#demo'); await s.p.locator('#lab').waitFor({ state: 'visible' }); await s.p.waitForTimeout(400); is(await s.p.isChecked('[name=workload][value=llm]') && await s.p.evaluate(() => { const r = document.querySelector('#demo').getBoundingClientRect(); return r.top > -10 && r.top < 260; }), 'tour: shared local AI result lands on the example'); await s.done('shared link');
+    },
+    async holding() {
+      const t = await open(); await t.go(0.26, 300);
+      const top = () => t.p.evaluate(() => document.querySelector('#gpu-title, #gpu h2').getBoundingClientRect().top), h = await top(); await t.p.click('[data-try=gpu] [data-set="30"]'); await t.p.waitForTimeout(150); is(Math.abs(await top() - h) < 1.5, 'tour: choosing a setting moves no text', `${h} ${await top()}`); is(await t.chosen('gpu') === '30' && await t.p.isVisible('[data-try=gpu] [data-resume]'), 'tour: a chosen setting holds');
+      await t.p.mouse.wheel(0, 60); await t.p.waitForTimeout(250); await t.go(0.17); is(await t.chosen('gpu') === '30' && (await t.p.textContent('#gpu [data-v=power_w]')) === '20.1', 'tour: and survives scrolling');
+      await t.p.click('[data-try=gpu] [data-resume]'); is(await t.chosen('gpu') === '80' && !(await t.p.isVisible('[data-try=gpu] [data-resume]')), 'tour: Resume tour follows the page again');
+      await t.p.click('[data-try=gpu] [data-set="50"]'); await t.p.click('[data-try=gpu] [data-reset]'); is(await t.chosen('gpu') === '100', 'tour: Reset example turns limits off');
+      await t.go(0.44); await t.go(0.26); is(await t.chosen('gpu') === '50', 'tour: leaving the chapter ends the hold');
+      await t.go(0.553, 300); await t.p.focus('[data-try=fans] [data-set="4200"]'); await t.p.keyboard.press('Enter'); is(await t.chosen('fans') === '4200', 'tour: fan target by keyboard'); await t.p.waitForTimeout(500);
+      const a = await t.p.evaluate(() => window.perflimiterTour.fan()); await t.p.waitForTimeout(300); is(await t.p.evaluate(() => window.perflimiterTour.fan()) > a, 'tour: the fans turn at a chosen target'); await t.done('holding');
+    },
+    async resting() {
+      const t = await open();
+      for (const at of [0, 0.26, 0.48, 0.8, 0.9, 1]) { await t.go(at, at === 0.8 ? 5200 : 1900); const a = await t.p.evaluate(() => window.perflimiterTour.drawn()); await t.p.waitForTimeout(500); const b = await t.p.evaluate(() => window.perflimiterTour.drawn()); is(a === b, `tour: drawing stops when nothing moves at ${at}`, `${b - a} frames`); }
+      await t.p.locator('#faq').scrollIntoViewIfNeeded(); await t.p.waitForTimeout(400); const a = await t.p.evaluate(() => window.perflimiterTour.drawn()); await t.p.mouse.wheel(0, 200); await t.p.waitForTimeout(500); is(a === await t.p.evaluate(() => window.perflimiterTour.drawn()), 'tour: nothing is drawn further down the page');
+      await t.go(0.6, 500); const p1 = await t.place(); await t.p.setViewportSize({ width: 1180, height: 760 }); await t.p.waitForTimeout(500); is(Math.abs(await t.place() - p1) < 0.02 && await t.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'tour: resizing keeps the place', `${p1} ${await t.place()}`); await t.done('resting');
+    },
+    async fallback() {
+      let t = await open('', { wait: false, errors: ['ERR_FAILED', 'Failed to load'], routes: (c) => c.route('**/instrument.bin', (r) => r.abort()) }); await t.p.waitForFunction(() => document.documentElement.classList.contains('no3d'), null, { timeout: 8000 });
+      is(await t.p.evaluate(() => { const i = document.querySelector('.poster img'); return i.complete && i.naturalWidth > 0 && getComputedStyle(i).visibility === 'visible' && !document.documentElement.classList.contains('live'); }) && await t.p.isVisible('.still img >> nth=0'), 'tour: a failed model leaves the pictures'); await t.done('failed model');
+      t = await open(); await t.go(0.6, 400); await t.p.evaluate(() => document.querySelector('#scene').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await t.p.waitForFunction(() => document.documentElement.classList.contains('no3d'), null, { timeout: 5000 }); await t.p.waitForTimeout(300);
+      is(await t.p.evaluate(() => { const r = document.querySelector('#fans').getBoundingClientRect(); return !document.documentElement.classList.contains('live') && r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.3; }), 'tour: a lost graphics context keeps the reader at Fans', await t.p.evaluate(() => JSON.stringify(document.querySelector('#fans').getBoundingClientRect()))); await t.done('lost context');
+      t = await open(); await t.p.locator('#motion').scrollIntoViewIfNeeded(); await t.p.click('#motion'); is(await t.p.evaluate(() => !document.documentElement.classList.contains('live')) && (await t.p.textContent('#motion')).includes('3D'), 'tour: simple view on request');
+      await t.p.reload(); await t.p.waitForTimeout(300); is(await t.p.evaluate(() => !document.documentElement.classList.contains('live') && !performance.getEntriesByType('resource').some((r) => r.name.includes('scene.js'))), 'tour: simple view is remembered and loads no 3D');
+      await t.p.locator('#motion').scrollIntoViewIfNeeded(); await t.p.click('#motion'); await t.p.waitForFunction(() => document.documentElement.dataset.scene === 'ready', null, { timeout: 15000 }); is(true, 'tour: and can be turned back on'); await t.done('simple view');
+      t = await open('', { ctx: { reducedMotion: 'reduce' }, wait: false }); await t.p.waitForTimeout(300); is(await t.p.evaluate(() => !document.documentElement.classList.contains('live') && !performance.getEntriesByType('resource').some((r) => r.name.includes('scene.js'))), 'tour: reduced motion loads no 3D'); await t.done('reduced motion');
+    },
+    async reading() {
+      await Promise.all([[1440, 900], [1280, 720], [768, 1024], [390, 844], [360, 800]].map(async (view) => {
+        const t = await open('', { view, ctx: view[0] < 700 ? { hasTouch: true } : {} }), label = view.join('x'); let out = '';
+        if (view[0] === 1440 || view[0] === 390) { await t.p.evaluate(axe); for (const at of [0, 0.26, 0.6, 0.905, 1]) { await t.go(at, 500); const v = await t.p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target).join(' ')}`)); if (v.length) out += ` ${at} ${v.join(' ')}`; } is(!out, `tour: accessibility ${label}`, out); }
+        // Every chapter's words and buttons fit between the header and the chapter arrows.
+        let tight = ''; for (const [id, at] of [['gpu', 0.26], ['cpu', 0.48], ['fans', 0.6], ['local-ai', 0.8], ['hand-back', 0.905]]) { await t.go(at, 120); const r = await t.p.evaluate((i) => { const c = [...document.querySelector(`#${i} .copy`).children].filter((n) => n.offsetHeight), a = c[0].getBoundingClientRect(), z = c.at(-1).getBoundingClientRect(), rail = document.querySelector('#rail').getBoundingClientRect(); return [Math.round(a.top), Math.round(z.bottom), Math.round(rail.top)]; }, id); if (r[0] < 62 || r[1] > r[2] + 2) tight += ` ${id}:${r.join('/')}`; }
+        is(!tight, `tour: words fit ${label}`, tight); is(await t.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `tour: no sideways scroll ${label}`); await t.done(label);
+      }));
+    },
+  };
+  const part = process.env.PART; await Promise.all(Object.entries(parts).filter(([k]) => !part || part === k).map(([k, f]) => f().catch((e) => is(false, `tour ${k} stopped`, e.message.split('\n').slice(0, 4).join(' ')))));
+  console.log(`tour in chrome ${browser.version()}: ${passed - was[0]} passed, ${failed - was[1]} failed`); await browser.close();
+}

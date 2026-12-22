@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#0d0e0e}canvas{display:block}</style><canvas id="c"></canvas><script type="module">
+import { createWorld } from '/PerfLimiter/assets/js/scene.js'; import * as tl from '/PerfLimiter/assets/js/timeline.js';
+const w = await createWorld(document.querySelector('#c'), { base: '/PerfLimiter/assets/scene/', menu: '/PerfLimiter/assets/img/menu.webp' }); window.w = w; window.tl = tl;
+const ratio = { 100: [1, 1], 80: [53.2/67.1, 2240/2382], 50: [33.4/67.1, 1883/2382], 30: [20.1/67.1, 1474/2382] };
+window.frame = (p, W, H, over = {}) => { const c = document.querySelector('#c'); c.style.width = `${W}px`; c.style.height = `${H}px`; w.resize(W, H, devicePixelRatio); const tall = W / H < 0.9, [a, b] = ratio[tl.stepAt('gpu', p)];
+  w.draw({ cam: tl.cameraAt(p, tall, W / H), ...tl.mechanics(p), power: a, work: b, fan: 0.3 + p * 9, read: 0.72, write: 0.96, readAt: 0.2, writeAt: 0.3, px: 0, py: 0, ...over }); return w.info.render; };
+window.ok = true;
+</script>

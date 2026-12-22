@@ -1,10 +1,12 @@
 # PerfLimiter website
 
-`site/` is published at <https://openiteration.github.io/PerfLimiter/>. Plain HTML, CSS and small JavaScript modules, with no build step. This folder holds the tools around it and is never published.
+`site/` is published at <https://openiteration.github.io/PerfLimiter/>. Plain HTML, CSS and small JavaScript modules. Only the 3D scene has a build step, and its results are kept in `site/`. This folder holds the tools around it and is never published.
 
 | Path | What it is |
 | --- | --- |
 | `site/index.html`, `assets/home.css`, `assets/js/` | Home page. `demo.js` is the measured example, `support.js` the tip box, `lib.js` shared helpers |
+| `site/assets/tour.css`, `assets/js/{mode,tour,timeline}.js` | The tour. `mode.js` chooses 3D or the simple view before the first paint, `timeline.js` holds cameras and steps as plain numbers, `tour.js` connects them to the page |
+| `web/scene/` | Source of the 3D instrument: `build.py` (Blender), `pack.mjs`, `src/world.js` (three.js), `shots.mjs` (still pictures) |
 | `site/guide.html`, `assets/guide.css`, `assets/js/guide.js` | User guide |
 | `site/data/benchmarks.json` | The measured results. The tables in both pages must match it; `check.py` compares them |
 | `Resources/donate/wallets.json`, `qr/` | The only source of addresses. The site never contains one itself |
@@ -22,23 +24,44 @@ node web/serve.mjs           # http://127.0.0.1:8942/PerfLimiter/
 Browser tests need the tools once: `cd web && npm install && npx playwright install webkit`, plus Google Chrome.
 
 ```sh
-node web/test.mjs            # Chrome and WebKit; ONLY=support runs one group
+node web/timeline.test.mjs   # cameras, steps and reversals, without a browser
+node web/test.mjs            # Chrome and WebKit; ONLY=support runs one group, ONLY=tour the 3D tour
 ```
+
+The `tour` group needs a computer with hardware graphics. Without it, the group says it was skipped.
 
 The tests answer every GitHub and CoinGecko request with a fixture and never send money.
 For Lighthouse, start the preview and run `web/node_modules/.bin/lighthouse http://127.0.0.1:8942/PerfLimiter/`. GitHub allows 60 anonymous API requests an hour per address. After that it answers 403, the page keeps its plain download links, and Lighthouse reports a console error.
 
+## The instrument
+
+One model made by a script, so every part can be rebuilt and reviewed as text. Units are centimetres, Z is up.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python web/scene/build.py -- --out build/scene   # Blender 5.3.1
+node web/scene/pack.mjs          # quantizes and gzips the model, bundles three.js; --code for the code alone
+web/stage.sh
+node web/scene/look.mjs build/look 1440x900 0 .137 .26 .428 .553 .757 .876 1   # contact sheet of the camera path
+node web/scene/shots.mjs         # still pictures for the first paint, the simple view and failures
+```
+
+- A new camera or step belongs in `timeline.js`. Run `web/timeline.test.mjs`, then `shots.mjs`, so that pictures and scene stay the same.
+- Labels change only at measured settings. `check.py` compares the printed figures with `benchmarks.json`.
+- The page draws only while something moves. Fans and marks rest about three seconds after a change.
+- Visitors get the simple view when they choose it, ask for reduced motion or less data, have a very small window, or lack hardware 3D. It has the same words and controls with the matching pictures. A model that can't load or a lost graphics context leads there too, at the same chapter.
+- There is no analytics and no live hardware reading. The tour changes only the page.
+
 ## Film
 
 ```sh
-node web/film/render.mjs --stills   # 13 checking frames in build/film
+node web/film/render.mjs --stills   # 16 checking frames in build/film (each run clears that folder)
 node web/film/render.mjs            # perflimiter-demo.mp4 and demo-poster.jpg (needs ffmpeg with libx264)
 node web/film/render.mjs --social   # social.png
 ```
 
-`scene.html` draws one frame for any time `t`; open it in a browser to watch it. Captions are in `site/assets/perflimiter-demo.vtt` and the transcript is in `index.html`; change both with the scene.
+`scene.html` draws one frame for any time `t` with the website's own 3D scene. To watch it, run `node web/serve.mjs . 8943` and open <http://127.0.0.1:8943/web/film/scene.html>. Captions are in `site/assets/perflimiter-demo.vtt` and the transcript is in `index.html`; change both with the scene.
 
-It is an illustrated walkthrough, not a recording. The menu pictures are drawn by the app; the pointer, zoom and charts are added. The watt figures come from `benchmarks.json` and are shown as separate averages, never as a live reading.
+It is an illustrated walkthrough, not a recording. The menu pictures are drawn by the app; the gauge, pointer, zoom and charts are added. The watt figures come from `benchmarks.json` and are shown as separate averages, never as a live reading.
 
 ### New app pictures
 

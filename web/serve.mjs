@@ -5,7 +5,7 @@ import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', vtt: 'text/vtt', xml: 'application/xml', txt: 'text/plain' };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', avif: 'image/avif', bin: 'application/octet-stream', mjs: 'text/javascript', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp4: 'video/mp4', vtt: 'text/vtt', xml: 'application/xml', txt: 'text/plain' };
 export function serve(folder, port = 0) {
   const base = path.resolve(folder);
   const server = createServer((req, res) => {
