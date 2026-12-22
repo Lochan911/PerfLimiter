@@ -85,7 +85,15 @@ $('#share-app').addEventListener('click', async () => {
 
 initSupport();
 initRelease();
-await initDemo();
+/* A link to a section below the tour is lined up under the header as soon as the page is laid out. Every part keeps its place while figures and pictures load, so this doesn't wait for them,
+   and it never moves a visitor who has used the page or whose place the browser brought back. tour.js does the same for the chapters. */
+const lineUp = () => {
+  const node = location.hash.length > 1 && !['#donate', '#top'].includes(location.hash) && document.getElementById(location.hash.slice(1));
+  if (!node || node.closest('#tour') || !window.perflimiterView.untouched()) return;
+  if (Math.abs(node.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) - (parseFloat(getComputedStyle(node).scrollMarginTop) || 0)) > 2) node.scrollIntoView({ behavior: 'instant' });
+};
 follow();
-// The example appears after the page has laid out, so a link to a later section is lined up again.
-if (location.hash && !['#donate', '#top'].includes(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+lineUp();
+addEventListener('load', lineUp, { once: true });
+await initDemo();
+lineUp();

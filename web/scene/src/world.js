@@ -116,6 +116,8 @@ export async function createWorld(canvas, { base, menu, lost }) {
   M.Plate.onBeforeCompile = planar(13.6, { shade: plateShade, lines: rings, scale: 0.074 }, 0.22);
   const root = gltf.scene, part = {}; scene.add(root);
   root.traverse((o) => { part[o.name] = o; if (!o.isMesh) return; const n = o.material.name; o.material = M[n] ?? M.Dark; o.castShadow = !['Engrave', 'Light', 'Path', 'Lamp', 'Glass', 'Dark', 'Halo'].includes(n); o.receiveShadow = !['Path', 'Light', 'Lamp', 'Glass', 'Halo'].includes(n); });
+  // The blades have their own steel, so that the studio strip can pick them out while they are far away and in the shade of the wheel.
+  M.Blade = M.Steel.clone(); M.Blade.envMap = scene.environment; for (const n of ['RotorA', 'RotorB']) part[n].traverse((o) => { if (o.material === M.Steel) o.material = M.Blade; });
   part.Panes.children[0].renderOrder = 5; part.OpticGlass.children[0].renderOrder = 4;
 
   const table = new Mesh(new PlaneGeometry(64, 64), new MeshStandardMaterial({ color: '#191a19', roughness: 0.62, metalness: 0.1, envMapIntensity: 0.55 }));
@@ -201,7 +203,7 @@ export async function createWorld(canvas, { base, menu, lost }) {
   const LIFT = { gpu: ['Dial', 'DialPointer'], cpu: ['ShutterFront', 'ShutterHub'], fans: ['RotorA', 'RotorB', 'HubMarkA', 'HubMarkB', 'HubDotA', 'HubDotB'], ai: ['Panes', 'PaneEdges'], restore: ['Lever', 'LeverTip'] };
   const home = Object.fromEntries(Object.entries(part).map(([n, o]) => [n, { p: o.position.clone(), q: o.quaternion.clone() }]));
   const spots = Object.fromEntries(Object.entries(part).filter(([n]) => n.startsWith('anchor_')).map(([n, o]) => [n.slice(7), o.position.toArray()]));
-  spots.fans = [5.35, -0.5, 1.25];                                      // the fan that no other part hides from the front
+  spots.fans = [6.5, -0.72, 1.25];                                      // the rim of the fan that no other part hides from the front; its number leaves the blades in view
   const layer = Object.fromEntries(Object.keys(LAYERS).map((k) => [k, Object.keys(part).filter((n) => n.startsWith(k) && !n.endsWith('_mesh'))]));
   const wheel = ['ShutterFront', 'ShutterBack', 'ShutterHub', 'ShutterLamp', 'ShutterCan', 'ShutterPost'], ROLL = part.anchor_roll.position.clone(), SPLIT = (173 * Math.PI) / 180;
   const fins = Object.keys(part).filter((n) => /^Fin\d+$/.test(n)).map((n) => ({ o: part[n], i: Number(n.slice(3)), to: part[`anchor_fin${n.slice(3)}`] }));
@@ -227,6 +229,7 @@ export async function createWorld(canvas, { base, menu, lost }) {
     cam.lookAt(aim); if (c.roll) cam.rotateZ(c.roll);
     cam.setViewOffset(W, H, -c.shift[0] * W, -c.shift[1] * H, W, H); cam.updateMatrixWorld();
   }
+  const blades = (a) => { part.RotorA.rotation.z = part.HubMarkA.rotation.z = a; part.RotorB.rotation.z = part.HubMarkB.rotation.z = a + 0.4; };
   /* Puts every part where this view says. Nothing here depends on the view before it. */
   function set(s) {
     lid.rotation.x = -s.lid; panel.material.uniforms.on.value = s.menu * (1 - 0.72 * (s.cards?.open ?? 0));   // the menu steps back while the plates stand in front of it
@@ -243,7 +246,8 @@ export async function createWorld(canvas, { base, menu, lost }) {
     const roll = s.roll ?? 0; for (const n of wheel) { part[n].position.x = home[n].p.x + ROLL.x * roll; part[n].position.y = home[n].p.y + ROLL.y * roll; part[n].position.z += (n === 'ShutterFront' || n === 'ShutterHub' ? 0 : home[n].p.z - part[n].position.z) + ROLL.z * roll; }
     const turn = (-roll * ROLL.length()) / 1.33; part.ShutterBack.quaternion.copy(home.ShutterBack.q); part.ShutterBack.rotateZ(turn); part.ShutterFront.quaternion.copy(home.ShutterFront.q); part.ShutterFront.rotateZ(turn + s.shutter);
     for (const f of fins) { const n = fins.length, wait = (n - 1 - f.i) * 0.055, t = smooth(wait, wait + 0.44, s.fins ?? 0); f.o.position.lerpVectors(home[f.o.name].p, f.to.position, t); f.o.quaternion.slerpQuaternions(home[f.o.name].q, f.to.quaternion, t); }
-    part.RotorA.rotation.z = part.HubMarkA.rotation.z = s.fan; part.RotorB.rotation.z = part.HubMarkB.rotation.z = s.fan + 0.4;
+    blades(s.fan);
+    M.Blade.envMapIntensity = scene.environmentIntensity * (1 + 4 * (s.blade ?? 0));
     part.Lever.rotation.y = part.LeverTip.rotation.y = s.lever;
     rail.read.material.color.copy(silver).lerp(warm, s.aiOwn ?? 1).multiplyScalar(1.7); rail.write.material.color.copy(rail.read.material.color); marks(rail.read, 1.66, s.readAt, s.read); marks(rail.write, 1.28, s.writeAt, s.write);
     grains.visible = s.grain > 0 && s.grain < 1; grains.material.uniforms.t.value = s.grain; grains.material.uniforms.size.value = (H * renderer.getPixelRatio()) / (2 * Math.tan((s.cam.fov * Math.PI) / 360));
@@ -264,6 +268,12 @@ export async function createWorld(canvas, { base, menu, lost }) {
     info: renderer.info,
     resize(width, height, ratio) { W = width; H = height; cam.aspect = W / H; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); const c = renderer.domElement; for (const x of cards) x.u.size.value.set(c.width, c.height); },
     draw(s) { set(s); renderer.render(scene, cam); },
+    /* The picture before, with only the blades moved on. */
+    turn(a) { blades(a); renderer.render(scene, cam); },
+    /* Asks the browser to prepare the shaders beside the page, so that the first picture doesn't hold up a scroll. */
+    async warm(s) { set(s); await renderer.compileAsync(scene, cam); },
+    /* Whether the picture just drawn is really there. An empty buffer is pure black; the darkest part of the scene is not. Call it in the same task as draw(). */
+    real() { const g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4); if (g.isContextLost() || w < 2 || h < 2) return false; for (const [x, y] of [[0.5, 0.5], [0.72, 0.42], [0.3, 0.3], [0.7, 0.75]]) { g.readPixels(Math.floor(w * x), Math.floor(h * y), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (px[0] + px[1] + px[2] > 6) return true; } return false; },
     /* Draws the view behind a plate once. While the plate travels to the lens it shows exactly this picture, so the last frame of the move is the first of the chapter. */
     behind(s) {
       const c = renderer.domElement; glass.setSize(c.width, c.height); set({ ...s, cards: undefined });
@@ -280,6 +290,8 @@ export async function createWorld(canvas, { base, menu, lost }) {
     project(p, c) { pose(c); v.set(...p).project(cam); return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H, seen: v.z < 1 }; },
     anchors: spots,
     gauge: GAUGE,
+    /* After a lost context: lets go of the canvas without closing it, so that a new world can use it. */
+    release() { renderer.dispose(); },
     dispose() { glass.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }

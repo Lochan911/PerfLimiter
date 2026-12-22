@@ -175,6 +175,9 @@ html:not(.live) .versus { margin-top: 18px; }
 .round:hover { background: var(--text); color: var(--bg); }
 .round svg { width: 18px; height: 18px; } .round[data-step="-1"] svg { transform: rotate(180deg); }
 .round[aria-disabled=true] { opacity: .45; }
+.pause { position: absolute; z-index: 1; right: 5vw; bottom: 16px; pointer-events: auto; cursor: pointer; transition: background .18s, color .18s, opacity .2s, visibility .2s; }
+.pause svg { width: 20px; height: 20px; } .pause.off { visibility: hidden; opacity: 0; }
+.live .rail { right: calc(5vw + 58px); } .live .cue { right: calc(5vw + 62px); }
 .rail.day { color: #161716; --text: #161716; --bg: #fbfaf6; --edge: #7b7b74; --warm: #8a5a12; }
 
 /* chapters: words and list stay still, the instrument behind them opens. The canvas moves in here while the collection is open. */
@@ -211,7 +214,7 @@ html:not(.live) .versus { margin-top: 18px; }
 @media (max-width: 940px), (max-aspect-ratio: 9/10) {
   .hero { padding-inline: 20px; }
   .hero-copy { width: auto; min-height: 0; padding-top: clamp(18px, 3svh, 40px); }
-  .poster img { left: 50%; transform: translateX(-50%); }
+  .poster img { left: 50%; transform: translateX(-50%); min-width: 100%; object-fit: cover; }
   h1 { font-size: clamp(2rem, 11.4vw, 5.4rem); margin-top: 8px; }
   .hero .lead { margin-top: 12px; font-size: 17px; line-height: 1.38; }
   .hero .actions { margin: 16px 0 12px; }
@@ -244,6 +247,7 @@ html:not(.live) .versus { margin-top: 18px; }
   .seg-btn button { min-width: 50px; padding-inline: 9px; }
   .reads.three .read strong { font-size: 22px; } .reads.three dd { font-size: 12px; } .reads.three small { font-size: 12.5px; }
   .rail { left: 20px; right: 20px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .live .rail { right: 74px; } .pause { right: 20px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 2px); }
   .rail .scale { display: none; } .rail .all { margin-left: auto; padding-inline: 0; }
   .rail .here { min-width: 104px; }
   html:not(.live) .ch:not(.hero, .ch-back), html:not(.live) .leg { display: block; }
@@ -290,6 +294,7 @@ html:not(.live) .versus { margin-top: 18px; }
   html:not(.live) .hero .note::before { content: none; }
 }
 @media (max-width: 349px) { .poster img { top: 64px; } }
+@media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 3/5) { .poster img { top: 21%; } .poster.late img { top: 0; } }   /* .08 + .13 of timeline.js; pictures of other places stay where they are */
 /* small words over the picture */
 .live .hero .note { color: var(--soft); }
 .live .kicker { text-shadow: 0 0 3px #0d0e0e, 0 0 10px #0d0e0e; } .live #fans .kicker b { color: #edbf7d; }

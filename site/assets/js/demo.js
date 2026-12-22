@@ -41,6 +41,10 @@ export function readBench(d) {
   return sets;
 }
 
+/* One request and one check for the whole page: the tour and the example below it use the same answer. null: the printed results stay. */
+let asked;
+export const bench = () => (asked ??= getJSON('./data/benchmarks.json').then((data) => { const sets = readBench(data); return sets && { data, sets }; }).catch(() => null));
+
 /* ?workload=gpu&level=50 : only known workloads and measured levels are accepted. */
 export function readState(search, sets) {
   const q = new URLSearchParams(search);
@@ -53,9 +57,9 @@ export function readState(search, sets) {
 
 export async function initDemo() {
   const lab = $('#lab');
-  let data, sets;
-  try { data = await getJSON('./data/benchmarks.json'); sets = readBench(data); } catch { /* the tables below stay */ }
-  if (!sets) return;
+  const found = await bench();
+  if (!found) { document.documentElement.classList.add('nobench'); return; }        // the tables below stay
+  const { data, sets } = found;
 
   const slider = $('#level'), out = $('#level-out'), presets = $('#presets'), bars = $('#bars');
   const first = readState(location.search, sets);
@@ -126,6 +130,18 @@ export async function initDemo() {
       ?? `Couldn’t copy. Here is the link: ${link()}`;
   });
 
-  lab.hidden = false;
+  lab.hidden = false; lab.removeAttribute('aria-busy');
   draw();
+  enter(lab, bars);
+}
+
+/* The bars grow once from their common line when they first come into view. Their lengths and figures are final from the start: without the movement the chart is simply there.
+   Any use of the example ends it at once. */
+function enter(lab, bars) {
+  if (window.perflimiterView?.quiet() || !('IntersectionObserver' in window)) return;
+  const seen = new IntersectionObserver((list) => { if (!list.some((e) => e.isIntersecting)) return; seen.disconnect(); if (document.hidden) return; bars.classList.add('enter'); bars.addEventListener('animationend', stop, { once: true }); });
+  const stop = () => { seen.disconnect(); bars.classList.remove('enter'); };
+  for (const e of ['pointerdown', 'keydown', 'input', 'change']) lab.addEventListener(e, stop, { once: true, capture: true });
+  // Already in view when the figures arrive: start with this very frame, so the full bars don't show first.
+  const r = bars.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) { seen.disconnect(); if (!document.hidden) { bars.classList.add('enter'); bars.addEventListener('animationend', stop, { once: true }); } } else seen.observe(bars);
 }
