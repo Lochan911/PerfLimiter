@@ -59,7 +59,8 @@ Nothing in macOS changes how fast the memory runs; Apple fixes that. What can ch
 the undocumented kernel setting `iogpu.wired_limit_mb`, where 0 means macOS decides. PerfLimiter always leaves at least
 8 GB (or 15 % where that is more) for macOS and apps, never replaces a value somebody else set, and puts 0 back when
 Overclock ends. It matters only for work that does not fit otherwise, such as very large AI models. If such a model really
-fills the memory, other apps can run short. Only programs started after the change see the new limit (checked: a new program saw 40960 MB instead
+fills the memory, other apps can run short. Since 2.3 GPU memory is also a control of its own, with a size you choose; see [ai-models.md](ai-models.md).
+A size you chose there stays when Overclock starts and ends. Only programs started after the change see the new limit (checked: a new program saw 40960 MB instead
 of 38338), so open the AI app after switching Overclock on.
 
 ## Safety

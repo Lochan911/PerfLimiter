@@ -1,25 +1,12 @@
 name: Results from my Mac
-description: Share verify.sh results from an M-series Mac so other models can be listed as tested.
+description: Share what Settings → Check says on your M-series Mac, so others with the same Mac know what works.
 labels: [hardware-report]
 body:
   - type: textarea
-    id: chip
+    id: check
     attributes:
-      label: Output of `plctl chip`
-      render: text
-    validations:
-      required: true
-  - type: textarea
-    id: verify
-    attributes:
-      label: Output of `scripts/verify.sh`
-      render: text
-    validations:
-      required: true
-  - type: input
-    id: macos
-    attributes:
-      label: macOS version
+      label: Result of the check
+      description: In PerfLimiter 2.3 or later, open Settings → Check, press Check now, then Copy result and paste it here. It contains the chip, the model, macOS and the results, nothing personal.
     validations:
       required: true
   - type: textarea

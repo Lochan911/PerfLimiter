@@ -100,7 +100,7 @@
     <figure class="shot">
       <img src="./images/popover.png" width="300" height="593" fetchpriority="high"
            alt="PerfLimiter's menu-bar window on an M4 Max: the Limit performance switch, a linked CPU and GPU slider at 10 %, a read-only Neural Engine row, live CPU, GPU and Neural Engine usage graphs with power in watts, and chip temperature, chip power, RAM, fan, whole-Mac power and battery readings.">
-      <figcaption>Real screenshot from version 1.1 on an M4 Max. Newer versions look slightly different (2.1 adds a Fans row, 2.2 the Overclock and Extra brightness switches).</figcaption>
+      <figcaption>Real screenshot from version 1.1 on an M4 Max. Newer versions look slightly different (2.1 adds a Fans row, 2.2 the Overclock and Extra brightness switches, 2.3 a GPU memory row).</figcaption>
     </figure>
   </div>
 </section>
@@ -205,7 +205,7 @@
         <h3>Limitations</h3>
         <ul id="bench-notes">
           <li>Measured on one Mac only (M4 Max). Other M-series chips have not been measured.</li>
-          <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0 to 2.2, but the numbers were not measured again.</li>
+          <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0 to 2.3, but the numbers were not measured again.</li>
         </ul>
         <p class="small muted">Full method and every row are in <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>. Repeat the tests on your own Mac with <code>scripts/benchmark.sh</code>, and share them with a <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue.</p>
       </div>
@@ -260,6 +260,17 @@
           <li>Tested on the real fans of one Mac only (MacBook Pro, M4 Max): taking the fans takes about 10 seconds, a new speed is reached in 2 to 3 seconds. If a Mac's fan controller refuses, PerfLimiter says so and leaves the fans with macOS.</li>
           <li>Not tested on real hardware: sleep and wake with a fixed speed, and the temperature hand-backs on a really hot chip. Those were checked with a simulated fan controller only.</li>
           <li>The fan problems of 2.0.0 that were listed here (no temperature check before starting, no hand-back before sleep, one fan staying fixed when the other refused, Off waiting behind a fan change) are fixed in 2.1.0.</li>
+        </ul>
+      </article>
+      <article class="card" id="ai-memory" aria-labelledby="ai-h">
+        <p><span class="tag tag-real">New in 2.3</span></p>
+        <h3 id="ai-h">GPU memory for AI models</h3>
+        <p>macOS lets the GPU use only a part of the shared memory. Choose <strong>Custom</strong> and set the size yourself, so a large model can stay completely on the GPU.</p>
+        <ul>
+          <li><strong>Settings → AI models</strong> estimates whether your model fits, from its size or from the model file, and sets the size with one click.</li>
+          <li>It is a ceiling, not a reservation, and it does not make memory faster. Apps started afterwards see it, so reopen your AI app.</li>
+          <li><strong>Settings → Check</strong> tests this and every other control for real on your Mac and shows what works.</li>
+          <li>Tested on one Mac only (MacBook Pro, M4 Max, 48 GB). It uses an undocumented macOS setting.</li>
         </ul>
       </article>
       <article class="card" id="core-20" aria-labelledby="core-h">
@@ -318,8 +329,8 @@
         <caption id="compat-caption">Support status by Mac</caption>
         <thead><tr><th scope="col">Mac</th><th scope="col">Status</th><th scope="col">Notes</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page. The only Mac 2.0 to 2.2 have been tested on.</td></tr>
-          <tr><th scope="row">Other Apple Silicon: M1, M2, M3, M4, M5 families</th><td><span class="tag tag-approx">Not yet tested</span></td><td>The app reads what the chip offers instead of assuming it, and shows a control as read-only where it is missing. But 2.0 has only been run on the Mac above, and fan control has only been tested there. <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Share yours</a>.</td></tr>
+          <tr><th scope="row">Apple M4 Max</th><td><span class="tag tag-measured">Measured</span></td><td>MacBook Pro, 12P + 4E CPU cores, 40-core GPU, macOS 27.3. All numbers on this page. The only Mac 2.0 to 2.3 have been tested on.</td></tr>
+          <tr><th scope="row">Other Apple Silicon: M1, M2, M3, M4, M5 families</th><td><span class="tag tag-approx">Not yet tested</span></td><td>The app reads what the chip offers instead of assuming it, and shows a control as read-only where it is missing. But it has only been run on the Mac above; what differs on other chips is tested with simulated Macs. Since 2.3, <strong>Settings → Check</strong> tests every control for real on your own Mac in about a minute. <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Share the result</a>.</td></tr>
           <tr><th scope="row">Intel Macs</th><td><span class="tag tag-none">Not supported</span></td><td>PerfLimiter needs Apple Silicon.</td></tr>
         </tbody>
       </table>
@@ -441,7 +452,11 @@
       </details>
       <details>
         <summary>Will it work on my M1, M2, M3 or M5 Mac?</summary>
-        <div class="a"><p>It's built to: the app detects the chip's cores, GPU, sensors and fans at launch. But it has only been run and measured on an M4 Max, so other Macs are untested. If you try it, please share results with a <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue. Intel Macs are not supported.</p></div>
+        <div class="a"><p>It's built to: the app detects the chip's cores, GPU, sensors and fans at launch. But it has only been run and measured on an M4 Max, so other Macs are untested. Press <strong>Settings → Check → Check now</strong>: it switches every control on for a moment, measures whether something really happened, and puts everything back. Please share the result with a <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue. Intel Macs are not supported.</p></div>
+      </details>
+      <details>
+        <summary>I run AI models. What does it do for me?</summary>
+        <div class="a"><p>macOS lets the GPU use only a part of the shared memory: 37 of 48 GB on the tested Mac. Under <strong>GPU memory → Custom</strong> you choose the size yourself, so a bigger model can stay completely on the GPU. <strong>Settings → AI models</strong> estimates whether your model fits and sets the size with one click. It is a ceiling, not a reservation, and it does not make memory faster. Reopen your AI app after a change. <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/ai-models.md">Details</a>.</p></div>
       </details>
       <details>
         <summary>Why does it need my administrator password?</summary>
@@ -453,7 +468,7 @@
       </details>
       <details>
         <summary>What has not been tested?</summary>
-        <div class="a"><p>2.0 to 2.2 were tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the fan hand-back on a hot chip (checked with a simulated fan controller), which fan is the left and which the right one, the charge reminder's system notification, external displays, and fan control, Overclock and Extra brightness on any other Mac.</p><p>Overclock measured on that Mac, under 4 minutes of synthetic full load: the GPU was about 2 % faster, the CPU the same, and the chip about 11 °C cooler than in normal mode, with the fans at full speed.</p><p>The app's own cost in 2.1.1, on that Mac: about 4.7 % of one CPU core with its windows closed and limits off. That is the app (0.2 %), the helper (1.6 %) and Apple's power sampler that the helper runs (2.9 %), measured for one minute. An open panel or graph page adds about 1 to 3 % and uses about 45 MB of memory (about 310 MB before 2.1.1).</p></div>
+        <div class="a"><p>2.0 to 2.3 were tested on one MacBook Pro (M4 Max, macOS 27.3). Not tested: sleep and wake, a real restart, a real battery run-down through the Optimize levels (checked with a simulated battery level), the fan hand-back on a hot chip (checked with a simulated fan controller), which fan is the left and which the right one, the charge reminder's system notification, external displays, and every control on any other Mac.</p><p>Overclock measured on that Mac, under 4 minutes of synthetic full load: the GPU was about 2 % faster, the CPU the same, and the chip about 11 °C cooler than in normal mode, with the fans at full speed.</p><p>The app's own cost in 2.1.1, on that Mac: about 4.7 % of one CPU core with its windows closed and limits off. That is the app (0.2 %), the helper (1.6 %) and Apple's power sampler that the helper runs (2.9 %), measured for one minute. An open panel or graph page adds about 1 to 3 % and uses about 45 MB of memory (about 310 MB before 2.1.1).</p></div>
       </details>
       <details>
         <summary>Is it really free?</summary>

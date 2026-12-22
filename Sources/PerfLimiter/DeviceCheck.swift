@@ -275,7 +275,8 @@ struct CheckTab: View {
     }
     private func share() {
         var c = URLComponents(string: "https://github.com/OpenIteration/PerfLimiter/issues/new")!
-        c.queryItems = [.init(name: "title", value: "Check result: \(model.chip.name) (\(model.chip.modelID))"), .init(name: "body", value: check.report(model))]
+        // The repository takes issues only through its forms, so the text goes into that form's field.
+        c.queryItems = [.init(name: "template", value: "mac_results.yml"), .init(name: "title", value: "Check result: \(model.chip.name) (\(model.chip.modelID))"), .init(name: "check", value: check.report(model))]
         if let u = c.url { NSWorkspace.shared.open(u) }
     }
 }
