@@ -15,7 +15,9 @@ enum RuleLook {
         return nil
     }
     static func spoken(_ i: AppListItem, _ m: ManagedApp?, warned: Bool, silent: Bool = false) -> String {
-        var s = [i.name, i.cores.map { "CPU \(Int(($0 * 100).rounded())) percent of one core" } ?? "CPU not measured yet", i.footprint.map { "memory " + AppText.megabytes($0) + (i.partial ? " or more" : "") } ?? "memory unknown"]
+        var s: [String] = [i.name]
+        if let c = i.cores { s.append("CPU \(Int((c * 100).rounded())) percent of one core") } else { s.append("CPU not measured yet") }
+        if let f = i.footprint { s.append("memory " + AppText.megabytes(f) + (i.partial ? " or more" : "")) } else { s.append("memory unknown") }
         if let x = symbol(i, m, warned: warned, silent: silent) { s.append(x.words) }
         if i.pinned { s.append("pinned") }
         return s.joined(separator: ", ")
@@ -324,24 +326,44 @@ struct AppInspector: View {
         let locked = item.lock != nil || !apps.helperCanBudget
         return VStack(alignment: .leading, spacing: 8) {
             switchRow("CPU time", "BUDGET", $apps.draft.cpuOn).disabled(locked && !apps.draft.cpuOn)
-            if let why = item.lock == nil ? apps.helperNote : nil {
-                HStack { Label(why, systemImage: "lock.shield").font(.system(size: 11.5)); Spacer(); Button(apps.app.helperInstalled ? "Update Helper…" : "Install Helper…") { apps.app.installHelper() }.controlSize(.small).disabled(apps.app.installing) }
-            }
-            if apps.draft.cpuOn {
-                HStack(spacing: 8) {
-                    TextField("CPU budget", text: $apps.draft.cpuText).textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 74).monospacedDigit().focused($focus, equals: .cpu).onSubmit(applyIfPossible)
-                    Stepper("CPU budget", value: cores, in: 0.1...Double(n), step: 0.1).labelsHidden()
-                    Picker("Unit", selection: Binding(get: { apps.draft.cpuUnit }, set: { apps.draft.setCPUUnit($0, logicalCPUs: n) })) { Text("Core equivalents").tag(CPUUnit.cores); Text("CPU %").tag(CPUUnit.percent); Text("% of this Mac").tag(CPUUnit.share) }.labelsHidden().fixedSize()
-                    Spacer(minLength: 0)
-                }
-                Slider(value: Binding(get: { sqrt((cores.wrappedValue - 0.1) / (Double(n) - 0.1)) }, set: { cores.wrappedValue = ((0.1 + $0 * $0 * (Double(n) - 0.1)) * 10).rounded() / 10 }), in: 0...1).controlSize(.small).tint(Palette.limited)
-                    .accessibilityLabel("CPU budget").accessibilityValue(AppText.allUnits(cores.wrappedValue, n))
-                HStack(spacing: 6) { ForEach([0.5, 1, 2].filter { $0 <= Double(n) }, id: \.self) { c in Button(AppText.budget(c, .cores, n)) { cores.wrappedValue = c } } }.controlSize(.small)
-                if let p = problem?.cpu { note(p, .orange) } else { note(AppText.allUnits(cores.wrappedValue, n)) }
-                note("100% CPU means one fully busy core. macOS still chooses where the work runs. This is an approximate upper limit, not a reserved core.")
-                if !UserDefaults.standard.bool(forKey: "apps.warned") || cores.wrappedValue < 0.5 { note("Tight budgets may cause stutter, long loads, dropped frames or audio interruptions.", .orange) }
-            }
+            if item.lock == nil, let why = apps.helperNote { helperRow(why) }
+            if apps.draft.cpuOn { cpuFields; cpuSlider; cpuPresets; cpuNotes }
         }
+    }
+    // Small, typed pieces: an older compiler gives up on one large view.
+    private func helperRow(_ why: String) -> some View {
+        HStack {
+            Label(why, systemImage: "lock.shield").font(.system(size: 11.5)); Spacer()
+            Button(apps.app.helperInstalled ? "Update Helper…" : "Install Helper…") { apps.app.installHelper() }.controlSize(.small).disabled(apps.app.installing)
+        }
+    }
+    private var cpuUnit: Binding<CPUUnit> { Binding(get: { apps.draft.cpuUnit }, set: { apps.draft.setCPUUnit($0, logicalCPUs: n) }) }
+    private var cpuFields: some View {
+        HStack(spacing: 8) {
+            TextField("CPU budget", text: $apps.draft.cpuText).textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 74).monospacedDigit().focused($focus, equals: .cpu).onSubmit(applyIfPossible)
+            Stepper("CPU budget", value: cores, in: 0.1...Double(n), step: 0.1).labelsHidden()
+            Picker("Unit", selection: cpuUnit) { Text("Core equivalents").tag(CPUUnit.cores); Text("CPU %").tag(CPUUnit.percent); Text("% of this Mac").tag(CPUUnit.share) }.labelsHidden().fixedSize()
+            Spacer(minLength: 0)
+        }
+    }
+    /// The slider is finer at the small end: its place is the square root of the share.
+    private var slide: Binding<Double> {
+        let span: Double = Double(n) - 0.1
+        return Binding(get: { () -> Double in let part: Double = (cores.wrappedValue - 0.1) / span; return part.squareRoot() },
+                       set: { (x: Double) in let c: Double = 0.1 + x * x * span; cores.wrappedValue = (c * 10).rounded() / 10 })
+    }
+    private var cpuSlider: some View {
+        Slider(value: slide, in: 0...1).controlSize(.small).tint(Palette.limited)
+            .accessibilityLabel("CPU budget").accessibilityValue(AppText.allUnits(cores.wrappedValue, n))
+    }
+    private var cpuPresets: some View {
+        let list: [Double] = [0.5, 1, 2].filter { (c: Double) -> Bool in c <= Double(n) }
+        return HStack(spacing: 6) { ForEach(list, id: \.self) { (c: Double) in Button(AppText.budget(c, .cores, n)) { cores.wrappedValue = c } } }.controlSize(.small)
+    }
+    @ViewBuilder private var cpuNotes: some View {
+        if let p = problem?.cpu { note(p, .orange) } else { note(AppText.allUnits(cores.wrappedValue, n)) }
+        note("100% CPU means one fully busy core. macOS still chooses where the work runs. This is an approximate upper limit, not a reserved core.")
+        if !UserDefaults.standard.bool(forKey: "apps.warned") || cores.wrappedValue < 0.5 { note("Tight budgets may cause stutter, long loads, dropped frames or audio interruptions.", .orange) }
     }
     private var cores: Binding<Double> {
         Binding(get: { if case .success(let b) = apps.draft.budget(logicalCPUs: n) { return b.cores(logicalCPUs: n) }; return 0.1 }, set: { apps.draft.setCores(min(max($0, 0.1), Double(n)), logicalCPUs: n) })
@@ -352,22 +374,38 @@ struct AppInspector: View {
     private var memory: some View {
         VStack(alignment: .leading, spacing: 8) {
             switchRow("Memory", "ALERT ONLY", $apps.draft.memoryOn)
-            Text("Now " + (item.footprint.map { (item.partial ? "at least " : "") + AppText.megabytes($0) } ?? "not known") + (apps.history[item.id]?.peakBytes.map { " · peak in the last minute " + AppText.megabytes(UInt64($0)) } ?? "")).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
-            if apps.draft.memoryOn {
-                HStack(spacing: 8) {
-                    Text("Alert above")
-                    TextField("Memory alert", text: $apps.draft.memoryText).textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 84).monospacedDigit().focused($focus, equals: .memory).onSubmit(applyIfPossible)
-                    Picker("Unit", selection: Binding(get: { apps.draft.memoryUnit }, set: { apps.draft.setMemoryUnit($0, installed: apps.installed) })) { Text("MB").tag(MemoryUnit.megabytes); Text("% of installed RAM").tag(MemoryUnit.percent) }.labelsHidden().fixedSize()
-                    Spacer(minLength: 0)
-                }.font(.system(size: 12))
-                Picker("after", selection: $apps.draft.hold) { ForEach([5.0, 10, 30, 60], id: \.self) { Text("\(Int($0)) seconds above it").tag($0) } }.fixedSize().font(.system(size: 12))
-                if let p = problem?.memory { note(p, .orange) } else if case .success(let t) = apps.draft.threshold(installed: apps.installed) {
-                    note("\(AppText.megabytes(t.bytes(installed: apps.installed))) = \(AppText.number(t.percent(installed: apps.installed), digits: 1))% of the \(AppText.megabytes(apps.installed)) installed.")
-                }
-                if apps.app.notificationStatus == "denied" || apps.app.notificationStatus == "off" { note("Notifications are off for PerfLimiter in System Settings. The alert still shows in the menu bar and here.") }
-            }
+            Text(memoryNow).font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
+            if apps.draft.memoryOn { memoryFields; memoryHold; memoryNotes }
             note("This warns you. macOS still manages memory.")
         }
+    }
+    private var memoryNow: String {
+        var s = "Now "
+        if let bytes = item.footprint { s += (item.partial ? "at least " : "") + AppText.megabytes(bytes) } else { s += "not known" }
+        if let peak = apps.history[item.id]?.peakBytes { s += " · peak in the last minute " + AppText.megabytes(UInt64(peak)) }
+        return s
+    }
+    private var memoryUnit: Binding<MemoryUnit> { Binding(get: { apps.draft.memoryUnit }, set: { apps.draft.setMemoryUnit($0, installed: apps.installed) }) }
+    private var memoryFields: some View {
+        HStack(spacing: 8) {
+            Text("Alert above")
+            TextField("Memory alert", text: $apps.draft.memoryText).textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 84).monospacedDigit().focused($focus, equals: .memory).onSubmit(applyIfPossible)
+            Picker("Unit", selection: memoryUnit) { Text("MB").tag(MemoryUnit.megabytes); Text("% of installed RAM").tag(MemoryUnit.percent) }.labelsHidden().fixedSize()
+            Spacer(minLength: 0)
+        }.font(.system(size: 12))
+    }
+    private var memoryHold: some View {
+        let list: [Double] = [5, 10, 30, 60]
+        return Picker("after", selection: $apps.draft.hold) { ForEach(list, id: \.self) { (t: Double) in Text("\(Int(t)) seconds above it").tag(t) } }.fixedSize().font(.system(size: 12))
+    }
+    @ViewBuilder private var memoryNotes: some View {
+        if let p = problem?.memory { note(p, .orange) } else if let words = memoryWords { note(words) }
+        if apps.app.notificationStatus == "denied" || apps.app.notificationStatus == "off" { note("Notifications are off for PerfLimiter in System Settings. The alert still shows in the menu bar and here.") }
+    }
+    private var memoryWords: String? {
+        guard case .success(let t) = apps.draft.threshold(installed: apps.installed) else { return nil }
+        let share: String = AppText.number(t.percent(installed: apps.installed), digits: 1), size: String = AppText.megabytes(t.bytes(installed: apps.installed))
+        return "\(size) = \(share)% of the \(AppText.megabytes(apps.installed)) installed."
     }
 
     // MARK: GPU, time, parts

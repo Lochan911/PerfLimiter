@@ -142,9 +142,12 @@ public struct AppBudgetPlanner: Sendable {
     /// The busiest parts first, until slowing them is enough. Ten small helpers over the budget
     /// together are all chosen; a window that sleeps next to one busy worker is left alone.
     static func choose(_ members: [BudgetMember], excess: Double, keep: Set<ProcessIdentity>, fraction: Double) -> Set<ProcessIdentity> {
-        let able = members.filter { $0.controllable && $0.use > 0.002 }
-            .map { ($0.id, keep.contains($0.id) ? $0.use / max(fraction, leastFraction) : $0.use) }
-            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.pid < $1.0.pid }
+        var able: [(id: ProcessIdentity, demand: Double)] = []
+        for m in members where m.controllable && m.use > 0.002 {
+            let demand: Double = keep.contains(m.id) ? m.use / max(fraction, leastFraction) : m.use
+            able.append((id: m.id, demand: demand))
+        }
+        able.sort { a, b in a.demand != b.demand ? a.demand > b.demand : a.id.pid < b.id.pid }
         var chosen: Set<ProcessIdentity> = [], sum = 0.0
         for (id, demand) in able {
             // Slowed parts must be able to give up the excess with some room to spare.
