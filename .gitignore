@@ -16,3 +16,7 @@ DerivedData/
 
 # Owner's private payment links (see README, "Buy me a beer")
 Resources/donate/payment-links.json
+
+# Website test tools (see web/README.md)
+web/node_modules/
+web/package-lock.json

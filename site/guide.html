@@ -5,25 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PerfLimiter user guide for Mac | Setup, controls and benchmarks</title>
 <meta name="description" content="Install PerfLimiter on your Apple silicon Mac. Learn how to set power limits, use Overclock, estimate GPU memory for local models and restore macOS defaults.">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#06080b">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://openiteration.github.io/PerfLimiter/guide.html">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/site.css">
+<link rel="stylesheet" href="./assets/home.css">
 <link rel="stylesheet" href="./assets/guide.css">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="PerfLimiter">
 <meta property="og:title" content="PerfLimiter user guide for Mac">
 <meta property="og:description" content="How to monitor your Mac, adjust CPU and GPU limits, and check the results on Apple silicon.">
 <meta property="og:url" content="https://openiteration.github.io/PerfLimiter/guide.html">
-<meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/preview.jpg">
-<meta property="og:image:alt" content="PerfLimiter for Apple silicon Macs">
+<meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PerfLimiter menu with the GPU limit at 50%, next to a measured comparison: 67.1 W with limits off, 33.4 W at 50%.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PerfLimiter user guide for Mac">
 <meta name="twitter:description" content="Setup, controls, test results and troubleshooting for PerfLimiter.">
-<meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/preview.jpg">
-<meta name="twitter:image:alt" content="PerfLimiter for Apple silicon Macs">
+<meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
+<meta name="twitter:image:alt" content="The PerfLimiter menu with the GPU limit at 50%, next to a measured comparison: 67.1 W with limits off, 33.4 W at 50%.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -34,29 +38,43 @@
   "about": { "@type": "SoftwareApplication", "name": "PerfLimiter", "operatingSystem": "macOS 14 or later", "url": "https://openiteration.github.io/PerfLimiter/" }
 }
 </script>
-<script src="./assets/site.js" defer></script>
+<link rel="modulepreload" href="./assets/js/lib.js">
+<script type="module" src="./assets/js/guide.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="PerfLimiter home">
-      <img src="./assets/icon.svg" alt="" width="30" height="30">
-      <span>PerfLimiter</span>
-    </a>
-    <nav aria-label="Guide shortcuts">
-      <ul>
-        <li><a href="./">Home</a></li>
-        <li><a href="#install">Install</a></li>
-        <li><a href="#overclock">Overclock</a></li>
-        <li><a href="#controls">Controls</a></li>
-        <li><a href="#measurements">Benchmarks</a></li>
-        <li><a href="#support">Support</a></li>
-      </ul>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10m-4.2-4L10 13.2 14.2 9M4 16.6h12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.6 4.2v11.6L15.8 10z" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12V3m-3.2 3L10 2.8 13.2 6M6 9H4.6v8h10.8V9H14"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 20 20"><path d="M4.4 15.2a7.4 7.4 0 1 1 11.2 0M10 11 7.2 7"/><circle cx="10" cy="11" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mug" viewBox="0 0 20 20"><path d="M4 7.6h9v9H4zM13 9.4h2.2a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H13M7 10.6v3.4m3-3.4v3.4M3.6 7.6a2.4 2.4 0 0 1 2-3.6 3.2 3.2 0 0 1 5.8 0 2.3 2.3 0 0 1 2 3.6"/></symbol>
+</svg>
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="PerfLimiter home"><img src="./assets/icon.svg" alt="" width="30" height="30"><span>PerfLimiter</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="./#demo">Demo</a>
+      <a href="./#measurements">Results</a>
+      <a href="#overclock">Overclock</a>
+        <a href="#install">Install</a>
+      <a class="beer-link" href="./#support"><svg><use href="#i-mug"/></svg>Buy me a beer</a>
     </nav>
-    <a class="toc-link" href="#contents">Contents</a>
-    <a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download id="hero-download">Download</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a>
+    <details class="menu">
+      <summary aria-label="Menu"><span></span><span></span></summary>
+      <nav aria-label="Menu">
+        <a href="./#demo">Demo</a>
+        <a href="./#measurements">Results</a>
+        <a href="#overclock">Overclock</a>
+        <a href="#install">Install</a>
+        <a href="#compatibility">Will it work on my Mac?</a>
+        <a href="./#support">Buy me a beer</a>
+        <a href="./guide.html">User guide</a>
+        <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
+      </nav>
+    </details>
   </div>
 </header>
 
@@ -68,10 +86,10 @@
       <h1 id="hero-title">User guide</h1>
       <p class="lede">Set up PerfLimiter, try a power limit and see how it affects the work your Mac can do.</p>
       <p class="meta">Apple silicon · macOS 14 or later · Free under the MIT license</p>
-      <p class="meta" id="release-meta">This app isn’t notarized by Apple. Read the <a href="#install">installation steps</a>.</p>
+      <p class="meta">Not notarized by Apple. Read the <a href="#install">installation steps</a>.<span id="release-meta"></span></p>
     </div>
     <nav id="contents" aria-label="Table of contents">
-      <p class="eyebrow">In this guide</p>
+      <p class="contents-title">In this guide</p>
       <ol>
         <li><a href="#install">Installation</a></li>
         <li><a href="#compatibility">Compatibility</a></li>
@@ -81,12 +99,12 @@
         <li><a href="#ai-memory">AI models</a></li>
         <li><a href="#core-20">Battery &amp; display</a></li>
         <li><a href="#monitoring">Monitoring</a></li>
-        <li><a href="#demo">Limit demo</a></li>
+        <li><a href="./#demo">Limit demo</a></li>
         <li><a href="#measurements">Benchmarks</a></li>
         <li><a href="#security">Security</a></li>
         <li><a href="#faq">FAQ</a></li>
         <li><a href="#releases">Releases</a></li>
-        <li><a href="#support">Support</a></li>
+        <li><a href="./#support">Buy me a beer</a></li>
       </ol>
     </nav>
   </div>
@@ -95,16 +113,15 @@
 <section id="install" aria-labelledby="install-title">
   <div class="wrap split">
     <div>
-      <p class="eyebrow">Installation</p>
       <h2 id="install-title">Install PerfLimiter</h2>
       <p class="muted">Apple hasn’t notarized this release, so macOS blocks it on first launch. Review the <a href="#security">security notes</a> and verify the download before opening it.</p>
       <p><a class="btn btn-primary" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download the latest DMG</a></p>
-      <p class="small muted">Download the matching <code>.sha256</code> file from the <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest">latest release</a>. In that folder, run the command below. Replace 2.3.0 with your version and look for <strong>OK</strong>.</p>
-      <pre><code>shasum -a 256 -c PerfLimiter-2.3.0.dmg.sha256</code></pre>
+      <p class="small muted">Download the matching <code>.sha256</code> file from the <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest">latest release</a>. In that folder, run the command below. Replace &lt;version&gt; with your version and look for <strong>OK</strong>.</p>
+      <pre tabindex="0"><code id="sum-cmd">shasum -a 256 -c PerfLimiter-&lt;version&gt;.dmg.sha256</code></pre>
       <p class="small muted">The checksum verifies the file matches the release.</p>
       <p class="small muted">Prefer to build it yourself? See <a href="https://github.com/OpenIteration/PerfLimiter#build-from-source">Build from source</a>. To remove it, see <a href="https://github.com/OpenIteration/PerfLimiter#uninstall">Uninstall</a>.</p>
     </div>
-    <ol class="steps">
+    <ol class="howto">
       <li class="card">
         <h3>Move the app to Applications</h3>
         <p>After checking the file, open <code>PerfLimiter-&lt;version&gt;.dmg</code> and drag PerfLimiter into Applications.</p>
@@ -124,7 +141,6 @@
 <section id="compatibility" aria-labelledby="compat-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Compatibility</p>
       <h2 id="compat-title">Check your Mac</h2>
       <p>At launch, PerfLimiter checks your cores, GPU, Neural Engine, sensors and fans. Unsupported controls may be hidden or read-only. A MacBook Air has no fans to adjust.</p>
     </div>
@@ -139,14 +155,13 @@
         </tbody>
       </table>
     </div>
-    <p class="muted" style="margin-top:16px">Built for <strong>macOS 14 Sonoma or later</strong>, but tested only on macOS 27.3. Installing the helper needs an administrator account, once.</p>
+    <p class="muted">Built for <strong>macOS 14 Sonoma or later</strong>, but tested only on macOS 27.3. Installing the helper needs an administrator account, once.</p>
   </div>
 </section>
 
 <section id="overclock" aria-labelledby="oc-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Sustained performance</p>
       <h2 id="oc-title">What Overclock changes</h2>
       <p>Overclock can help your Mac sustain its speed during a long job. Apple’s maximum clocks and voltages stay the same. The app shows the choices available on your Mac before you confirm.</p>
     </div>
@@ -177,13 +192,16 @@
         <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/overclock.md">Read the test method and limits</a>
       </div>
     </div>
+    <figure class="oc-film">
+      <video controls playsinline preload="none" poster="./assets/film-cover.jpg" width="720" height="1280" aria-label="Overclock film, 20 seconds, with music"><source src="./assets/overclock.mp4" type="video/mp4"></video>
+      <figcaption>A 20-second film about the Overclock test, with music. <a href="./assets/overclock.mp4">Open the video file</a>.</figcaption>
+    </figure>
   </div>
 </section>
 
 <section id="controls" aria-labelledby="controls-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Controls</p>
       <h2 id="controls-title">Set CPU and GPU limits</h2>
       <p>Turn on <strong>Limit performance</strong> and use the sliders separately or link them. Both move in 10% steps, but the GPU slider controls a power target and the CPU slider controls time. Lower settings can slow your work.</p>
     </div>
@@ -212,8 +230,8 @@
         </ul>
       </article>
     </div>
-    <p class="muted" style="margin-top:20px"><span class="tag tag-read">Read-only</span>&nbsp; PerfLimiter shows <strong>Neural Engine</strong> power and estimated activity. macOS provides no control to limit it.</p>
-    <div class="grid-2" style="margin-top:28px">
+    <p class="muted"><span class="tag tag-read">Read-only</span>&nbsp; PerfLimiter shows <strong>Neural Engine</strong> power and estimated activity. macOS provides no control to limit it.</p>
+    <div class="grid-2">
       <article class="card" id="fan-control" aria-labelledby="fan-h">
         <p><span class="tag tag-real">Cooling</span></p>
         <h3 id="fan-h">Fan speed</h3>
@@ -267,7 +285,6 @@
 <section id="monitoring" aria-labelledby="mon-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Monitoring</p>
       <h2 id="mon-title">Read the menu bar and graphs</h2>
       <p>Open the gauge in the menu bar for live readings. Choose <strong>Settings → Monitor</strong> for longer graphs. You can also show CPU usage alone or with GPU usage in the menu bar.</p>
     </div>
@@ -290,11 +307,11 @@
     <p class="small muted">Apple’s energy counters supply GPU and Neural Engine power. The CPU counter read zero on the test Mac, so the helper samples <code>powermetrics</code> once per second while the app is open. Without the helper, “≈” marks an estimate.</p>
     <div class="shots">
       <figure class="screen panel">
-        <img src="./assets/panel.webp" width="720" height="1982" loading="lazy" decoding="async" alt="PerfLimiter 2.3.0 menu with CPU and GPU limits, fans and GPU memory on Auto, Overclock and Extra brightness switches, and live CPU, GPU and Neural Engine graphs.">
+        <img src="./assets/img/panel.webp" width="720" height="1982" loading="lazy" decoding="async" alt="PerfLimiter 2.3.0 menu with CPU and GPU limits, fans and GPU memory on Auto, Overclock and Extra brightness switches, and live CPU, GPU and Neural Engine graphs.">
         <figcaption>Menu bar window in version 2.3.0 during a GPU load, with limits off.</figcaption>
       </figure>
       <figure class="screen monitor">
-        <img src="./assets/monitor.webp" width="1632" height="944" loading="lazy" decoding="async" alt="PerfLimiter 2.3.0 Monitor tab on an M4 Max with CPU and GPU usage and power graphs.">
+        <img src="./assets/img/monitor.webp" width="1632" height="944" loading="lazy" decoding="async" alt="PerfLimiter 2.3.0 Monitor tab on an M4 Max with CPU and GPU usage and power graphs.">
         <figcaption>Settings → Monitor in version 2.3.0 on the M4 Max, during short CPU and GPU loads.</figcaption>
       </figure>
     </div>
@@ -304,102 +321,70 @@
 <section id="demo" aria-labelledby="demo-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Interactive demo</p>
       <h2 id="demo-title">Try different limits</h2>
-      <p>Move a slider to explore the M4 Max test data without changing your Mac. The four <strong>measured</strong> levels are 100%, 80%, 50% and 30%. Intermediate levels use straight-line estimates. There are no results below 30%. The fixed workload takes 60 seconds with limits off.</p>
+      <p>The measured example is on the home page. Compare GPU, CPU and local AI results with limits off.</p>
+      <p><a class="btn btn-quiet" href="./#demo">Open the measured example</a></p>
     </div>
-
-    <div class="demo" id="demo-root">
-      <div class="card demo-panel" data-kind="gpu">
-        <div class="demo-top">
-          <h3 id="gpu-demo-title">GPU power limit</h3>
-          <span class="tag" data-badge>Loading</span>
-        </div>
-        <div class="demo-level" aria-hidden="true"><span data-level-out>50</span><small>%</small></div>
-        <div>
-          <label class="visually-hidden" for="gpu-slider">GPU limit level</label>
-          <input type="range" id="gpu-slider" min="0" max="100" step="10" value="50" aria-describedby="gpu-demo-status">
-          <div class="ticks" aria-hidden="true" data-ticks></div>
-        </div>
-        <dl class="metrics" data-metrics></dl>
-        <ul class="legend" aria-hidden="true">
-          <li><span class="sw" style="background:var(--series-1)"></span>GPU power, % of no limit</li>
-          <li><span class="sw" style="background:var(--series-2)"></span>Throughput, % of no limit</li>
-          <li><span class="sw dash"></span>Estimate between measurements</li>
-        </ul>
-        <svg class="chart" data-chart viewBox="0 0 320 170" role="img" aria-label="Chart of GPU power and throughput against GPU limit level"></svg>
-        <p class="demo-note" id="gpu-demo-status" aria-live="polite" data-status></p>
-      </div>
-
-      <div class="card demo-panel" data-kind="cpu">
-        <div class="demo-top">
-          <h3 id="cpu-demo-title">CPU limit</h3>
-          <span class="tag" data-badge>Loading</span>
-        </div>
-        <div class="demo-level" aria-hidden="true"><span data-level-out>50</span><small>%</small></div>
-        <div>
-          <label class="visually-hidden" for="cpu-slider">CPU limit level</label>
-          <input type="range" id="cpu-slider" min="0" max="100" step="10" value="50" aria-describedby="cpu-demo-status">
-          <div class="ticks" aria-hidden="true" data-ticks></div>
-        </div>
-        <dl class="metrics" data-metrics></dl>
-        <ul class="legend" aria-hidden="true">
-          <li><span class="sw" style="background:var(--series-1)"></span>CPU busy, % of all cores</li>
-          <li><span class="sw" style="background:var(--series-2)"></span>Throughput, % of no limit</li>
-          <li><span class="sw dash"></span>Estimate between measurements</li>
-        </ul>
-        <svg class="chart" data-chart viewBox="0 0 320 170" role="img" aria-label="Chart of CPU busy share and throughput against CPU limit level"></svg>
-        <p class="demo-note" id="cpu-demo-status" aria-live="polite" data-status></p>
-      </div>
-    </div>
-    <p class="demo-note" style="margin-top:16px">These synthetic tests use a Metal matrix multiplication for GPU throughput (GFLOP/s) and a 16-thread integer loop for CPU throughput (Mops/s). Game frame rates, app speed and battery life can differ. The CPU test used powermetrics and enabled Low Power Mode at 50% and below.</p>
-    <noscript><p class="muted">The demo needs JavaScript. The same numbers are in the <a href="https://github.com/OpenIteration/PerfLimiter#measured-results">README</a>.</p></noscript>
   </div>
 </section>
 
 <section id="measurements" aria-labelledby="meas-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Benchmarks</p>
       <h2 id="meas-title">Power and throughput on the M4 Max</h2>
       <p>These results average two runs per setting on one MacBook Pro with PerfLimiter 1.1.0. The <a href="#overclock">Overclock test</a> used a separate method.</p>
     </div>
     <div class="table-wrap" role="region" aria-labelledby="bench-caption" tabindex="0">
         <table id="bench-table">
-          <caption id="bench-caption">Stress-load results per setting (loading…)</caption>
+          <caption id="bench-caption">Synthetic GPU and CPU tests, run separately</caption>
           <thead>
-            <tr><th scope="col">Setting</th><th scope="col" class="num">GPU power</th><th scope="col" class="num">GPU speed</th><th scope="col" class="num">CPU busy</th><th scope="col" class="num">CPU speed</th></tr>
+            <tr><th scope="col">Setting</th><th scope="col" class="num">GPU power</th><th scope="col" class="num">GPU speed</th><th scope="col" class="num">CPU power</th><th scope="col" class="num">CPU busy</th><th scope="col" class="num">CPU speed</th></tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            <tr><th scope="row">Off</th><td class="num">67.1 W</td><td class="num">2,382 GFLOP/s</td><td class="num">31.2 W</td><td class="num">93.1%</td><td class="num">5,591 Mops/s</td></tr>
+            <tr><th scope="row">80%</th><td class="num">53.2 W</td><td class="num">2,240 GFLOP/s</td><td class="num">24.7 W</td><td class="num">76.5%</td><td class="num">4,513 Mops/s</td></tr>
+            <tr><th scope="row">50%</th><td class="num">33.4 W</td><td class="num">1,883 GFLOP/s</td><td class="num">7.6 W</td><td class="num">48.1%</td><td class="num">2,224 Mops/s</td></tr>
+            <tr><th scope="row">30%</th><td class="num">20.1 W</td><td class="num">1,474 GFLOP/s</td><td class="num">0.3 W</td><td class="num">24.4%</td><td class="num">428 Mops/s</td></tr>
+          </tbody>
         </table>
     </div>
-    <h3 style="margin-top:32px">Local language model performance</h3>
-    <p class="muted" id="llm-model">Loading…</p>
+    <h3>Local language model performance</h3>
+    <p class="muted" id="llm-model">Qwen4-35B-A3B, 4-bit MLX, served by oMLX. Each setting ran twice with a prompt of about 4,500 tokens and a 1,500-token answer.</p>
     <div class="table-wrap" role="region" aria-labelledby="llm-caption" tabindex="0">
         <table id="llm-table">
           <caption id="llm-caption">Local LLM inference per GPU setting</caption>
           <thead>
             <tr><th scope="col">Setting</th><th scope="col" class="num">Generation</th><th scope="col" class="num">Prompt processing</th><th scope="col" class="num">GPU power</th><th scope="col" class="num">Chip power</th><th scope="col" class="num">Tokens per joule</th></tr>
           </thead>
-          <tbody></tbody>
+          <tbody>
+            <tr><th scope="row">Off</th><td class="num">138.7 tok/s</td><td class="num">1,576 tok/s</td><td class="num">33.0 W</td><td class="num">86.0 W</td><td class="num">1.61</td></tr>
+            <tr><th scope="row">50%</th><td class="num">136.7 tok/s</td><td class="num">1,391 tok/s</td><td class="num">38.4 W</td><td class="num">81.7 W</td><td class="num">1.67</td></tr>
+            <tr><th scope="row">30%</th><td class="num">132.9 tok/s</td><td class="num">1,132 tok/s</td><td class="num">22.8 W</td><td class="num">66.2 W</td><td class="num">2.01</td></tr>
+            <tr><th scope="row">10%</th><td class="num">82.4 tok/s</td><td class="num">556 tok/s</td><td class="num">8.1 W</td><td class="num">32.1 W</td><td class="num">2.57</td></tr>
+          </tbody>
         </table>
     </div>
-    <ul class="small muted" id="llm-notes"></ul>
-    <div class="split" style="margin-top:32px">
+    <ul class="small muted">
+      <li>Token generation is limited mostly by memory bandwidth, so it slows far less than GPU power drops until the limit gets low.</li>
+      <li>Chip power includes CPU, GPU, memory and the rest of the SoC; this model also streamed some weights from the SSD.</li>
+    </ul>
+    <div class="split">
       <div>
         <h3>Test setup</h3>
-        <dl class="facts" id="bench-facts">
-          <dt>Hardware</dt><dd data-f="hardware">—</dd>
-          <dt>macOS</dt><dd data-f="os">—</dd>
-          <dt>App version</dt><dd data-f="app_version">—</dd>
-          <dt>Method</dt><dd data-f="method">—</dd>
+        <dl class="setup">
+          <dt>Hardware</dt><dd>MacBook Pro, Apple M4 Max (12P + 4E CPU cores, 40-core GPU, 48 GB)</dd>
+          <dt>macOS</dt><dd>macOS 27.3</dd>
+          <dt>App version</dt><dd>1.1.0</dd>
+          <dt>Method</dt><dd>Each setting ran for 22 seconds. After 8 seconds to settle, 10 seconds were averaged. Two runs per setting on AC power, with 15 seconds of rest.</dd>
         </dl>
       </div>
       <div>
         <h3>Limitations</h3>
-        <ul id="bench-notes">
+        <ul>
           <li>Measured on one Mac only (M4 Max). Other M-series chips have not been measured.</li>
           <li>Measured with version 1.1.0. The GPU and CPU limits work the same way in 2.0 to 2.3, but the numbers were not measured again.</li>
+          <li>Synthetic throughput is not game frame rates, and lower GPU power is not proportionally longer battery life.</li>
+          <li>A CPU limit of 50% or below also turns on Low Power Mode.</li>
         </ul>
         <p class="small muted">Full method and every row are in <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>. Repeat the tests on your own Mac with <code>scripts/benchmark.sh</code>, and share them with a <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a> issue.</p>
       </div>
@@ -410,7 +395,6 @@
 <section id="security" aria-labelledby="sec-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Security &amp; privacy</p>
       <h2 id="sec-title">What the helper can access</h2>
       <p>Some controls need administrator privileges. PerfLimiter installs a helper that runs as root and communicates with the app over XPC. The app handles brightness separately.</p>
     </div>
@@ -436,11 +420,11 @@
         <ul>
           <li>No analytics, telemetry, accounts or ads in the app.</li>
           <li>While the crypto tip screen is open, the app requests prices from CoinGecko at most once every 10 minutes. It sends no user identifiers. The source is public.</li>
-          <li>This website sets no cookies and has no analytics. Your browser asks GitHub's public API for release details, and CoinGecko's public API for coin prices (for the tip estimate). Neither request carries anything about you beyond what any web request does.</li>
+          <li>This website sets no cookies and has no analytics. Your browser asks GitHub for release details. It asks CoinGecko for coin prices only after you open the crypto option. Like any web request, these show your IP address to those services.</li>
         </ul>
       </div>
     </div>
-    <div class="card" style="margin-top:20px">
+    <div class="card">
       <h3>How recovery works</h3>
       <ul>
         <li>If the app quits or crashes, the helper gives back everything it changed.</li>
@@ -451,7 +435,7 @@
         <li>Uninstalling releases all settings. On normal shutdown the helper releases live limits. If <strong>Resume limits after a normal restart</strong> is on and limits are still on when the helper stops, Low Power Mode is left in place for the next start. A fixed fan speed is always handed back, and since 2.1 it never starts again by itself.</li>
         <li>A sudden power loss can leave Low Power Mode changed until the helper next starts, and if the helper and its watchdog are killed at the same moment, a paused app stays paused until macOS restarts the helper.</li>
       </ul>
-      <p class="small muted" style="margin:0">Report security problems privately, as described in the <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/SECURITY.md">security policy</a>.</p>
+      <p class="small muted">Report security problems privately, as described in the <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/SECURITY.md">security policy</a>.</p>
     </div>
   </div>
 </section>
@@ -459,10 +443,9 @@
 <section id="faq" aria-labelledby="faq-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">FAQ</p>
       <h2 id="faq-title">Frequently asked questions</h2>
     </div>
-    <div class="faq">
+    <div class="qa folds">
       <details>
         <summary>Is it notarized?</summary>
         <div class="a"><p>No. Release builds are ad-hoc signed. Apple’s notarization process needs a paid developer account. Review the <a href="#security">security limitations</a> before installing. You can verify the release file against its SHA-256 checksum or <a href="https://github.com/OpenIteration/PerfLimiter#build-from-source">build from source</a>.</p></div>
@@ -524,10 +507,8 @@
 <section id="releases" aria-labelledby="rel-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Release history</p>
       <h2 id="rel-title">What's new</h2>
       <p>GitHub Actions builds each tagged release and generates its file checksums.</p>
-      <p class="meta" id="download-count" hidden></p>
       <a href="https://github.com/OpenIteration/PerfLimiter/releases">View all releases on GitHub</a>
     </div>
     <div class="releases" id="release-list" aria-live="polite">
@@ -539,81 +520,10 @@
 <section id="support" aria-labelledby="support-title">
   <div class="wrap">
     <div class="section-head">
-      <p class="eyebrow">Buy me a beer</p>
-      <h2 id="support-title">Support PerfLimiter</h2>
-      <p>PerfLimiter is free and open source. If it makes your Mac experience better, consider supporting its development.</p>
-    </div>
-
-    <div class="card tip-start" id="tip-start">
-      <fieldset>
-        <legend>🍺 Choose an amount (US dollars)</legend>
-        <div class="chips" id="amount-chips">
-          <label class="chip"><input type="radio" name="amount" value="3"><span>$3</span></label>
-          <label class="chip"><input type="radio" name="amount" value="5" checked><span>$5</span></label>
-          <label class="chip"><input type="radio" name="amount" value="10"><span>$10</span></label>
-          <label class="chip"><input type="radio" name="amount" value="25"><span>$25</span></label>
-          <label class="chip"><input type="radio" name="amount" value="custom"><span>Custom</span></label>
-        </div>
-        <div id="custom-amount-row" hidden style="margin-top:10px">
-          <label class="label" for="custom-amount">Your amount in USD</label>
-          <input id="custom-amount" class="amount-input" type="number" inputmode="decimal" min="1" max="10000" step="1" placeholder="e.g. 15">
-        </div>
-      </fieldset>
-      <div class="tip-actions">
-        <a class="btn btn-primary" href="#donate" id="send-crypto-btn">Send cryptocurrency</a>
-        <a class="btn btn-secondary" href="#no-crypto" id="no-crypto-btn">I don't have crypto</a>
-      </div>
-      <p class="small muted" style="margin:12px 0 0">Optional and never required: every feature is free. Lowest fees: <strong>USDC on Solana</strong> or <strong>ETH on Base</strong>.</p>
-    </div>
-
-    <div class="card support-card" id="donate" hidden style="margin-top:16px">
-      <div class="qr-box" id="qr-box"><p>Loading QR code…</p></div>
-      <div>
-        <fieldset>
-          <legend>Asset</legend>
-          <div class="chips" id="asset-chips"></div>
-        </fieldset>
-        <label class="label" for="network-select">Network</label>
-        <select id="network-select"></select>
-
-        <div class="small muted" id="wallet-unavailable" hidden></div>
-
-        <div id="address-area">
-          <p class="label" style="margin-top:18px" id="address-label">Address</p>
-          <p class="estimate" id="estimate" aria-live="polite"></p>
-          <div class="address-row">
-            <code class="address" id="address" aria-labelledby="address-label"></code>
-            <button type="button" class="btn btn-secondary btn-sm" id="copy-btn">Copy</button>
-          </div>
-          <p class="status" id="copy-status" role="status" aria-live="polite"></p>
-          <p class="warning" id="network-warning"><strong>Send only <span data-asset>…</span> on <span data-network>…</span> to this address.</strong> Sending a different asset, or using a different network, can lose the funds.</p>
-          <p class="small muted">After pasting, check that the first and last characters match. Contributions are voluntary and go straight to the developer's wallet. Crypto transfers can't be reversed.</p>
-        </div>
-
-        <div class="support-more">
-          <details id="no-crypto">
-            <summary>I don't have crypto</summary>
-            <div class="small muted" style="margin-top:8px">
-              <p>You can buy crypto in an exchange or wallet app you already use, then send it from that app to the address above. Pick the same asset <em>and</em> network shown here. Exchanges may charge fees and ask you to verify your identity. PerfLimiter doesn't receive any of your details.</p>
-              <div id="onramp-providers" data-status="filled">
-                <ul>
-                  <li><strong><a href="https://www.coinbase.com/" rel="noopener noreferrer">Coinbase</a></strong>: buy with a debit card in the Coinbase app, then use <strong>Send</strong> to the address above. The card fee is about 3.99 %, and an identity check is needed. Sending on Solana or Base usually costs cents in network fees.</li>
-                  <li><strong><a href="https://www.moonpay.com/buy" rel="noopener noreferrer">MoonPay</a></strong> (alternative): buys and sends straight to the address you paste. Minimum $20 / €20 / £20; fees about 4.5 % with a $3.99 minimum, so it suits tips of $20 or more. Not available in some regions.</li>
-                </ul>
-                <p>Tips under about $5 lose a large share to card fees. Fees change, so check the total in the app before you pay. These are independent services, linked without any referral code.</p>
-              </div>
-            </div>
-          </details>
-        </div>
-      </div>
-    </div>
-    <p class="muted" id="donate-fallback" style="margin-top:16px">Loading the verified wallet list… If it doesn't appear, the same addresses are in the app under <strong>Settings → Support</strong> and in <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/Resources/donate/wallets.json">wallets.json</a>.</p>
-
-    <h3 style="margin-top:32px">Other ways to help</h3>
-    <div class="grid-3" style="margin-top:12px">
-      <div class="card"><h3>Star the repository</h3><p class="small muted">It helps other people find the project.</p><a href="https://github.com/OpenIteration/PerfLimiter">GitHub</a></div>
-      <div class="card"><h3>Share your results</h3><p class="small muted">Measurements from other M-series Macs are especially useful.</p><a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Results from my Mac</a></div>
-      <div class="card"><h3>Report a bug</h3><p class="small muted">Bug reports and pull requests are welcome.</p><a href="https://github.com/OpenIteration/PerfLimiter/issues">Issues</a></div>
+      <h2 id="support-title">Buy me a beer</h2>
+      <p id="donate">PerfLimiter is free, with every feature included. If it helps you, a small tip helps me keep testing it.</p>
+      <p id="tip-start"><a class="btn btn-amber" href="./#support">Choose an amount</a></p>
+      <p id="no-crypto">You can also <a href="https://github.com/OpenIteration/PerfLimiter">star the project</a>, <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">share results from your Mac</a> or <a href="https://github.com/OpenIteration/PerfLimiter/issues">report a bug</a>.</p>
     </div>
   </div>
 </section>
@@ -621,23 +531,17 @@
 </main>
 
 <footer>
-  <div class="wrap">
-    <div>
-      <p><strong>PerfLimiter</strong> · MIT License © 2026 Lochan911</p>
-      <p class="small">Not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p>
-    </div>
-    <nav aria-label="Project links">
-      <ul>
-        <li><a href="./">Home</a></li>
-        <li><a href="#contents">Contents</a></li>
-        <li><a href="https://github.com/OpenIteration/PerfLimiter">GitHub</a></li>
-        <li><a href="https://github.com/OpenIteration/PerfLimiter/releases">Releases</a></li>
-        <li><a href="https://github.com/OpenIteration/PerfLimiter/issues">Issues</a></li>
-        <li><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/SECURITY.md">Security policy</a></li>
-        <li><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/CHANGELOG.md">Changelog</a></li>
-        <li><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">License</a></li>
-      </ul>
+  <div class="wrap foot">
+    <p class="brand"><img src="./assets/icon.svg" alt="" width="26" height="26" loading="lazy"><span>PerfLimiter</span></p>
+    <nav aria-label="Footer">
+      <a href="./guide.html">User guide</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a security problem privately</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/issues/new/choose">Report a bug or idea</a>
+      <a class="beer-link" href="./#support"><svg><use href="#i-mug"/></svg>Buy me a beer</a>
     </nav>
+    <p class="hint">Not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p>
   </div>
 </footer>
 </body>

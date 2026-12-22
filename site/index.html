@@ -3,160 +3,490 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
+<title>PerfLimiter: GPU power limiter for Apple Silicon Macs</title>
+<meta name="description" content="Free menu-bar app for Apple Silicon Macs. Set a GPU power target, give busy apps a CPU budget and watch power, temperature and memory. Open source, macOS 14+.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self'; connect-src 'self' https://api.github.com https://api.coingecko.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>PerfLimiter — Power and fan control for Apple silicon Macs</title>
-<meta name="description" content="Control GPU power, CPU time, fan speed and GPU memory from your Mac menu bar. See the M4 Max test results and download PerfLimiter free for macOS 14 or later.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+<!-- Optional card or PayPal style tips. Empty = the button stays hidden. Allowed values: see web/README.md -->
+<meta name="perflimiter:support-url" content="">
 <link rel="canonical" href="https://openiteration.github.io/PerfLimiter/">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/air.webp" as="image" fetchpriority="high">
-<link rel="stylesheet" href="assets/home.css">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="./assets/img/menu.webp" type="image/webp" fetchpriority="high">
+<link rel="stylesheet" href="./assets/home.css">
+<link rel="modulepreload" href="./assets/js/lib.js">
+<script type="module" src="./assets/js/home.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PerfLimiter">
-<meta property="og:title" content="PerfLimiter — Your Mac. Your limits.">
-<meta property="og:description" content="Free, open-source power, fan and GPU memory controls for Apple silicon. See what changed in a test on one M4 Max.">
+<meta property="og:title" content="Choose how much power your Mac’s GPU uses">
+<meta property="og:description" content="A free, open-source menu-bar app for Apple Silicon. In one synthetic test on an M4 Max, a 50% GPU limit used 33.4 W instead of 67.1 W and kept 79% of the throughput.">
 <meta property="og:url" content="https://openiteration.github.io/PerfLimiter/">
-<meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/preview.jpg">
-<meta property="og:image:alt" content="PerfLimiter power controls for Apple silicon, illustrated by a MacBook with blue and amber light trails">
+<meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PerfLimiter menu with the GPU limit at 50%, next to a measured comparison: 67.1 W with limits off, 33.4 W at 50%.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/preview.jpg">
+<meta name="twitter:title" content="Choose how much power your Mac’s GPU uses">
+<meta name="twitter:description" content="Free, open-source GPU power limiter and power monitor for Apple Silicon Macs.">
+<meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
+<meta name="twitter:image:alt" content="The PerfLimiter menu with the GPU limit at 50%, next to a measured comparison: 67.1 W with limits off, 33.4 W at 50%.">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PerfLimiter","operatingSystem":"macOS 14 or later on Apple silicon","applicationCategory":"UtilitiesApplication","url":"https://openiteration.github.io/PerfLimiter/","downloadUrl":"https://github.com/OpenIteration/PerfLimiter/releases/latest","isAccessibleForFree":true,"license":"https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"OpenIteration","url":"https://github.com/OpenIteration"},"sameAs":["https://github.com/OpenIteration/PerfLimiter"]}
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "PerfLimiter",
+  "description": "Menu-bar app that sets a GPU power target, gives busy apps an approximate CPU budget and monitors power on Apple Silicon Macs.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 14 or later",
+  "processorRequirements": "Apple Silicon (M1 or later)",
+  "url": "https://openiteration.github.io/PerfLimiter/",
+  "downloadUrl": "https://github.com/OpenIteration/PerfLimiter/releases/latest",
+  "image": "https://openiteration.github.io/PerfLimiter/assets/social.png",
+  "license": "https://opensource.org/license/mit",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
 </script>
-<script src="assets/home.js" defer></script>
-<noscript><style>.picks, .lab input, .ticks {display:none} .need:before {content:"32B model · "}</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<svg xmlns="http://www.w3.org/2000/svg" height="0" width="0" style="position:absolute" aria-hidden="true">
-  <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M4 17v4h16v-4"/></symbol>
-  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10m-4.2-4L10 13.2 14.2 9M4 16.6h12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.6 4.2v11.6L15.8 10z" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12V3m-3.2 3L10 2.8 13.2 6M6 9H4.6v8h10.8V9H14"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 20 20"><path d="M4.4 15.2a7.4 7.4 0 1 1 11.2 0M10 11 7.2 7"/><circle cx="10" cy="11" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mug" viewBox="0 0 20 20"><path d="M4 7.6h9v9H4zM13 9.4h2.2a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H13M7 10.6v3.4m3-3.4v3.4M3.6 7.6a2.4 2.4 0 0 1 2-3.6 3.2 3.2 0 0 1 5.8 0 2.3 2.3 0 0 1 2 3.6"/></symbol>
 </svg>
-<header>
-  <div class="bar shell">
-    <a class="wordmark" href="#main"><img src="assets/icon.svg" alt="" width="32" height="32">PerfLimiter</a>
-    <nav id="nav" aria-label="Main navigation">
-      <a href="#overclock">Overclock</a><a href="#controls">Power limits</a><a href="#ai-memory">Local AI</a><a href="guide.html">User guide</a>
-      <a href="https://github.com/OpenIteration/PerfLimiter">GitHub <svg class="sym" aria-hidden="true"><use href="#external"/></svg></a>
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="PerfLimiter home"><img src="./assets/icon.svg" alt="" width="30" height="30"><span>PerfLimiter</span></a>
+    <nav class="links" aria-label="Main">
+      <a href="#demo">Demo</a>
+      <a href="#measurements">Results</a>
+      <a href="#overclock">Overclock</a>
+        <a href="#install">Install</a>
+      <a class="beer-link" href="#support"><svg><use href="#i-mug"/></svg>Buy me a beer</a>
     </nav>
-    <a class="cta small" href="#install">Download <svg class="sym" aria-hidden="true"><use href="#download"/></svg></a>
-    <button class="menu" aria-label="Open menu" aria-expanded="false" aria-controls="nav" hidden><span></span><span></span></button>
+    <a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a>
+    <details class="menu">
+      <summary aria-label="Menu"><span></span><span></span></summary>
+      <nav aria-label="Menu">
+        <a href="#demo">Demo</a>
+        <a href="#measurements">Results</a>
+        <a href="#overclock">Overclock</a>
+        <a href="#install">Install</a>
+        <a href="#compatibility">Will it work on my Mac?</a>
+        <a href="#support">Buy me a beer</a>
+        <a href="./guide.html">User guide</a>
+        <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
+      </nav>
+    </details>
   </div>
 </header>
+
 <main id="main">
-  <section class="hero" aria-labelledby="heading">
-    <div class="shell hero-box">
-      <div class="hero-visual"><img src="assets/air.webp" fetchpriority="high" alt="A dark MacBook in a stream of cool blue and amber light" width="1817" height="866"></div>
-      <div class="hero-copy">
-        <a class="eyebrow launch" href="https://github.com/OpenIteration/PerfLimiter/releases/latest"><span class="led"></span> PerfLimiter <span data-version>2.3.0</span><i></i> Free &amp; open source</a>
-        <h1 id="heading">Your Mac.<br><span>Your limits.</span></h1>
-        <p>Control GPU power, CPU time, fan speed and GPU memory. All from your Mac’s menu bar.</p>
-        <div class="actions">
-          <a class="cta" href="#install"><svg class="sym" aria-hidden="true"><use href="#download"/></svg>Download free</a>
-          <a class="watch" href="assets/overclock.mp4" id="watch"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="m13 10 9 6-9 6z" fill="currentColor"/></svg>Watch the film<span>0:20</span></a>
-        </div>
-        <a class="proof" href="#overclock"><strong>≈11°C cooler chip</strong> with Overclock in one M4 Max test <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
-        <a class="compat" href="guide.html#compatibility">Apple silicon <b>·</b> macOS 14+ <b>·</b> Tested on one M4 Max</a>
-      </div>
-    </div>
-  </section>
-  <section class="chapter cool shell" id="overclock" aria-labelledby="oc-title">
-    <div class="cool-art"><img src="assets/fan.webp" width="1254" height="1254" alt="Illustration of a laptop cooling fan with blue airflow" loading="lazy"></div>
-    <div class="cool-copy">
-      <p class="eyebrow">Overclock preset</p>
-      <h2 id="oc-title">A cooler chip.<br><span>A little more speed.</span></h2>
-      <p>For long renders and heavy workloads, Overclock lifts PerfLimiter’s limits and selects High Power Mode where available. You can run the fans at full speed and raise the GPU memory limit. Apple’s maximum clock speeds stay the same.</p>
-      <div class="results">
-        <div><strong>≈11°C</strong><span>cooler chip</span><small>71–72°C <i aria-hidden="true">→</i><b class="sr"> to </b> 60°C</small></div>
-        <div><strong>≈2%</strong><span>more GPU throughput</span><small>1,949–1,950 <i aria-hidden="true">→</i><b class="sr"> to </b> 1,991 GFLOP/s</small></div>
-      </div>
-      <p class="fine">One plugged-in M4 Max MacBook Pro, PerfLimiter 2.2, four minutes of synthetic CPU and GPU load per run. CPU speed stayed within the normal spread. The fans ran at full speed and the Mac drew 3 W more. Results vary.</p>
-      <a class="jump" href="guide.html#overclock">See the test results <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
-  </section>
-  <section class="chapter shell controls" id="controls" aria-labelledby="power-heading">
-    <div class="power-copy">
-      <p class="eyebrow">Power limits</p>
-      <h2 id="power-heading">How much power<br>does it take?</h2>
-      <p>Move the slider to compare four measured settings. The experimental GPU limit sets a power target on supported Macs. The CPU limit briefly pauses busy apps to stay near a time budget, which can cause stutter.</p>
-      <a class="jump" href="guide.html#demo">Explore both controls <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
-    <div class="lab" id="demo">
-      <div class="lab-inner">
-        <div class="lab-head"><span>GPU power limit</span><output id="level" for="power">50%</output></div>
-        <input aria-label="GPU power limit in the benchmark" type="range" id="power" min="0" max="3" step="1" value="1" aria-valuetext="50 percent" disabled>
-        <div class="ticks" aria-hidden="true"><span>30%</span><span>50%</span><span>80%</span><span>Off</span></div>
-        <div class="readout" aria-live="polite" aria-atomic="true">
-          <div class="read"><span>GPU power</span><strong id="watts">33.4 W</strong></div>
-          <div class="rail"><i id="w-bar"></i></div>
-          <div class="read"><span>Throughput retained</span><strong id="throughput">79%</strong></div>
-          <div class="rail"><i id="t-bar"></i></div>
-        </div>
-      </div>
-      <p class="fine" id="sample">Synthetic GPU test on one M4 Max with v1.1.0. The baseline was 67.1 W with limits off. Game frame rates and battery life can differ. This demo leaves your Mac unchanged.</p>
-      <noscript><a class="jump" href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">Read all measurements</a></noscript>
-    </div>
-  </section>
-  <section class="chapter shell ai" id="ai-memory" aria-labelledby="ai-title">
-    <img src="assets/model.webp" width="1536" height="1024" loading="lazy" alt="A luminous blue whale emerging from a laptop screen">
-    <div>
-      <p class="eyebrow">Local AI</p>
-      <h2 id="ai-title">Will it fit<br>on your Mac?</h2>
-      <p>Pick a model file or folder in <strong>Settings → AI models</strong>. PerfLimiter estimates how much GPU memory you’ll need. Set the limit in one click and see which apps to reopen.</p>
-      <div id="model-demo">
-        <div class="picks" role="group" aria-label="Example model size in billions of parameters">
-          <button data-size="8" aria-pressed="false">8B</button>
-          <button data-size="32" aria-pressed="true">32B</button>
-          <button data-size="70" aria-pressed="false">70B</button>
-        </div>
-        <p class="need" aria-live="polite"><strong id="gb">≈21 GB</strong> <span>estimated GPU memory</span></p>
-        <p class="fine">4-bit model with an 8K context. Actual needs vary. Leave memory for macOS and other apps.</p>
-      </div>
-      <a class="jump" href="guide.html#ai-memory">How GPU memory works <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
-  </section>
-  <section class="chapter shell details" id="features" aria-labelledby="more">
-    <div><p class="eyebrow">The menu bar</p><h2 id="more">A closer look.</h2><a class="jump" href="guide.html">Read the user guide <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
-      <figure class="panel">
-        <a href="guide.html#monitoring"><img src="assets/panel.webp" width="720" height="1982" loading="lazy" alt="The PerfLimiter 2.3.0 menu bar window. Limit performance is off, fans and GPU memory are on Auto, and the GPU graph shows 99% use at 71 W."></a>
-        <figcaption>PerfLimiter 2.3.0 on the M4 Max test Mac during a GPU load, with limits off.</figcaption>
-      </figure>
-    </div>
-    <div class="folds">
-      <details open><summary>Live monitoring</summary><p>Track clocks, power, temperature, memory pressure, fan speeds and busy apps. Pin live numbers to the menu bar or review up to seven days of history. Neural Engine activity is read-only.</p><a class="jump" href="guide.html#monitoring">See the app screenshots</a></details>
-      <details><summary>Fans and display</summary><p>Choose automatic cooling, one shared fan speed or a speed for each fan. Fanless Macs have no fan controls. Extra brightness works on compatible XDR screens. The built-in display brightness limit is experimental.</p><a class="jump" href="guide.html#fan-control">Fan controls and thermal limits</a></details>
-      <details><summary>Battery and Optimize</summary><p>Choose which settings to lower as your battery drains. A charge reminder can notify you at 70% or another level you choose. Charging continues.</p></details>
-      <details><summary>Check this Mac</summary><p>Run a one-minute check that briefly switches on available controls, measures their effect and restores your settings. Hardware testing so far covers one M4 Max MacBook Pro. Support varies by model and macOS version.</p><a class="jump" href="guide.html#compatibility">Check compatibility</a></details>
-      <details><summary>Quit &amp; restore</summary><p>Hand control back to macOS while keeping changes you made yourself. A helper also handles recovery after an app crash. Thermal safeguards return fan control to macOS under excessive heat, with a separate rule for fans already at full speed.</p><a class="jump" href="guide.html#restore">Read the recovery details</a></details>
-      <details><summary>Terminal and login</summary><p>Choose whether PerfLimiter opens at login, or use <code>plctl</code> in Terminal. Start with <code>plctl --help</code> to see available commands.</p><a class="jump" href="https://github.com/OpenIteration/PerfLimiter#readme">View documentation on GitHub</a></details>
-    </div>
-  </section>
-  <section class="finale shell" id="install" aria-labelledby="install-title">
-    <img src="assets/icon.svg" alt="" width="86" height="86">
-    <h2 id="install-title">Get PerfLimiter.</h2>
-    <p>Every feature is free. No account, ads or subscriptions.</p>
+
+<section class="hero wrap" id="top" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <h1 id="hero-title">Choose how much power your Mac’s GPU uses.</h1>
+    <p class="lead">Set a GPU power target, give busy apps a CPU budget, and watch the watts change from your menu bar.</p>
     <div class="actions">
-      <a data-download class="cta" href="https://github.com/OpenIteration/PerfLimiter/releases/latest"><svg class="sym" aria-hidden="true"><use href="#download"/></svg><span id="download-label">Download on GitHub</span></a>
-      <a class="jump" href="guide.html#install">Installation guide <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="btn btn-primary" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg><use href="#i-down"/></svg>Download for macOS</a>
+      <a class="btn btn-quiet" href="#film" data-play><svg><use href="#i-play"/></svg>Watch the 24-second demo</a>
     </div>
-    <p class="fine"><span id="file-info">Apple silicon · macOS 14 or later</span><br>Apple hasn’t notarized this app. Installing the helper requires administrator approval. Review the <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest">release notes and checksums</a> before installing.</p>
-  </section>
-</main>
-<footer><div class="shell">
-  <div class="foot-head">
-    <a href="#main" class="wordmark"><img src="assets/icon.svg" width="28" height="28" alt="">PerfLimiter</a>
-    <nav aria-label="Project"><a href="guide.html#support">Buy me a beer</a><a href="guide.html#faq">FAQ</a><a href="guide.html#releases">Releases</a><a href="https://github.com/OpenIteration/PerfLimiter/issues">Feedback</a><a href="https://github.com/OpenIteration/PerfLimiter">GitHub</a></nav>
+    <p class="facts">Free and open source · Apple Silicon · macOS 14+<span id="release-meta"></span></p>
+    <p class="note">GPU control is experimental and depends on your Mac. CPU limits are approximate. Tested on one M4 Max.</p>
+    <p class="note strong-note">Requires an admin helper. This release isn’t notarized by Apple. <a href="#install">See install steps</a>.</p>
   </div>
-  <div class="foot-meta"><span>A free, open-source project by OpenIteration. Donations are optional.</span><span><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a> · Independent of Apple Inc.</span></div>
-</div></footer>
-<dialog id="film" aria-label="PerfLimiter Overclock film">
-  <form method="dialog"><button aria-label="Close film" autofocus>×</button></form>
-  <video controls playsinline preload="none" data-cover="assets/film-cover.jpg" src="assets/overclock.mp4" aria-label="Twenty-second Overclock test with on-screen text and instrumental music"></video>
-  <a href="guide.html#overclock">Read the full test</a>
-</dialog>
+
+  <div class="stage">
+    <figure class="desk">
+      <div class="menubar" aria-hidden="true">
+        <span class="gauge"><svg><use href="#i-gauge"/></svg></span>
+        <span class="mb mb-wifi"></span><span class="mb mb-batt"></span><span class="mb-clock">9:41</span>
+      </div>
+      <div class="popover"><img src="./assets/img/menu.webp" width="720" height="772" fetchpriority="high" alt="The PerfLimiter menu. Limit performance is on, the CPU has no limit and the GPU is at 50%, capped at 35 W. Fans and GPU memory are on Auto."></div>
+    </figure>
+    <figure class="compare" aria-labelledby="compare-cap">
+      <svg class="trace" viewBox="0 0 320 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="base" d="M0 130.500H320"/>
+        <path class="fall" d="M0 24H128C150 24 150 77 172 77H320V130H0Z"/>
+        <path class="line" pathLength="1" d="M0 24H128C150 24 150 77 172 77H320"/>
+      </svg>
+      <div class="watts">
+        <p><span>Limits off</span><strong>67.1 W</strong></p>
+        <p class="now-w"><span>GPU at 50%</span><strong>33.4 W</strong></p>
+      </div>
+      <p class="kept"><strong>79%</strong> of throughput retained</p>
+      <div class="keptbar" aria-hidden="true"><i></i></div>
+      <figcaption id="compare-cap">One synthetic GPU test on an M4 Max. Averages of separate runs, not a live reading. <a href="#measurements">See the numbers</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="demo band" id="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="demo-title">How much speed would you trade for fewer watts?</h2>
+      <p><strong>Explore a measured example.</strong> These are recorded results from one M4 Max. Nothing here can change your Mac.</p>
+    </div>
+
+    <div class="lab" id="lab" hidden>
+      <div class="lab-controls">
+        <fieldset class="seg" id="workloads">
+          <legend>Workload</legend>
+          <label><input type="radio" name="workload" value="gpu" checked><span>GPU</span></label>
+          <label><input type="radio" name="workload" value="cpu"><span>CPU</span></label>
+          <label><input type="radio" name="workload" value="llm"><span>Local AI</span></label>
+        </fieldset>
+        <div class="dial">
+          <label for="level" id="level-label">GPU limit</label>
+          <output id="level-out" for="level">50%</output>
+        </div>
+        <input id="level" type="range" min="0" max="3" step="1" value="1">
+        <div class="presets" id="presets" role="group" aria-label="Measured settings"></div>
+        <p class="job" id="job"></p>
+        <div class="lab-actions">
+          <button class="btn btn-quiet btn-sm" type="button" id="reset">Reset</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="share"><svg><use href="#i-share"/></svg>Share this comparison</button>
+        </div>
+        <p class="hint" id="share-status" role="status"></p>
+      </div>
+      <div class="lab-result">
+        <p class="verdict" id="verdict" aria-live="polite"></p>
+        <div id="bars"></div>
+        <p class="hint" id="lab-source"></p>
+      </div>
+    </div>
+
+    <div id="measurements" class="figures">
+      <h3>The exact figures</h3>
+      <div class="table-wrap" role="region" aria-label="GPU results" tabindex="0">
+        <table id="gpu-table">
+          <thead><tr><th scope="col">GPU setting</th><th scope="col">Average GPU power</th><th scope="col">Synthetic throughput</th><th scope="col">Throughput retained</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Off</th><td>67.1 W</td><td>2,382 GFLOP/s</td><td>100%</td></tr>
+            <tr><th scope="row">80%</th><td>53.2 W</td><td>2,240 GFLOP/s</td><td>94%</td></tr>
+            <tr><th scope="row">50%</th><td>33.4 W</td><td>1,883 GFLOP/s</td><td>79%</td></tr>
+            <tr><th scope="row">30%</th><td>20.1 W</td><td>1,474 GFLOP/s</td><td>62%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">One 40-core M4 Max MacBook Pro on AC power, macOS 27.3, PerfLimiter 1.1.0, average of two runs per setting. <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">Read the method</a>. Synthetic throughput doesn’t predict game frame rates, battery hours, temperature or noise.</p>
+      <details>
+        <summary>Local AI results</summary>
+        <div class="table-wrap" role="region" aria-label="Local AI results" tabindex="0">
+          <table id="llm-table">
+            <thead><tr><th scope="col">GPU setting</th><th scope="col">Generation</th><th scope="col">Prompt processing</th><th scope="col">Chip power</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Off</th><td>138.7 tokens/s</td><td>1,576 tokens/s</td><td>86.0 W</td></tr>
+              <tr><th scope="row">50%</th><td>136.7 tokens/s</td><td>1,391 tokens/s</td><td>81.7 W</td></tr>
+              <tr><th scope="row">30%</th><td>132.9 tokens/s</td><td>1,132 tokens/s</td><td>66.2 W</td></tr>
+              <tr><th scope="row">10%</th><td>82.4 tokens/s</td><td>556 tokens/s</td><td>32.1 W</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Qwen4-35B-A3B, 4-bit MLX, on the same Mac. Chip power covers the CPU, GPU, memory and the rest of the chip, so it is higher than GPU power alone. Other models behave differently.</p>
+      </details>
+      <details>
+        <summary>CPU results</summary>
+        <div class="table-wrap" role="region" aria-label="CPU results" tabindex="0">
+          <table id="cpu-table">
+            <thead><tr><th scope="col">CPU setting</th><th scope="col">Average CPU power</th><th scope="col">Synthetic throughput</th><th scope="col">Throughput retained</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Off</th><td>31.2 W</td><td>5,591 Mops/s</td><td>100%</td></tr>
+              <tr><th scope="row">80%</th><td>24.7 W</td><td>4,513 Mops/s</td><td>81%</td></tr>
+              <tr><th scope="row">50%</th><td>7.6 W</td><td>2,224 Mops/s</td><td>40%</td></tr>
+              <tr><th scope="row">30%</th><td>0.3 W</td><td>428 Mops/s</td><td>8%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">At 50% and below, PerfLimiter also turns on Low Power Mode. At 30% and below, limited apps move to the efficiency cores. That is why speed falls faster than the setting.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="film wrap" id="film" aria-labelledby="film-title">
+  <div class="head">
+    <h2 id="film-title">See it in 24 seconds.</h2>
+    <p>Open the menu, set a GPU target, compare the results, then hand control back to macOS.</p>
+  </div>
+  <figure>
+    <video id="player" controls playsinline preload="none" width="1920" height="1080" poster="./assets/demo-poster.jpg" aria-describedby="film-note">
+      <source src="./assets/perflimiter-demo.mp4" type="video/mp4">
+      <track kind="captions" src="./assets/perflimiter-demo.vtt" srclang="en" label="English">
+      <a href="./assets/perflimiter-demo.mp4">Open the video file</a>
+    </video>
+    <p class="film-error" id="film-error" role="status" hidden>The video couldn’t play here. <a href="./assets/perflimiter-demo.mp4">Open the video file</a> or read the transcript below.</p>
+    <figcaption id="film-note">Illustrated walkthrough, no sound. PerfLimiter 2.3.0 drew the menu; the pointer, zooms and charts were added. It isn’t a screen recording. <a href="./assets/perflimiter-demo.mp4">Open the video file</a></figcaption>
+  </figure>
+  <details class="transcript">
+    <summary>Read the transcript</summary>
+    <ol>
+      <li><b>0–3 s</b> The PerfLimiter menu opens from the gauge in the menu bar. A separate chart shows the starting point: “GPU under load · 67.1 W”.</li>
+      <li><b>3–8 s</b> The pointer unlinks CPU and GPU, moves only the GPU slider to 50% and turns on Limit performance. Fans and GPU memory stay on Auto. “Set a GPU target. Leave the CPU alone.”</li>
+      <li><b>8–15 s</b> Two averages side by side: 67.1 W and 2,382 GFLOP/s with limits off, 33.4 W and 1,883 GFLOP/s at 50%. The setting asked for 35 W. “33.4 W · 79% of throughput retained.” Source: M4 Max, synthetic Metal test, PerfLimiter 1.1.0, two-run average.</li>
+      <li><b>15–19 s</b> Limit performance goes off and the menu shows Auto again. “Give CPU and GPU control back to macOS.”</li>
+      <li><b>19–24 s</b> Settings → Check, with its Check now button, then the app icon. “Check what works on your Mac. Free for Apple Silicon.”</li>
+    </ol>
+  </details>
+</section>
+
+<section id="overclock" class="oc">
+  <div class="wrap oc-grid">
+    <div>
+      <p class="new">New</p>
+      <h2>Overclock: hold your speed on long jobs.</h2>
+      <p class="oc-lead">One switch lifts PerfLimiter’s own limits, turns on High Power Mode where your Mac has it, and can run every fan at full speed.</p>
+      <dl class="oc-nums">
+        <div><dt>Chip temperature</dt><dd><strong>60 °C</strong> instead of 71–72 °C</dd></div>
+        <div><dt>GPU throughput</dt><dd><strong>+2%</strong> 1,991 instead of 1,950 GFLOP/s</dd></div>
+        <div><dt>Whole-Mac power</dt><dd><strong>125 W</strong> instead of 122 W</dd></div>
+      </dl>
+      <p class="hint">One four-minute CPU and GPU stress test on an M4 Max, on AC power, between two normal runs. CPU speed didn’t change. Your Mac and work will differ.</p>
+      <p class="oc-note">Apple’s top clock speeds stay the same. Expect loud fans. PerfLimiter asks before it starts, stops at critical heat and stays off after a restart.</p>
+      <p class="linkrow"><a href="./guide.html#overclock">Read how Overclock works</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/overclock.md">See the full test</a></p>
+    </div>
+    <figure>
+      <video id="oc-player" controls playsinline preload="none" poster="./assets/film-cover.jpg" width="720" height="1280" aria-label="Overclock film, 20 seconds, with music"><source src="./assets/overclock.mp4" type="video/mp4"></video>
+      <figcaption>20 seconds, with music. <a href="./assets/overclock.mp4">Open the video file</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="monitoring" aria-labelledby="mon-title">
+  <div class="wrap see">
+    <div class="see-copy">
+      <h2 id="mon-title">See where the power goes.</h2>
+      <p>PerfLimiter is also a Mac power monitor. The menu shows what the chip is doing now. Settings → Monitor and History keep graphs on your Mac for up to seven days.</p>
+      <ol class="pins">
+        <li><b>Load and watts</b> CPU and GPU use, clock speed and power, side by side.</li>
+        <li><b>Neural Engine</b> Read-only. macOS offers no way to limit it, and its activity is an estimate.</li>
+        <li><b>Heat, power and memory</b> Chip temperature, chip and whole-Mac power, and a dot for memory pressure.</li>
+      </ol>
+      <p><button class="textlink" type="button" data-zoom="./assets/img/monitor.webp" data-w="1632" data-h="944" data-alt="The Monitor tab on an M4 Max with CPU and GPU usage and power graphs.">Enlarge the Monitor window</button></p>
+    </div>
+    <figure class="crop">
+      <div class="pinned"><button class="zoom" type="button" data-zoom="./assets/img/panel.webp" data-w="720" data-h="1982" data-alt="The full PerfLimiter 2.3.0 menu during a GPU load with limits off." aria-label="Enlarge the full menu">
+        <span class="crop-img"><img src="./assets/img/panel.webp" width="720" height="1982" loading="lazy" decoding="async" alt="Live graphs in the PerfLimiter menu: CPU at 1%, GPU at 99% and 71 W, Neural Engine at 0%, chip at 51 °C, chip use 92 W, whole Mac 110 W, memory 17 of 48 GB."></span>
+      </button>
+      <i class="pin p1" aria-hidden="true">1</i><i class="pin p2" aria-hidden="true">2</i><i class="pin p3" aria-hidden="true">3</i></div>
+      <figcaption>PerfLimiter 2.3.0 on the test Mac during a synthetic GPU load, limits off.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap ai" id="ai-memory" aria-labelledby="ai-title">
+  <div>
+    <h2 id="ai-title">Running models locally?</h2>
+    <p>Settings → AI models estimates whether a model fits before you load it. Choose its size, precision and conversation length, or point to a file.</p>
+    <p>If it doesn’t fit, you can raise the share of memory the GPU may use. Then <strong>quit and reopen your AI app</strong>, because apps read that limit when they start.</p>
+    <p class="hint">This is a ceiling. It can’t add memory or guarantee a model will fit, and estimates can be off by 10–20%. A very high ceiling can leave less for your other apps.</p>
+    <p class="linkrow"><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/ai-models.md">Read the AI model guide</a><a href="?workload=llm&amp;level=30#demo" data-example="llm:30">See the local AI example</a></p>
+  </div>
+  <figure>
+    <button class="zoom" type="button" data-zoom="./assets/img/ai.webp" data-w="1440" data-h="408" data-alt="Settings → AI models in PerfLimiter 2.3.0." aria-label="Enlarge the AI models window">
+      <img src="./assets/img/ai.webp" width="1440" height="408" loading="lazy" decoding="async" alt="Settings → AI models. A 32-billion-parameter model at 4-bit with an 8k conversation needs about 21 GB, and the GPU may use 37 GB, so it fits.">
+    </button>
+    <figcaption>Settings → AI models, version 2.3.0, on a 48 GB Mac. Select the picture to enlarge it.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap more" id="controls" aria-labelledby="controls-title">
+  <h2 id="controls-title">A few more controls, if you want them.</h2>
+  <dl>
+    <div><dt>Optimize on battery</dt><dd>Eases the controls you pick as the battery runs down. It’s off until you start it and doesn’t promise extra hours.</dd></div>
+    <div><dt>Fan speed</dt><dd>Leave it on Auto, or hold a speed your Mac supports. macOS takes the fans back on sleep, when you quit, and if a slower fixed speed lets the chip get too hot.</dd></div>
+    <div><dt>Extra brightness</dt><dd>Uses the HDR range of supported XDR screens. It adds heat and power use, so it warns you first and turns off at 20% battery.</dd></div>
+    <div><dt>One switch back</dt><dd>Turn Limit performance off to return CPU and GPU control to macOS. Fans and GPU memory have their own Auto setting. Quit &amp; restore releases everything.</dd></div>
+  </dl>
+  <p class="linkrow"><a href="./guide.html#controls">Read how every control works</a></p>
+</section>
+
+<section class="band" id="compatibility" aria-labelledby="compat-title">
+  <div class="wrap compat">
+    <div>
+      <h2 id="compat-title">Will it work on my Mac?</h2>
+      <p>You need Apple Silicon, M1 or later, and macOS 14 or later. Intel Macs aren’t supported.</p>
+      <p>All real tests so far ran on <strong>one MacBook Pro with an M4 Max</strong>. The app looks at your hardware and adapts, but nobody has measured it on another Mac yet.</p>
+      <p>To find out, open <strong>Settings → Check</strong> and choose <strong>Check now</strong>. For about a minute it switches on each control, measures the effect and puts everything back. Save your work first: the fans get loud and busy apps slow down.</p>
+    </div>
+    <div>
+      <figure class="checkfig"><button class="zoom" type="button" data-zoom="./assets/img/check.webp" data-w="1200" data-h="208" data-alt="Settings → Check in PerfLimiter 2.3.0." aria-label="Enlarge the Check window"><img src="./assets/img/check.webp" width="1200" height="208" loading="lazy" decoding="async" alt="Settings → Check with the question “Does everything really work on this Mac?” and a Check now button."></button><figcaption>Settings → Check, version 2.3.0.</figcaption></figure>
+      <ul class="plain">
+        <li><b>GPU refuses the limit?</b> The slider is replaced by a read-only GPU reading.</li>
+        <li><b>CPU limits can stutter.</b> The app briefly pauses busy apps to stay near the budget. At low settings you will notice.</li>
+        <li><b>Fans and GPU memory are separate.</b> Each has its own Auto mode and stays there until you choose Custom.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="install" aria-labelledby="install-title">
+  <div class="head">
+    <h2 id="install-title">From download to menu bar.</h2>
+    <p>You’ll need an administrator password once, for the helper.</p>
+  </div>
+  <ol class="steps">
+    <li>
+      <div class="ill ill-drag" aria-hidden="true"><img src="./assets/icon.svg" alt="" width="60" height="60"><svg viewBox="0 0 60 20"><path d="M2 10h52m-8-7 8 7-8 7"/></svg><span class="folder">Applications</span></div>
+      <h3>Drag it to Applications</h3>
+      <p>Download the DMG, open it and drag PerfLimiter into your Applications folder.</p>
+      <p><a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download the DMG</a></p>
+    </li>
+    <li>
+      <div class="ill ill-open" aria-hidden="true"><b>Privacy &amp; Security</b><div><span>“PerfLimiter” was blocked to protect your Mac.</span><em>Open Anyway</em></div></div>
+      <h3>Allow the first launch</h3>
+      <p>macOS blocks the app because Apple hasn’t notarized it. If you’ve checked the file and trust it, open it once and click <strong>Done</strong>. Then go to System Settings → Privacy &amp; Security and choose <strong>Open Anyway</strong>.</p>
+    </li>
+    <li>
+      <div class="ill ill-help" aria-hidden="true"><svg><use href="#i-gauge"/></svg><em>Install Helper…</em></div>
+      <h3>Install the helper</h3>
+      <p>Click the gauge in the menu bar, then <strong>Install Helper…</strong>. macOS asks for an administrator password, because only a helper with those rights can set power limits. Monitoring works without it.</p>
+    </li>
+  </ol>
+  <p class="hint">The pictures above are illustrations. This website never asks for a password.</p>
+
+  <div class="folds">
+    <details>
+      <summary>Check the download first</summary>
+      <p>Save the checksum file next to the DMG. In Terminal, go to that folder and run:</p>
+      <pre tabindex="0"><code id="sum-cmd">shasum -a 256 -c PerfLimiter-&lt;version&gt;.dmg.sha256</code></pre>
+      <p>It should end with <strong>OK</strong>. That shows the file matches the one in the release.</p>
+      <p class="linkrow"><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-asset="sha">Checksum file</a><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-asset="zip">ZIP instead of DMG</a><a href="https://github.com/OpenIteration/PerfLimiter#build-from-source">Build it from source</a></p>
+    </details>
+    <details id="security">
+      <summary>What the helper can do, and its limits</summary>
+      <p>The helper runs with administrator rights. It can set the GPU power target, GPU memory ceiling, energy mode and fan speeds, pause and resume ordinary apps, and read Apple’s power figures. It runs no commands sent to it.</p>
+      <p>There is a known weakness. The app has no paid Apple Developer ID, so another program on your Mac could pretend to be PerfLimiter and change those same settings. It couldn’t run its own code as administrator.</p>
+      <p class="linkrow"><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/SECURITY.md">Read the security notes</a><a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a problem privately</a></p>
+    </details>
+    <details>
+      <summary>Undo everything or uninstall</summary>
+      <p><strong>Quit &amp; restore</strong> in the menu releases every setting PerfLimiter changed. To remove it, choose Settings → Helper → <strong>Uninstall…</strong>, then delete the app.</p>
+      <p class="linkrow"><a href="./guide.html#restore">How restore works</a><a href="https://github.com/OpenIteration/PerfLimiter#uninstall">Uninstall steps</a></p>
+    </details>
+  </div>
+</section>
+
+<section class="support" id="support" aria-labelledby="support-title">
+  <div class="wrap support-grid">
+    <div class="support-note">
+      <svg class="mug" viewBox="0 0 200 190" role="img" aria-label="A beer mug whose foam is shaped like a gauge">
+        <path d="M44 88h92v74a14 14 0 0 1-14 14H58a14 14 0 0 1-14-14z"/>
+        <path d="M136 104h16a16 16 0 0 1 16 16v18a16 16 0 0 1-16 16h-16"/>
+        <path d="M66 108v48M90 108v48M114 108v48"/>
+        <path class="foam" d="M34 88a56 56 0 0 1 112 0z"/>
+        <path class="ticks" d="M46 78l8 3M58 58l6 6M90 42v9M122 58l-6 6M134 78l-8 3"/>
+        <path class="needle" d="M90 86 70 60"/>
+        <circle cx="90" cy="86" r="5"/>
+      </svg>
+      <h2 id="support-title">Buy me a beer</h2>
+      <p>If PerfLimiter earned a spot in your menu bar, a small tip helps me keep testing and maintaining it. Every feature is free, whether you tip or not.</p>
+    </div>
+    <div class="tip" id="tip-start">
+      <fieldset>
+        <legend>Choose an amount</legend>
+        <div class="chips">
+          <label><input type="radio" name="amount" value="3"><span>$3</span></label>
+          <label><input type="radio" name="amount" value="5" checked><span>$5</span></label>
+          <label><input type="radio" name="amount" value="10"><span>$10</span></label>
+          <label><input type="radio" name="amount" value="25"><span>$25</span></label>
+          <label><input type="radio" name="amount" value="custom"><span>Other</span></label>
+        </div>
+      </fieldset>
+      <p id="custom-row" hidden><label for="custom-amount">Amount in US dollars</label><input id="custom-amount" type="number" inputmode="decimal" min="1" max="10000" step="any" aria-describedby="custom-help"><span id="custom-help" class="hint">From $1 to $10,000.</span></p>
+      <div id="hosted" hidden>
+        <a class="btn btn-amber" id="hosted-link" rel="noopener noreferrer"></a>
+        <p class="hint" id="hosted-note"></p>
+      </div>
+      <p class="tip-actions"><a class="btn btn-amber" id="crypto-btn" href="https://github.com/OpenIteration/PerfLimiter/blob/main/Resources/donate/wallets.json">Send crypto</a><a class="btn btn-quiet" href="#no-crypto">I don’t have crypto</a></p>
+      <p class="hint" id="crypto-status" role="status">The payment goes from your own wallet straight to mine. Nothing is charged here.</p>
+
+      <div id="donate" class="wallet" hidden>
+        <fieldset><legend>Coin</legend><div class="chips" id="asset-chips"></div></fieldset>
+        <p><label for="network">Network</label><select id="network"></select></p>
+        <p class="estimate" id="estimate" role="status"></p>
+        <div class="pay">
+          <div class="qr" id="qr"></div>
+          <div>
+            <p class="addr-label" id="addr-label">Address</p>
+            <code id="address" aria-labelledby="addr-label"></code>
+            <button class="btn btn-quiet btn-sm" type="button" id="copy">Copy address</button>
+            <p class="hint" id="copy-status" role="status"></p>
+          </div>
+        </div>
+        <p class="warn"><strong>Send only <span data-coin></span> on <span data-net></span>.</strong> Another coin or network can lose the money, and crypto transfers can’t be reversed. After pasting, compare the first and last characters.</p>
+        <p class="hint">For a small tip, USDC on Solana or ETH on Base usually has the lowest network fees.</p>
+      </div>
+    </div>
+
+    <div class="free-help" id="no-crypto">
+      <h3>No crypto? These help just as much.</h3>
+      <p>Please don’t open an exchange account just for a tip. If you already use one, you can send from it: pick the same coin and network shown here.</p>
+      <ul>
+        <li><a href="https://github.com/OpenIteration/PerfLimiter">Star it on GitHub</a><span>Helps others find it.</span></li>
+        <li><button class="textlink" type="button" id="share-app">Share PerfLimiter</button><span id="share-app-status" role="status">Send it to someone with a Mac.</span></li>
+        <li><a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">Share your Mac’s test results</a><span>Results from other Macs are what I need most.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="wrap faq" id="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Questions</h2>
+  <div class="folds">
+    <details><summary>Will my battery last longer?</summary><p>I haven’t measured battery life, so I can’t say. In the synthetic test, lower limits did more work per watt, but tasks took longer and the screen and other parts keep using power.</p></details>
+    <details><summary>Is the CPU usage limit a real cap?</summary><p>It’s approximate. Apple Silicon gives apps no way to cap CPU power or clock speed, so PerfLimiter gives busy apps a share of time and pauses them in between. System processes are never paused.</p></details>
+    <details><summary>Why isn’t it notarized?</summary><p>Notarization needs a paid Apple developer membership, which this project doesn’t have. You can check the file against its checksum or build the app yourself.</p></details>
+    <details><summary>What happens if the app crashes?</summary><p>The helper notices that the app is gone and gives the settings back to macOS. If something can’t be confirmed, the app says <strong>Restore pending</strong> and offers a retry. Sleep, wake and a real restart with limits on haven’t been tested yet.</p></details>
+    <details><summary>Does it collect any data?</summary><p>The app has no accounts, ads or tracking, and history stays on your Mac. This website sets no cookies. It asks GitHub for the latest release, and CoinGecko for prices only if you choose a crypto tip.</p></details>
+    <details><summary>Is everything really free?</summary><p>Yes. The code is open under the MIT license and no feature is locked. Tips are optional.</p></details>
+  </div>
+  <p class="linkrow"><a href="./guide.html#faq">More answers in the user guide</a></p>
+</section>
+
+<section class="wrap latest" id="releases" aria-labelledby="rel-title">
+  <div class="latest-copy">
+    <h2 id="rel-title">Latest changes</h2>
+    <div id="release-notes"><p>Every version, with its files and notes, is on GitHub.</p></div>
+    <p class="linkrow"><a href="https://github.com/OpenIteration/PerfLimiter/releases">All releases</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/CHANGELOG.md">Full changelog</a></p>
+  </div>
+  <div class="last">
+    <img src="./assets/icon.svg" alt="" width="72" height="72" loading="lazy">
+    <p class="last-line">Try it on your Mac.</p>
+    <a class="btn btn-primary" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg><use href="#i-down"/></svg>Download for macOS</a>
+    <p class="note">Free · Apple Silicon · macOS 14+<br>Requires an admin helper. Not notarized by Apple.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p class="brand"><img src="./assets/icon.svg" alt="" width="26" height="26" loading="lazy"><span>PerfLimiter</span></p>
+    <nav aria-label="Footer">
+      <a href="./guide.html">User guide</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a security problem privately</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/issues/new/choose">Report a bug or idea</a>
+      <a class="beer-link" href="#support"><svg><use href="#i-mug"/></svg>Buy me a beer</a>
+    </nav>
+    <p class="hint">Not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p>
+  </div>
+</footer>
+
+<aside class="toast" id="after-download" hidden aria-label="After your download">
+  <p>Your download is on its way from GitHub. <a href="#install">Need help installing?</a></p>
+  <p><a class="quiet" href="#support">Buy me a beer</a></p>
+  <button type="button" aria-label="Close">×</button>
+</aside>
+
+<dialog id="viewer" aria-label="Enlarged screenshot"><button type="button" class="close" aria-label="Close">×</button><div class="scroller"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></dialog>
 </body>
 </html>
