@@ -3,8 +3,8 @@
    scene.js     draws one frame when asked
    this file    reads scroll, pointer and buttons, updates the words, and asks for a frame only when something changed
    Kept apart on purpose: place in the tour (scroll), a visitor's own settings (hold), the comparison (versus), the chapter collection (book) and a long jump (trip). */
-import { $, $$, el, getJSON, num } from './lib.js';
-import { readBench } from './demo.js';
+import { $, $$, el, num } from './lib.js';
+import { bench as results } from './demo.js';
 import * as line from './timeline.js';
 
 const root = document.documentElement, tour = $('#tour'), stage = $('#stage'), canvas = $('#scene'), rail = $('#rail'), view = window.perflimiterView;
@@ -53,12 +53,12 @@ function tell(kind, value) {
   if (!live()) { swap($('[data-still] picture', box), { gpu: `gpu-${value}`, cpu: `cpu-${value}`, llm: value === 100 ? 'local-ai-100' : 'local-ai' }[kind]); $('[data-still] img', box).alt = SEEN[kind](r, b); }
 }
 function swap(picture, name) {
-  for (const s of $$('source', picture)) s.srcset = s.srcset.replace(/shots\/(?:top|gpu|cpu|fans|local-ai|hand-back)(?:-(?:100|80|50|30))?/g, `shots/${name}`).replace(/-tab(?=\.)/g, name === 'top' ? '-tab' : '-tall');
+  for (const s of $$('source', picture)) { if (s.srcset.includes('-tab.')) s.dataset.tab = ''; s.srcset = s.srcset.replace(/shots\/(?:top|gpu|cpu|fans|local-ai|hand-back)(?:-(?:100|80|50|30))?/g, `shots/${name}`).replace(/-(?:tab|tall)(?=\.)/g, name === 'top' && 'tab' in s.dataset ? '-tab' : '-tall'); }
   $('img', picture).src = `./assets/shots/${name}.webp`;
 }
 
 /* ---- where we are ---- */
-function measure() {
+function measure(draw = true) {
   const y = tour.getBoundingClientRect().top + scrollY;
   tops = sections.map((s) => s.node.getBoundingClientRect().top + scrollY);
   tops.push(y + tour.offsetHeight - innerHeight);
@@ -68,8 +68,10 @@ function measure() {
   // Links, addresses, Back and Forward all use the browser's own landing place, so that place is each chapter's stop.
   const pad = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
   sections.forEach((s, i) => { s.node.style.scrollMarginTop = live() && i ? `${Math.round(tops[i] - pad - line.pageAt(knots, s.stop))}px` : ''; });
-  if (world) world.resize(W, H, ratio());
+  if (world && draw) fit();
 }
+/* A new size empties the canvas, so it is drawn again at once, before the browser shows it. */
+let sized = ''; function fit() { const r = ratio(), size = `${W}x${H}@${r}`; if (size === sized || W < 2 || H < 2) return; sized = size; world.resize(W, H, r); tick.done = false; if (!live()) return; if (frame) cancelAnimationFrame(frame); frame = 0; if (awake) tick(document.timeline.currentTime ?? performance.now()); }
 const place = (y) => line.progressAt(knots, y), depth = (p) => line.pageAt(knots, p);
 /* The chapter whose text fills most of the window. */
 const reading = () => { let i = sections.length - 1; while (i > 0 && scrollY + H * 0.5 < tops[i]) i--; return sections[i].id; };
@@ -77,11 +79,14 @@ const reading = () => { let i = sections.length - 1; while (i > 0 && scrollY + H
 /* ---- drawing ---- */
 let slow = 0; const ratio = () => Math.min(devicePixelRatio, slow ? 1.25 : 2, Math.sqrt(4.2e6 / (W * H)));
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 }, glow = { gpu: 0, cpu: 0, fans: 0, ai: 0, restore: 0 }; let near = null;
-const eased = {}, spin = { v: 0, a: 0, until: 0 }, flow = { r: 0, w: 0, v: 0, until: 0 };
-let frame = 0, then = 0, last = -1, awake = true, frames = [];
-const ask = () => { if (!frame && live() && world && (awake || book.on)) frame = requestAnimationFrame(tick); };
+const eased = {}, turn = { a: 0.3, now: null, y: null, skip: true, on: false }, flow = { r: 0, w: 0, v: 0, until: 0 };
+let frame = 0, then = 0, last = -1, awake = !document.hidden, frames = [], gap = 0;
+/* gap: when only the fans turn, the next picture may wait this many milliseconds. Anything else asks for the very next frame. */
+const again = (wait) => { gap = wait; if (!frame && live() && (awake || book.on)) frame = requestAnimationFrame(tick); }, ask = () => again(0);
 const toward = (k, goal, dt, tau) => { const v = eased[k] ?? goal, n = goal + (v - goal) * Math.exp(-dt / tau); eased[k] = Math.abs(n - goal) < 0.0006 ? goal : n; return eased[k] !== goal; };
-const SPIN = { auto: 0.7, 2400: 2.4, 3200: 3.5, 4200: 4.8 };             // radians a second on screen: a slowed picture, not the real speed
+/* Motion that nobody started: the fans and the marks. Off while the visitor has paused it, a film plays or a window covers the page. */
+const pause = $('#pause'), calmed = { paused: false, film: false }, moving = () => !calmed.paused && !calmed.film && !document.querySelector('dialog[open]');
+const still = () => { turn.skip = true; };                               // the page is about to be put somewhere: that is not a movement
 
 /* The comparison in the GPU chapter: pinned or not, how far it is open, and where the divider stands. */
 const versus = { on: false, k: 0, at: 0.62 };
@@ -98,14 +103,19 @@ function settled(p, own = false) {
   const g = bench && row('gpu', gpu), g0 = bench && bench.gpu.rows.at(-1), l = bench && row('llm', llm), l0 = bench && bench.llm.rows.at(-1);
   if (own && hold.gpu != null) m.dial = line.dialAngle(gpu); if (own && hold.cpu != null) m.shutter = cpu === 100 ? 0 : line.SHUT;
   const c = own ? versus.k : 0; let cam = line.cameraAt(p, tall, W / H); if (c) cam = line.blend(cam, line.faceOn(tall, W / H), line.smooth(0, 1, c));
-  return { cam, ...m, power: g ? g.power_w / g0.power_w : 0.4978, work: g ? g.gflops / g0.gflops : 0.7905, level: bench ? gpu : 50, chosen: bench && gpu === 100 ? 0 : 1, fan: spin.a, read: l ? l.prefill_tok_s / l0.prefill_tok_s : 0.718, write: l ? l.decode_tok_s / l0.decode_tok_s : 0.958, aiOwn: bench && llm === 100 ? 0 : 1, readAt: flow.r, writeAt: flow.w, compare: c, divider: versus.at, px: 0, py: 0 };
+  return { cam, ...m, power: g ? g.power_w / g0.power_w : 0.4978, work: g ? g.gflops / g0.gflops : 0.7905, level: bench ? gpu : 50, chosen: bench && gpu === 100 ? 0 : 1, fan: turn.a, read: l ? l.prefill_tok_s / l0.prefill_tok_s : 0.718, write: l ? l.decode_tok_s / l0.decode_tok_s : 0.958, aiOwn: bench && llm === 100 ? 0 : 1, readAt: flow.r, writeAt: flow.w, compare: c, divider: versus.at, px: 0, py: 0 };
 }
 const snap = (p) => { if (!versus.on) versus.k = eased.versus = 0; const v = settled(p, true); Object.assign(eased, { power: v.power, work: v.work, own: v.chosen, read: v.read, write: v.write, ai: v.aiOwn, mine: hold.gpu == null ? 0 : 1, budget: hold.cpu == null ? 0 : 1, dial: v.dial, shut: v.shutter }); last = p; };
 
 function tick(now) {
-  frame = 0; if (!world) return;
-  const dt = Math.min(0.05, then ? (now - then) / 1000 : 0.016);
-  if (then && now - then < 200) { frames.push(now - then); if (frames.length > 40) { frames.sort((a, b) => a - b); if (slow < 2 && frames[20] > 26) { slow++; world.resize(W, H, ratio()); } frames = []; } }
+  frame = 0; if (!live()) return;
+  if (gap && then && now - then < gap - 2) { frame = requestAnimationFrame(tick); return; }
+  const real = then ? Math.max(0, now - then) / 1000 : 0, dt = Math.min(0.05, real || 0.016), waited = Math.max(0, gap - 1000 / 60), only = gap > 0; gap = 0;
+  if (!world) { waiting(); return; }
+  // A slow computer gets fewer pixels. The pause between two pictures of resting fans is meant and doesn't count.
+  if (then && now - then < 200) { frames.push(now - then - waited); if (frames.length > 40) { frames.sort((a, b) => a - b); if (slow < 2 && frames[20] > 26) { slow++; sized = `${W}x${H}@${ratio()}`; world.resize(W, H, ratio()); tick.done = false; } frames = []; } }
+  // Nobody asked for this frame but the fans: move the blades on and leave the rest as it is.
+  if (only && turn.on && !book.on && !trip && scrollY === turn.y && moving()) { fan(last, turn.at, dt, real); world.turn(turn.a); then = now; tick.count++; again(rest()); return; }
   if (book.on && !book.flat) { then = now; tick.count = (tick.count ?? 0) + 1; if (pages(dt)) ask(); else then = 0; if (book.on) return; }
   const p = place(scrollY), moved = last < 0 ? 0 : Math.abs(p - last); let busy = false;
   then = now; last = p;
@@ -119,16 +129,14 @@ function tick(now) {
   busy = toward('budget', hold.cpu == null ? 0 : 1, dt, 0.1) || busy; if (hold.cpu != null) busy = toward('shut', hold.cpu === 100 ? 0 : line.SHUT, dt, 0.12) || busy; else if (!eased.budget) eased.shut = m.shutter;
   m.shutter += ((eased.shut ?? m.shutter) - m.shutter) * eased.budget;
 
-  // Fans and marks run for a short while after a change, then rest, so an idle page draws nothing.
-  if (fans !== spin.was) { spin.until = now + (spin.was == null ? 0 : 3200); spin.was = fans; }
+  // The marks run for a short while after a change, then rest. The fans turn wherever a blade can be seen.
   if (llm !== flow.was || (at === 'local-ai') !== flow.here) { flow.until = at === 'local-ai' ? now + 3200 : 0; flow.was = llm; flow.here = at === 'local-ai'; }
-  const want = at === 'fans' && now < spin.until ? SPIN[fans] : 0; spin.v += (want - spin.v) * (1 - Math.exp(-dt / 0.55)); if (!want && spin.v < 0.02) spin.v = 0;
-  const run = now < flow.until ? 0.2 : 0; flow.v += (run - flow.v) * (1 - Math.exp(-dt / 0.4)); if (!run && flow.v < 0.002) flow.v = 0;
+  fan(p, fans, dt, real);
+  const run = now < flow.until && !calmed.paused ? 0.2 : 0; flow.v += (run - flow.v) * (1 - Math.exp(-dt / 0.4)); if (!run && flow.v < 0.002) flow.v = 0;
   if (!trip) {
-    spin.a += spin.v * dt + (p > 0.5 && p < 0.75 ? Math.min(moved, 0.05) * 26 : 0);        // always forwards, also when the page goes back
     flow.r += (flow.v * dt + moved * 2) * eased.read; flow.w += (flow.v * dt + moved * 2) * eased.write;
   }
-  busy = busy || spin.v > 0 || want > 0 || flow.v > 0 || run > 0;
+  busy = busy || flow.v > 0 || run > 0 || (turn.on && turn.now.boost > 0.004);
 
   // The comparison belongs to the measuring wall. Leaving it, or turning limits off, closes it.
   if (versus.on && (p < WALL[0] || p > WALL[1] || gpu === 100)) compare(false);
@@ -144,16 +152,38 @@ function tick(now) {
     if (trip.t < 1) { world.draw({ ...trip.view, cards: { go: trip.t, id: trip.id, slide: trip.side } }); busy = true; } else { trip = null; root.classList.remove('jumping'); world.forget(); tick.done = false; }
   }
   // At the end the picture itself shrinks, so the last stretch needs no drawing.
-  if (!trip && !(p >= 0.971 && tick.done)) world.draw({ cam, ...m, grain: slow > 1 ? 0 : m.grain, power: eased.power, work: eased.work, level: gpu, chosen: eased.own, fan: spin.a, read: eased.read, write: eased.write, aiOwn: eased.ai, readAt: flow.r, writeAt: flow.w, compare: versus.k, divider: versus.at, hover: glow, px: tall ? 0 : mouse.x, py: tall ? 0 : mouse.y });
+  if (!trip && p < 0.994 && !(p >= 0.971 && tick.done)) world.draw({ cam, ...m, grain: slow > 1 ? 0 : m.grain, power: eased.power, work: eased.work, level: gpu, chosen: eased.own, fan: turn.a, read: eased.read, write: eased.write, aiOwn: eased.ai, readAt: flow.r, writeAt: flow.w, compare: versus.k, divider: versus.at, hover: glow, px: tall ? 0 : mouse.x, py: tall ? 0 : mouse.y });
   tick.done = p >= 0.971; tick.count = (tick.count ?? 0) + 1;
   words(p, at, { gpu, cpu, fans, llm }); labels(p, cam); landing(trip ? 0 : p);
-  if (busy) ask(); else then = 0;
+  if (busy) ask(); else if (turn.on) again(rest()); else then = 0;
+}
+
+/* The fans between two pictures. They turn from the first one on, at the speed of the setting, and faster while the page moves. */
+/* A slow blade looks the same at half the pictures. */
+const rest = () => (turn.now.v > 1.5 ? 1000 / 60 : 1000 / 30);
+function fan(p, setting, dt, real) {
+  turn.at = setting; const y = scrollY, pace = turn.skip || turn.y == null || glide ? 0 : line.paceOf(y - turn.y, H, real, view.byHand()); turn.y = y; turn.skip = false;
+  turn.on = moving() && !trip && line.bladesSeen(p); if (calmed.paused) { turn.now = { base: 0, pace: 0, boost: 0, v: 0, turn: 0 }; return; }
+  turn.now = line.spin(turn.now, dt, setting, pace); if (turn.on) turn.a = (turn.a + turn.now.turn) % (200 * Math.PI);
+}
+
+/* Before the model is here, or without it: the page answers all the same. Words, chapter bar and settings follow, and the picture of the place in view stands in for the scene. */
+function waiting() {
+  const p = place(scrollY), at = reading(), s = Object.fromEntries(Object.keys(hold).map((k) => [k, setting(k, p)])); last = p; then = 0; tick.count = (tick.count ?? 0) + 1;
+  words(p, at, s); landing(p); picture(p, s);
+}
+let pictured = 'top';
+function picture(p, s) {
+  const id = line.chapterAt(p).id, name = id === 'gpu' || id === 'cpu' ? `${id}-${s[id]}` : id === 'local-ai' && s.llm === 100 ? 'local-ai-100' : id; if (name === pictured) return; pictured = name;
+  const poster = $('.poster picture', stage), img = $('img', poster); img.dataset.alt ??= img.alt; poster.parentNode.classList.toggle('late', id !== 'top'); swap(poster, name); img.alt = id === 'top' ? img.dataset.alt : $('.still img', document.getElementById(id))?.alt ?? '';
 }
 
 /* One frame of the collection. Everything runs both ways: a new choice, Escape or Back turns an unfinished move round from where it is. */
 function pages(dt) {
   let busy = false; const step = (k, goal, time) => { if (book[k] === goal) return; book[k] = book[k] < goal ? Math.min(goal, book[k] + dt / time) : Math.max(goal, book[k] - dt / time); if (book[k] !== goal) busy = true; };
   step('open', book.want, OPEN); step('go', book.reach, GO);
+  // The fans run down while the collection opens. A plate on its way to the lens shows one picture, so from then on they hold their angle.
+  if (turn.now?.v > 0 && !book.reach) { const n = turn.now, f = Math.exp(-dt / 0.3); turn.now = { base: n.base * f, pace: 0, boost: n.boost * f, v: n.v * f < 0.03 ? 0 : n.v * f, turn: 0 }; turn.a += turn.now.v * dt; if (turn.now.v) busy = true; }
   const d = book.sel - book.at; book.at = Math.abs(d) < 0.002 ? book.sel : book.at + d * (1 - Math.exp(-dt / 0.13)); if (book.at !== book.sel) busy = true;
   for (let i = 0; i < 5; i++) { const to = book.over === i ? 1 : 0; book.glow[i] += (to - book.glow[i]) * (1 - Math.exp(-dt / 0.05)); if (Math.abs(book.glow[i] - to) < 0.01) book.glow[i] = to; else busy = true; }
   for (const a of ['x', 'y']) { const to = book.reach || !book.want ? 0 : mouse[`t${a}`]; mouse[a] += (to - mouse[a]) * (1 - Math.exp(-dt / 0.12)); if (Math.abs(mouse[a] - to) < 0.002) mouse[a] = to; else busy = true; }
@@ -171,6 +201,7 @@ function words(p, at, now) {
   for (const [id, kind] of Object.entries(KIND)) if (hold[kind] != null && id !== at) { hold[kind] = null; resume(kind); }
   const here = line.CHAPTERS.findIndex((c) => c.id === at), c = line.CHAPTERS[here];
   // The bar steps out of the way while the lid becomes the icon.
+  pause.classList.toggle('off', p >= 0.968);
   rail.classList.toggle('on', at !== 'top' && (p < 0.968 || p >= 0.994)); rail.classList.toggle('day', p > 0.975);
   $('.gone', rail).setAttribute('d', `M0 9H${(p * 100).toFixed(1)}`); $('#hud').classList.toggle('day', p > 0.965); root.classList.toggle('deep', book.on ? false : tall ? scrollY > 24 : p > 0.968);
   if (chapter === at) return; chapter = at;
@@ -218,7 +249,8 @@ function landing(p) {
   canvas.style.visibility = landed && !trip ? 'hidden' : '';
   stage.style.background = p >= 0.971 ? 'none' : ''; $('.poster', stage).style.visibility = p >= 0.971 ? 'hidden' : '';
   stage.style.pointerEvents = 'none';
-  if (p < 0.971 || landed) { canvas.style.transform = canvas.style.clipPath = ''; return; }
+  if (landed) tick.done = false;                                        // the hidden picture may be gone: draw it anew on the way back
+  if (p < 0.971 || landed || !world) { canvas.style.transform = canvas.style.clipPath = ''; return; }
   const cam = line.cameraAt(1, tall), c = world.project([0, 0, 3.42], cam), e = world.project([8, 0, 3.42], cam), r = Math.abs(e.x - c.x);
   const box = gauge.getBoundingClientRect(), s = stage.getBoundingClientRect(), x = box.left + box.width / 2 - s.left, y = box.top + box.height / 2 - s.top;
   const far = Math.hypot(W, H), size = Math.exp(Math.log(11 / r) * go);
@@ -230,7 +262,7 @@ function landing(p) {
 /* ---- moving on purpose: links, arrows, chapter list ---- */
 let glide = 0;
 /* Back and Forward return to the exact place in the tour, also after the window changed size. */
-const remember = () => { if (live() && world && scrollY < tops.at(-1)) history.replaceState({ ...history.state, tour: place(scrollY), live: true }, ''); };
+const remember = () => { if (live() && scrollY < tops.at(-1)) history.replaceState({ ...history.state, tour: place(scrollY), live: true }, ''); };
 let own = false;   // the page's own step back, taken when the list closes; it must never move a visitor who has already gone on
 const forget = () => { if (history.state?.chapters) { own = true; history.back(); } };
 addEventListener('popstate', (e) => {
@@ -238,13 +270,13 @@ addEventListener('popstate', (e) => {
   if (book.on) { if (!e.state?.chapters) leave(false); else if (index.classList.contains('going') && !book.to) { book.want = 1; book.reach = 0; index.classList.remove('going'); ask(); } return; }
   if (e.state?.chapters) { openIndex(null, false); return; }
   const p = e.state?.tour; if (p != null && !live() && e.state.live) { requestAnimationFrame(() => restore({ p })); return; }   // left in the tour, met again in the simple view
-  if (p == null || !live() || !world) return; stopGlide(); const from = last < 0 ? p : last;
+  if (p == null || !live()) return; stopGlide(); still(); const from = last < 0 ? p : last;
   requestAnimationFrame(() => { jump(from, p); scrollTo({ top: depth(p), behavior: 'instant' }); ask(); });
 });
 const stopGlide = () => { cancelAnimationFrame(glide); glide = 0; if (trip) trip.t = 1; };
 /* Far away: the page is already there, and the lens sees the next chapter's plate cross once. Any input ends it early. */
 function jump(from, to) {
-  if (Math.abs(to - from) <= 0.24 || from >= 0.971) return; const i = line.CHAPTERS.indexOf(line.chapterAt(to));
+  still(); if (!world || Math.abs(to - from) <= 0.24 || from >= 0.971) return; const i = line.CHAPTERS.indexOf(line.chapterAt(to));
   trip = { from, view: settled(from, true), id: Math.max(0, i - 1), side: to > from ? 1 : -1, t: 0, ready: false }; root.classList.add('jumping');
 }
 for (const e of ['wheel', 'touchstart', 'pointerdown']) addEventListener(e, stopGlide, { passive: true });
@@ -252,7 +284,7 @@ addEventListener('keydown', stopGlide);
 function visit(id, { focus = true, push = true } = {}) {
   const c = line.CHAPTERS.find((x) => x.id === id), node = document.getElementById(id), title = $('h1, h2', node);
   if (push && location.hash !== `#${id}`) { remember(); history.pushState({ tour: c.stop }, '', `${location.pathname}${location.search}#${id}`); }
-  if (!live() || !world) { node.scrollIntoView({ behavior: view.reduced() ? 'auto' : 'smooth' }); if (focus) title.focus({ preventScroll: true }); return; }
+  if (!live()) { node.scrollIntoView({ behavior: view.reduced() ? 'auto' : 'smooth' }); if (focus) title.focus({ preventScroll: true }); return; }
   const y = Math.round(depth(c.stop)), from = scrollY, away = Math.abs(c.stop - place(from));
   stopGlide();
   const land = () => { if (focus) title.focus({ preventScroll: true }); };
@@ -271,13 +303,13 @@ document.addEventListener('click', (e) => {
 function resume(kind) { const b = boxes[kind]; $('[data-resume]', b).hidden = hold[kind] == null; }
 for (const box of $$('[data-try]')) {
   const kind = box.dataset.try, first = kind === 'fans' ? 'auto' : 100;
-  const pick = (v) => { hold[kind] = v; resume(kind); tell(kind, v); if (live() && world) ask(); };   // the words answer at once, the picture follows
+  const pick = (v) => { hold[kind] = v; resume(kind); tell(kind, v); if (live()) ask(); };   // the words answer at once, the picture follows
   box.hidden = kind !== 'fans';
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.set) pick(b.dataset.set === 'auto' ? 'auto' : Number(b.dataset.set));
     else if ('reset' in b.dataset) pick(first);
-    else { hold[kind] = null; resume(kind); $('[data-set]', box).focus({ preventScroll: true }); if (live() && world) ask(); else tell(kind, FEATURED[kind]); }
+    else { hold[kind] = null; resume(kind); $('[data-set]', box).focus({ preventScroll: true }); if (live()) ask(); else tell(kind, FEATURED[kind]); }
   });
 }
 
@@ -345,6 +377,7 @@ function arrive() {
   if (to) { const n = document.getElementById(to.id); $('h1, h2', n).focus({ preventScroll: true }); n.classList.add('fresh'); setTimeout(() => n.classList.remove('fresh'), 320); }
 }
 function shut(moved = false) {
+  still();
   const { y, from, size } = book; Object.assign(book, { on: false, open: 0, go: 0, reach: 0, id: -1, to: null });
   if (!book.flat && canvas.parentNode === index) { $('.poster', stage).after(canvas); if (world) world.forget(); }
   root.classList.remove('reading'); if (index.open) index.close(); index.classList.remove('going');
@@ -396,14 +429,26 @@ async function load() {
       const { createWorld } = await import('./scene.js');
       const w = await createWorld(canvas, { base: './assets/scene/', menu: './assets/img/menu.webp', lost });
       if (!live()) { loading = null; w.dispose(); return; }
-      world = w; measure(); ask(); $('.popover img').decode().catch(() => { /* drawn when needed */ }); requestAnimationFrame(() => requestAnimationFrame(() => { canvas.classList.add('ready'); root.dataset.scene = 'ready'; }));
+      measure(); await w.warm(settled(place(scrollY), true)).catch(() => { /* prepared with the first picture */ });
+      if (!live()) { loading = null; w.dispose(); return; }
+      world = w; sized = ''; $('.popover img').decode().catch(() => { /* drawn when needed */ }); show();
     } catch (e) { console.info(`3D tour unavailable: ${e.message}`); view.fail(); }
   })();
 }
-/* A lost graphics context: show the matching picture at once and keep the reading position. */
+/* The first picture is drawn for the place the visitor is at now, whatever happened while the model was on its way. The scene takes the poster's place only once that picture is really there. */
+function show(tries = 0) {
+  if (!world || !live()) return; if (book.on && !book.flat) { setTimeout(show, 100); return; }
+  measure(); const p = place(scrollY); if (last < 0 || Math.abs(p - last) > 0.0005) snap(p);
+  world.draw({ ...settled(p, true), cam: line.cameraAt(p, tall, W / H) });
+  if (!world.real()) { if (tries < 8) setTimeout(show, 120, tries + 1); else { console.info('3D tour unavailable: nothing was drawn'); view.fail(); } return; }
+  tick.done = false; canvas.classList.remove('lost'); canvas.classList.add('ready'); root.dataset.scene = 'ready'; ask();
+}
+/* A lost graphics context: show the matching picture at once and keep the reading position. Browsers often give the context back after a moment; then the scene is built again. */
+let losses = 0;
+canvas.addEventListener('webglcontextrestored', () => { if (live() && !world && losses < 3) { loading = null; load(); } });
 function lost() {
-  if (!world) return; if (book.on) { shut(); forget(); } trip = null; root.classList.remove('jumping'); const id = line.chapterAt(place(scrollY)).id; world = null; canvas.classList.add('lost'); canvas.classList.remove('ready'); root.dataset.scene = 'lost'; canvas.style.cssText = '';
-  swap($('.poster picture', stage), { top: 'top', gpu: 'gpu-50', cpu: 'cpu-50' }[id] ?? id); setTimeout(() => view.fail(), 400);
+  if (!world) return; losses++; world.release(); if (book.on) { shut(); forget(); } trip = null; root.classList.remove('jumping'); if (frame) cancelAnimationFrame(frame); frame = 0; gap = 0; world = null; canvas.classList.add('lost'); canvas.classList.remove('ready'); root.dataset.scene = 'lost'; canvas.style.cssText = '';
+  tick(document.timeline.currentTime ?? performance.now()); setTimeout(() => { if (!world && live()) view.fail(); }, 2500);
 }
 /* Where a visitor is, kept through a change of view: a place in the tour, or the section in view. Taken before the change; the last drawn place counts, because a new window size has already moved the page. */
 function bookmark() {
@@ -412,7 +457,7 @@ function bookmark() {
   const node = $$('main > section, main > .paper > section').find((s) => s !== tour && s.getBoundingClientRect().bottom > 80); return node ? { node, top: node.getBoundingClientRect().top } : null;
 }
 function restore(b) {
-  if (!b) return;
+  if (!b) return; still();
   if (b.node) { scrollBy({ top: b.node.getBoundingClientRect().top - b.top, behavior: 'instant' }); last = live() ? 1 : -1; return; }
   const c = sections.findLast((s) => b.p >= s.from) ?? sections[0]; scrollTo({ top: live() ? depth(b.p) : c.node.getBoundingClientRect().top + scrollY - 62, behavior: 'instant' }); last = live() ? b.p : -1;
 }
@@ -427,22 +472,34 @@ addEventListener('viewchange', () => {
 
 const header = () => { if (!live() || scrollY > tops.at(-1)) root.classList.toggle('deep', scrollY > (live() ? 0 : 40)); };
 addEventListener('scroll', () => { header(); if (scrollY < tops.at(-1) + innerHeight) ask(); else if (live()) last = 1; }, { passive: true });
-new ResizeObserver(() => { const p = last < 0 ? null : last; measure(); if (live() && world) { if (p != null && p > 0.02 && p < 0.999 && Math.abs(place(scrollY) - p) > 0.01 && !glide && !trip) scrollTo({ top: depth(p), behavior: 'instant' }); tick.done = false; ask(); } }).observe(stage);
-document.addEventListener('visibilitychange', () => { awake = !document.hidden; then = 0; ask(); });
-for (const v of $$('video')) { v.addEventListener('play', () => { awake = false; }); for (const e of ['pause', 'ended']) v.addEventListener(e, () => { awake = true; ask(); }); }
+new ResizeObserver(() => { const p = last < 0 ? null : last; measure(false); if (live()) { if (p != null && p > 0.02 && p < 0.999 && Math.abs(place(scrollY) - p) > 0.01 && !glide && !trip) scrollTo({ top: depth(p), behavior: 'instant' }); still(); if (world) fit(); tick.done = false; ask(); } }).observe(stage);
+/* Coming back from another tab, from the browser's own store of pages, or from a film: draw the present place, and go on from the angle where the fans stood. */
+const wake = () => { awake = !document.hidden; then = 0; gap = 0; frames = []; still(); tick.done = false; if (awake) ask(); };
+document.addEventListener('visibilitychange', wake); addEventListener('pageshow', (e) => { if (e.persisted) { measure(); wake(); } }); addEventListener('resize', () => { if (live() && stage.clientWidth === W && stage.clientHeight === H) measure(); });   // the same size on a screen with other pixels
+for (const v of $$('video')) { v.addEventListener('play', () => { calmed.film = true; }); for (const e of ['pause', 'ended']) v.addEventListener(e, () => { calmed.film = $$('video').some((o) => !o.paused && !o.ended); ask(); }); }
+document.addEventListener('close', ask, true);                           // a closed window uncovers the page
 document.fonts?.ready.then(measure);
 
+/* ---- pause ---- */
+function paused(on, keep = true) {
+  calmed.paused = on; const name = on ? 'Play motion' : 'Pause motion'; pause.setAttribute('aria-label', name); pause.title = name; $('use', pause).setAttribute('href', on ? '#i-play' : '#i-pause');
+  if (keep) try { if (on) localStorage.setItem('pl:motion', 'paused'); else localStorage.removeItem('pl:motion'); } catch { /* not remembered */ }
+  ask();
+}
+pause.addEventListener('click', () => paused(!calmed.paused));
+try { if (localStorage.getItem('pl:motion') === 'paused') paused(true, false); } catch { /* storage is blocked */ }
+
 measure(); describe();
-getJSON('./data/benchmarks.json').then((d) => {
-  const sets = readBench(d); if (!sets) return;
-  bench = sets; for (const b of $$('[data-try]')) b.hidden = false;
-}).catch(() => { /* printed results stay */ }).finally(() => { if (!bench) root.classList.add('nobench'); settle(); });
+results().then((found) => {
+  if (found) { bench = found.sets; for (const b of $$('[data-try]')) b.hidden = false; } else root.classList.add('nobench');   // printed results stay
+  settle();
+});
 if (!bench) settle();
 /* A shared address such as #fans opens at the chapter's own stop. The browser first goes to the section's edge, so this waits for that. */
 const start = line.CHAPTERS.find((c) => c.id === location.hash.slice(1));
-if (start && start.id !== 'top') { const arrive = () => { if (!live() || Math.abs(place(scrollY) - start.from) > 0.03) return; scrollTo({ top: depth(start.stop), behavior: 'instant' }); }; arrive(); addEventListener('load', () => requestAnimationFrame(arrive)); }
+if (start && start.id !== 'top') { const arrive = () => { if (!live() || !view.untouched() || Math.abs(place(scrollY) - start.from) > 0.03) return; still(); scrollTo({ top: depth(start.stop), behavior: 'instant' }); }; arrive(); addEventListener('load', () => requestAnimationFrame(arrive)); }
 header();
 window.perflimiterTour = {
   /* For the tests: the end of a plate's move and the first frame of its chapter, drawn one after the other. */
   handoff(id, grab) { const c = line.CHAPTERS.find((x) => x.id === id), i = EXHIBITS.indexOf(c), v = settled(c.stop); world.behind(v); world.draw({ ...settled(0), cam: line.COLLECTION[tall ? 'tall' : 'wide'], cards: { open: 1, at: i, id: i, go: 1 } }); const a = grab(); world.draw(v); return [a, grab()]; },
-  book: () => ({ ...book, plate: world?.plate(book.sel) }), versus: () => ({ ...versus }), place: () => place(scrollY), depth, setting: (k) => shown[k], drawn: () => tick.count ?? 0, fan: () => spin.a };
+  book: () => ({ ...book, plate: world?.plate(book.sel) }), versus: () => ({ ...versus }), place: () => place(scrollY), depth, setting: (k) => shown[k], drawn: () => tick.count ?? 0, fan: () => turn.a, turning: () => ({ on: turn.on, v: turn.on ? turn.now.v : 0, boost: turn.now?.boost ?? 0 }), picture: () => pictured };
