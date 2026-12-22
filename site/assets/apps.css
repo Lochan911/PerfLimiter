@@ -2,8 +2,8 @@
 .apps { --bg: #252624; --dim: #b1b0aa; background: var(--bg); padding-block: clamp(64px, 7vw, 112px); }
 .apps-head { display: grid; grid-template-columns: 7fr 5fr; gap: 20px 5vw; align-items: end; margin-bottom: clamp(26px, 3vw, 44px); }
 .apps-head h2 { font-size: clamp(2rem, 3.7vw, 3.5rem); max-width: 13em; }
-.soon { display: inline-block; margin-bottom: 16px; padding: 5px 12px; border: 1px solid var(--warm); border-radius: 999px; color: var(--warm); font: 500 14px/1.4 var(--mono); letter-spacing: -.01em; }
-.apps-head p:not(.soon) { color: var(--soft); }
+.since { display: inline-block; margin-bottom: 16px; padding: 5px 12px; border: 1px solid var(--warm); border-radius: 999px; color: var(--warm); font: 500 14px/1.4 var(--mono); letter-spacing: -.01em; }
+.apps-head p:not(.since) { color: var(--soft); }
 .apps-head .apps-lead { font-size: 19px; line-height: 1.45; color: var(--text) !important; margin-bottom: 10px; }
 .apps-head .hint { margin-top: 10px; color: var(--dim) !important; }
 
