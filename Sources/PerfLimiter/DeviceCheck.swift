@@ -61,6 +61,7 @@ final class DeviceCheck: ObservableObject {
         if !m.helperReachable { return "Install the helper first (Settings → Helper)." }
         if m.helperOutdated || m.helperStatus?.gpuMemoryLimitMB == nil && GPUMemory.limitMB != nil { return "Update the helper first (Settings → Helper)." }
         if m.config.enabled || m.overclockOn || m.heldAlone || m.optimizeOn || m.extraBrightness.on { return "Switch everything off first: limits, Optimize, Overclock, Extra brightness, and Fans and GPU memory to Auto." }
+        if m.apps.budgetCount > 0 { return "Release all app budgets first (Apps window): they would change the measurements. PerfLimiter does not do that behind your back." }
         if m.calibrating || m.applying { return "PerfLimiter is still busy with something else." }
         return nil
     }

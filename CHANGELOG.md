@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Manage one app and leave the rest alone. What macOS allows and what was measured: [docs/per-app-resources.md](docs/per-app-resources.md).
+
+### Added
+- **Apps** in the menu and in a window of its own: running apps with their helpers added up, CPU, memory and, where the driver
+  reports it, GPU time. Search, sort, pin and filter. Works without the helper.
+- **CPU time for one app:** an approximate upper budget in core equivalents, CPU % or share of the Mac, for as long as you choose.
+  It works with **Limit performance** off, and several apps can have different budgets. Protected apps are shown but can't be limited.
+- **Memory alert for one app:** a warning when an app stays above your number. It never limits, frees or ends anything.
+- **Save for later** and, for signed apps, **Use at launch**.
+
+### Changed
+- The menu says what is still active when **Limit performance** is off, for example "Mac limits off · 2 app budgets".
+- The Mac-wide CPU limit and app budgets share one scheduler. An app with its own budget is left out of the Mac-wide one unless the total is too small.
+- At low CPU levels every busy app keeps background priority. Before, an app could switch back and forth between efficiency and all cores.
+- The watchdog also acts when the helper hangs, not only when it ends.
+- PerfLimiter never resumes a program that somebody else had paused.
+- Update the helper to use CPU budgets. With an older helper, the list and memory alerts still work.
+
 ## [2.3.0] — 2026-12-21
 
 For people who run AI models, and for everybody whose Mac is not the one this app was developed on.

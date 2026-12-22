@@ -57,6 +57,7 @@
     <a class="brand" href="./" aria-label="PerfLimiter home"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></a>
     <nav class="links" aria-label="Main">
       <a href="./">Home</a>
+      <a href="./#apps">Apps</a>
       <a href="./#demo">Results</a>
       <a href="./guide.html" aria-current="page">Guide</a>
       <a href="./#support">Buy me a beer</a>
@@ -71,6 +72,7 @@
         <a href="#install">Install</a>
         <a href="#compatibility">Will it work on my Mac?</a>
         <a href="#controls">CPU and GPU limits</a>
+        <a href="#apps">Manage one app</a>
         <a href="#fan-control">Fan control</a>
         <a href="#overclock">Overclock</a>
         <a href="#restore">Restore and uninstall</a>
@@ -98,6 +100,7 @@
         <li><a href="#compatibility">Compatibility</a></li>
         <li><a href="#overclock">Overclock</a></li>
         <li><a href="#controls">CPU &amp; GPU limits</a></li>
+        <li><a href="#apps">Manage one app</a></li>
         <li><a href="#fan-control">Fan control</a></li>
         <li><a href="#ai-memory">AI models</a></li>
         <li><a href="#core-20">Battery &amp; display</a></li>
@@ -286,6 +289,78 @@
   </div>
 </section>
 
+<section id="apps" aria-labelledby="apps-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p><span class="tag tag-approx">Preview · Coming in a future release</span></p>
+      <h2 id="apps-title">Manage one app</h2>
+      <p>Give one app a CPU budget, or get a warning when its memory use rises. Every other app keeps running as before. This isn’t in the current download.</p>
+      <p><a href="./#apps">Try the example</a></p>
+    </div>
+    <div>
+      <ol class="howto">
+        <li><h3>Find Chrome</h3><p>Click the gauge in the menu bar. <strong>Apps</strong> shows the busiest apps first. Choose Chrome, or open <strong>All Apps</strong> and search. Chrome’s windows, tabs and helpers count together as one app.</p></li>
+        <li><h3>Set CPU time</h3><p>Turn on <strong>CPU time</strong> and enter <strong>1.5</strong> core equivalents. The chart shows the last minute, so you can compare the target with what Chrome uses now.</p></li>
+        <li><h3>Add a memory alert</h3><p>Turn on <strong>Memory</strong>, enter <strong>4,000 MB</strong> and choose how long Chrome must stay above it, from 5 to 60 seconds.</p></li>
+        <li><h3>Choose how long to keep it</h3><p>Until Chrome quits, for 15 minutes or for one hour. Nothing changes until you choose <strong>Apply to Chrome</strong>.</p></li>
+        <li><h3>Let go</h3><p><strong>Release this app</strong> ends Chrome’s budget and leaves other budgets alone. <strong>Undo</strong> returns to the setting before.</p></li>
+      </ol>
+    </div>
+    <div class="table-wrap" id="apps-units" role="region" aria-label="CPU units on a 16-core Mac" tabindex="0">
+      <table>
+        <caption>The same budget in three units, on a Mac with 16 cores</caption>
+        <thead><tr><th scope="col">Core equivalents</th><th scope="col">CPU %</th><th scope="col">% of this Mac</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0.5</th><td>50%</td><td>3.1%</td></tr>
+          <tr><th scope="row">1</th><td>100%</td><td>6.3%</td></tr>
+          <tr><th scope="row">1.5</th><td>150%</td><td>9.4%</td></tr>
+          <tr><th scope="row">4</th><td>400%</td><td>25%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>100% CPU means one fully busy core, as in Activity Monitor. The smallest budget is 0.1 cores. A budget is an upper limit for CPU time. It doesn’t reserve a core, choose performance or efficiency cores, or set a clock speed.</p>
+    <div class="grid-2">
+      <article class="card" aria-labelledby="apps-warn">
+        <p><span class="tag tag-approx">Alert only</span></p>
+        <h3 id="apps-warn">A memory warning isn’t a limit</h3>
+        <p>PerfLimiter tells you when an app stays above your number. It doesn’t free memory, stop the app or slow its growth, because macOS gives other apps no safe way to cap memory. An alert returns only after use falls clearly below your number and rises again. <strong>Snooze</strong> keeps it quiet for 30 minutes.</p>
+        <p>Alerts work without the helper. PerfLimiter must be open.</p>
+      </article>
+      <article class="card" aria-labelledby="apps-gpu">
+        <p><span class="tag tag-approx">Estimate</span></p>
+        <h3 id="apps-gpu">GPU readings per app</h3>
+        <p>Where the graphics driver reports it, you see GPU time in milliseconds per second. In tests on one M4 Max it was within about 25% of Metal’s own timing. When several apps fill the GPU together, it reads lower. A dash means your Mac doesn’t report it for that app.</p>
+        <p>A GPU limit always covers the whole Mac. macOS offers no way to limit one app’s GPU use.</p>
+      </article>
+      <article class="card" id="apps-protected" aria-labelledby="apps-prot">
+        <p><span class="tag tag-read">Read-only</span></p>
+        <h3 id="apps-prot">Protected apps</h3>
+        <p>You can see these apps but not slow them down:</p>
+        <ul>
+          <li>Everything that belongs to macOS, such as Finder, the Dock and the window server</li>
+          <li>Terminal, iTerm2 and Activity Monitor, so you can still step in</li>
+          <li>PerfLimiter itself, programs run by root and other users’ apps</li>
+          <li>Apps on your own never-slow-down list</li>
+        </ul>
+      </article>
+      <article class="card" aria-labelledby="apps-both">
+        <p><span class="tag tag-real">Independent</span></p>
+        <h3 id="apps-both">With or without Mac-wide limits</h3>
+        <p>App budgets work with <strong>Limit performance</strong> off, and turning it off leaves them running. With both on, the Mac-wide slider covers the remaining apps and never raises an app’s own budget. Fans, GPU memory, Overclock and Optimize don’t change app budgets.</p>
+        <p><strong>Quit &amp; restore</strong> and <code>plctl off</code> end every budget. A budget also ends when its time is up or the app quits. <strong>Save for later</strong> keeps the numbers, not a running budget.</p>
+      </article>
+    </div>
+    <h3>If something isn’t right</h3>
+    <div class="folds">
+      <details><summary>The app stutters or audio breaks up</summary><div class="a"><p>PerfLimiter pauses the app for moments at a time, up to about a tenth of a second. Raise the budget, or choose <strong>Release this app</strong>. Budgets suit exports, builds and busy tabs better than calls, games or music.</p></div></details>
+      <details><summary>Use goes above the budget for a moment</summary><div class="a"><p>Budgets are approximate. In 30-second tests with steady, purpose-built apps on one M4 Max, the average stayed within 1% of the budget. Single seconds were up to 10% off. New helper processes are found within about half a second.</p></div></details>
+      <details><summary>“Install the helper” or “Update helper” appears</summary><div class="a"><p>Only the helper can pause other apps. <a href="#install">Install it</a> or update it in <strong>Settings → Helper</strong>. macOS asks for your administrator password. Readings and memory alerts work without it.</p></div></details>
+      <details><summary>No memory alert arrives</summary><div class="a"><p>Allow notifications for PerfLimiter in <strong>System Settings → Notifications</strong>. The warning also shows in the menu. Check that the alert isn’t snoozed and that use stayed above your number for the time you chose.</p></div></details>
+      <details><summary>What happens if PerfLimiter crashes?</summary><div class="a"><p>If the app stops, the helper releases every budget, at the latest after 15 seconds. If the helper stops, a small watchdog wakes the paused apps. In tests without root access it did so within 5 milliseconds after a crash and within about 1.6 seconds after a hang.</p></div></details>
+    </div>
+  </div>
+</section>
+
 <section id="monitoring" aria-labelledby="mon-title">
   <div class="wrap">
     <div class="section-head">
@@ -467,6 +542,10 @@
           <p>Switch off <strong>Limit performance</strong> to remove the GPU power limit, return Low Power Mode and display brightness to their earlier settings, and resume paused apps. Your own changes stay in place. Custom fans and GPU memory remain active until you choose <strong>Auto</strong> for each.</p>
           <p>Choose <strong>Quit &amp; restore</strong> to release all controls. In Terminal, <code>plctl off</code> releases the helper’s settings. The app must be open to restore the display brightness this way. To remove PerfLimiter, choose <strong>Settings → Helper → Uninstall…</strong> and delete the app.</p>
         </div>
+      </details>
+      <details>
+        <summary>Can I limit just one app?</summary>
+        <div class="a"><p>Not in the current download. A coming release can give one app a CPU budget and warn you about its memory. <a href="#apps">Read how it works</a>.</p></div>
       </details>
       <details>
         <summary>Does it limit the Neural Engine?</summary>

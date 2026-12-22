@@ -201,6 +201,50 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
         is(await t.p.isVisible('#hosted') === !!ok && (!ok || (await t.p.getAttribute('#hosted-link', 'href')) === url), `hosted link ${url}`); await t.done();
       }
     },
+    /* The "Manage one app" example: a page-only story with fixed numbers. */
+    async apps() {
+      const still = { reducedMotion: 'reduce' }, t = await open('', { ctx: still }), $t = (q) => t.text(q), row = (id, k) => t.p.locator(`[data-app=${id}] [data-${k}]`).textContent();
+      const pick = (id) => t.p.click(`[data-app=${id}] button`), lanes = () => t.p.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-app]')].map((r) => [r.dataset.app, r.style.getPropertyValue('--stop')])));
+      await t.p.locator('#bench').waitFor({ state: 'visible' }); await t.p.locator('#apps').scrollIntoViewIfNeeded();
+      is(await t.p.isVisible('#ex-empty') && !(await t.p.isVisible('#ex-pane')) && await $t('#ex-count') === 'Mac limits off · no app budgets', 'apps: starts with the list, nothing set');
+      is((await $t('#apps .soon')).toLowerCase().includes('coming in a future release') && (await $t('#bench .ex-bar')).includes('Example data'), 'apps: says preview and example');
+      const before = await lanes(); await t.p.click('#ex-try'); is(await t.p.evaluate(() => document.activeElement.id) === 'ex-name' && await t.p.getAttribute('[data-app=chrome] button', 'aria-pressed') === 'true' && await row('chrome', 'state') === 'No budget', 'apps: choosing changes nothing yet');
+      // Units keep the amount; the marker of the chosen app alone follows.
+      await t.p.fill('#ex-cpu', '2'); await t.p.locator('.ex-units label', { hasText: 'CPU %' }).click(); const pc = await t.p.inputValue('#ex-cpu'); await t.p.locator('.ex-units label', { hasText: '% of Mac' }).click(); const share = await t.p.inputValue('#ex-cpu'); await t.p.locator('.ex-units label', { hasText: 'Cores' }).click();
+      is(pc === '200' && share === '12.5' && await t.p.inputValue('#ex-cpu') === '2' && await $t('#ex-cpu-help') === '2 cores = 200% CPU = 12.5% of this Mac', 'apps: units convert there and back', [pc, share, await $t('#ex-cpu-help')].join());
+      const moved = await lanes(); is(moved.chrome === '50%' && ['video', 'music', 'finder'].every((k) => moved[k] === before[k]), 'apps: only the chosen marker moves', JSON.stringify(moved));
+      let wrong = ''; for (const v of ['', '0', '-1', 'abc', '99', '1.5.5', '0.05']) { await t.p.fill('#ex-cpu', v); if (await t.p.getAttribute('#ex-cpu', 'aria-invalid') !== 'true' || !(await t.p.isDisabled('#ex-apply')) || (await $t('#ex-cpu-help')).length < 8) wrong += ` [${v}]`; } is(!wrong, 'apps: a bad budget is explained and cannot be applied', wrong);
+      await t.p.fill('#ex-cpu', '1.5'); await t.p.fill('#ex-mem', '-3'); is(await t.p.getAttribute('#ex-mem', 'aria-invalid') === 'true' && await t.p.isDisabled('#ex-apply'), 'apps: a bad alert too');
+      await t.p.fill('#ex-mem', '4000'); await t.p.click('#ex-apply'); is(await row('chrome', 'state') === '1.5 core budget, alert at 4,000 MB' && await $t('#ex-count') === 'Mac limits off · 1 app budget' && await row('chrome', 'cpu') !== '150%', 'apps: Chrome gets its budget, use stays approximate', await row('chrome', 'cpu'));
+      // Two budgets; the first one goes, the second one stays.
+      const free = await row('music', 'cpu'); await pick('video'); await t.p.click('#ex-apply'); is(await row('video', 'state') === '0.5 core budget' && (await $t('#ex-status')).includes('Chrome didn’t change') && await $t('#ex-count') === 'Mac limits off · 2 app budgets', 'apps: a second budget leaves the first alone', await $t('#ex-status'));
+      const kept = [await row('video', 'cpu'), await row('video', 'state')].join(); await pick('chrome'); const mem = await row('chrome', 'mem');
+      await t.p.click('#ex-alert'); const high = await row('chrome', 'mem'), n = (x) => Number(x.replace(/\D/g, '')); is(await t.p.isVisible('#ex-note') && n(high) > 4000 && n(high) >= n(mem) && await row('chrome', 'cpu') !== '0%', 'apps: the alert shows and memory does not fall', `${mem} ${high}`);
+      await t.p.click('#ex-alert'); is(await row('chrome', 'mem') === high, 'apps: showing it again gives the same picture');
+      await t.p.click('#ex-release'); is(await row('chrome', 'state') === 'No budget' && [await row('video', 'cpu'), await row('video', 'state')].join() === kept && await row('music', 'cpu') === free && (await $t('#ex-status')).includes('Video Export keeps its 0.5 core budget'), 'apps: releasing Chrome leaves Video Export alone', await $t('#ex-status'));
+      await pick('finder'); is(!(await t.p.isVisible('#ex-form')) && await t.p.isVisible('#ex-locked') && await $t('#ex-state') === 'Protected', 'apps: Finder can be seen, not limited');
+      await t.p.click('#ex-reset'); is(await t.p.isVisible('#ex-empty') && JSON.stringify(await lanes()) === JSON.stringify(before) && await $t('#ex-count') === 'Mac limits off · no app budgets', 'apps: reset');
+      is(!/\/s\b.*(GPU %)|GPU (percent|%)/.test(await $t('#apps')) && !/fps|battery/i.test(await $t('#apps')), 'apps: no invented GPU percentage or promise');
+      is(await t.p.evaluate(() => Object.keys(localStorage).every((k) => !/app|budget/i.test(k)) && !document.cookie) && !t.seen.outside.some((u) => !u.includes('api.github.com')), 'apps: nothing stored, nothing sent', t.seen.outside.join()); await t.done();
+      // Only the keyboard: choose, set, apply, release.
+      const k = await open('', { ctx: still }); await k.p.locator('#bench').waitFor({ state: 'visible' }); await k.p.focus('[data-app=chrome] button'); await k.p.keyboard.press('Enter'); await k.p.focus('#ex-slide'); await k.p.keyboard.press('ArrowLeft'); is(await k.p.inputValue('#ex-cpu') === '1.25' && await k.p.getAttribute('#ex-slide', 'aria-valuetext') === '1.25 cores', 'apps: slider by keyboard');
+      await k.p.focus('#ex-cpu'); await k.p.keyboard.press('Enter'); is((await k.text('#ex-status')).startsWith('Chrome: 1.25 core budget'), 'apps: Enter applies'); is(await k.p.evaluate(() => document.activeElement !== document.body), 'apps: focus is never lost'); await k.p.focus('#ex-release'); await k.p.keyboard.press('Space'); is(await k.p.evaluate(() => document.activeElement.id) === 'ex-name', 'apps: release returns focus to the app'); await k.done();
+      // Narrow, zoomed, dark and light, with a budget and an alert on screen.
+      await Promise.all([[320, 640], [390, 844], [720, 450], [1280, 720], [1440, 900]].flatMap(([w, h]) => ['dark', 'light'].map(async (colorScheme) => {
+        const a = await open('', { ctx: { viewport: { width: w, height: h }, colorScheme, ...still } }), label = `${w} ${colorScheme}`; await a.p.click('#ex-try'); await a.p.click('#ex-apply'); await a.p.click('#ex-alert');
+        const fit = await a.p.evaluate(() => ({ page: document.documentElement.scrollWidth <= innerWidth, out: [...document.querySelectorAll('#bench *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && !e.closest('.sr') && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.id || e.className).slice(0, 3), small: [...document.querySelectorAll('#bench button:not(.textlink), #bench .ex-units label, #bench .ex-check')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 24; }).length }));
+        is(fit.page && !fit.out.length && !fit.small, `apps: fits ${label}`, JSON.stringify(fit));
+        if (name === 'chrome') { await a.p.evaluate(axe); const v = await a.p.evaluate(async () => (await window.axe.run(document.querySelector('#apps'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((q) => q.target).join(' ')}`)); is(!v.length, `apps: accessibility ${label}`, v.join(' | ')); }
+        await a.done();
+      })));
+      // Ways in, and back out again.
+      const l = await open('', { ctx: still }); const top = () => l.p.evaluate(() => document.querySelector('#apps').getBoundingClientRect().top);
+      for (const q of ['.result-link [href="#apps"]', 'header [href="#apps"]:visible', '#cpu [href="#apps"]']) { await l.p.evaluate(() => scrollTo(0, 0)); await l.p.locator(q).first().click(); await l.p.waitForTimeout(250); is(Math.abs(await top()) < 140, `apps: ${q} leads there`, String(await top())); }
+      await l.p.click('#apps .linkrow a >> nth=1'); await l.p.waitForURL('**/guide.html#apps-protected'); is(await l.p.isVisible('#apps-protected'), 'apps: guide chapter opens'); await l.p.goBack(); await l.p.waitForTimeout(400); is(await l.p.locator('#bench').isVisible() && Math.abs(await top()) < 3500, 'apps: Back returns to the page'); await l.done();
+      // Without scripts, and without 3D, the words stay.
+      const c = await browser.newContext({ javaScriptEnabled: false }), q = await c.newPage(); await q.goto(`${base}#apps`); is(!(await q.isVisible('#bench')) && await q.isVisible('#apps h2') && await q.isVisible('#apps dl') && (await q.locator('#apps').innerText()).includes('Coming in a future release'), 'apps: readable without scripts'); await c.close();
+      const g = await open('', { init: () => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k2, ...r) { return /webgl/.test(k2) ? null : f.call(this, k2, ...r); }; } }); await g.p.locator('#bench').waitFor({ state: 'visible' }); await g.p.click('#ex-try'); await g.p.click('#ex-apply'); is((await g.text('#ex-count')).endsWith('1 app budget'), 'apps: works without 3D'); await g.done();
+    },
     async keyboard() {
       const t = await open('', { ctx: { reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } } }); await ready(t);
       await t.p.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));

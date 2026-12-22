@@ -18,10 +18,15 @@ struct PersistedState: Codable {
 
 final class Engine {
     static let shared = Engine()
-    private let q = DispatchQueue(label: "engine")
-    private var st = PersistedState()
-    private let cycler = DutyCycler()
-    private var watchdogPID: pid_t = 0
+    let q = DispatchQueue(label: "engine")
+    var st = PersistedState()
+    /// The one scheduler for the Mac-wide CPU limit and the app budgets.
+    let limiter = ProcessLimiter()
+    /// App budgets: whose they are and when they end. In memory only (Engine+Apps.swift).
+    var book = AppRuleBook()
+    var appJobs: [UUID: ProcessLimiter.App] = [:], appExcluded: [String] = []
+    var appTimer: DispatchSourceTimer?
+    let gate = AppGate()
     private var appSessions = 0
     private var timer: DispatchSourceTimer?
     private let gpu = GPUCapAdapter()
@@ -49,7 +54,7 @@ final class Engine {
     }
 
     /// Runs `body` on the engine queue and tells a fan wait that is in the way to stop.
-    private func urgent<T>(_ body: () -> T) -> T {
+    func urgent<T>(_ body: () -> T) -> T {
         urgentLock.lock(); urgentWaiting += 1; urgentLock.unlock()
         defer { urgentLock.lock(); urgentWaiting -= 1; urgentLock.unlock() }
         return q.sync(execute: body)
@@ -77,7 +82,7 @@ final class Engine {
                                                      attributes: [.posixPermissions: 0o755])
             load()
             // Anything a previous instance paused is resumed before we do anything else.
-            Journal.recover(reason: "helper start")
+            HoldFile.recover(reason: "helper start")
             // Crash-loop guard: 4 starts within 2 minutes → safe mode (everything released).
             let now = Date()
             st.recentStarts = st.recentStarts.filter { now.timeIntervalSince($0) < 120 } + [now]
@@ -101,7 +106,6 @@ final class Engine {
                 token = t
                 st.config.session = t.generation
                 leaseUntil = Date().addingTimeInterval(600)
-                watchdogPID = Watchdog.spawn()
                 applyLocked(reason: "resume after restart")
             } else {
                 st.config.enabled = false
@@ -111,7 +115,6 @@ final class Engine {
                     event(report.clean ? "Limits were not resumed after the restart — macOS manages performance. Turn them on again when you want them."
                                        : "\(report.pending.count) setting(s) from the previous session still need restoring; limits stay off.")
                 }
-                watchdogPID = Watchdog.spawn()
             }
             save()
         }
@@ -133,7 +136,7 @@ final class Engine {
     /// which case they stay journaled so the next start can verify and adopt or undo them.
     func shutdown(persistDisabled: Bool) {
         urgent {
-            cycler.stop()
+            endAppsLocked(); limiter.releaseEverything()
             if fanGroup.ownsAny { Fans.driver.requestAutomaticAll() }   // fans start going back at once
             let resume = !persistDisabled && st.config.enabled && st.config.resumeAfterRestart == true && core.mode == .managing
             if !resume {
@@ -148,7 +151,6 @@ final class Engine {
                 st.config.clearHeldRequests()
             }
             st.cleanStop = !persistDisabled
-            Journal.recover(reason: "shutdown")
             event(persistDisabled ? "Helper stopped by uninstaller." : "Helper stopping; live limits released.")
             save()
         }
@@ -175,9 +177,11 @@ final class Engine {
         }
     }
 
-    func apply(_ c: LimitConfig) -> HelperStatus {
+    /// `valid` is asked on the queue: a request whose sender has left meanwhile changes nothing.
+    func apply(_ c: LimitConfig, valid: @escaping () -> Bool = { true }) -> HelperStatus {
         // Switching off (everything, or just the fans) must not wait behind a fan that is still being set.
         let work: () -> HelperStatus = { [self] in
+            guard !c.wantsManaging || valid() else { return statusLocked() }      // switching off always counts
             var c = c
             c.cpuLevel = LimitConfig.clampLevel(c.cpuLevel)
             c.gpuLevel = LimitConfig.clampLevel(c.gpuLevel)
@@ -213,6 +217,8 @@ final class Engine {
 
     func releaseAll(reason: String) -> HelperStatus {
         urgent {
+            // Everything means everything: the app budgets go first, and their session ends.
+            endAppsLocked(); limiter.releaseEverything()
             st.config.enabled = false
             st.config.session = nil
             let r = releaseLocked(reason: reason)
@@ -232,7 +238,7 @@ final class Engine {
     }
     func giveUp(_ key: FieldKey) -> HelperStatus { q.sync { core.giveUp(key); return statusLocked() } }
 
-    func appConnected() { q.sync { appSessions += 1 } }
+    func appConnected() { q.async { [self] in appSessions += 1 } }
     /// The app is alive: keep the authorization fresh.
     func heartbeat() {
         q.async { [self] in
@@ -261,13 +267,14 @@ final class Engine {
 
     func willSleep() {
         urgent {
-            cycler.pauseForSleep(true)
+            limiter.pauseForSleep(true)
             fanGroup.prepareForSleep()                      // instant: the fans sleep with macOS in charge
         }
     }
     func didWake() {
         q.async { [self] in
-            cycler.pauseForSleep(false)
+            limiter.pauseForSleep(false)
+            book.holdUntilNextHeartbeat(now: Self.uptime())
             // Off stays off across sleep: only a live session re-checks its own writes.
             // Fans first, whatever the mode: the hand-back from before sleep is confirmed. A fixed
             // speed does not come back here. It waits for a client to check in (heartbeat) and
@@ -327,9 +334,9 @@ final class Engine {
         // CPU — duty cycling + efficiency-core confinement (approximate budget, self-expiring:
         // a watchdog process resumes everything if the helper dies).
         if cpu < 100 && c.dutyCycleEnabled {
-            cycler.configure(level: cpu, confineToEfficiencyCores: cpu <= c.efficiencyCoresAtOrBelow, extraExcluded: c.excludedApps)
+            limiter.configure(level: cpu, confineToEfficiencyCores: cpu <= c.efficiencyCoresAtOrBelow, extraExcluded: c.excludedApps)
         } else {
-            cycler.stop()
+            limiter.stop()                              // ends the Mac-wide limit; app budgets stay
         }
         Log.write(c.wantsOverclock ? "Overclock: energy modes set [\(reason)]"
                   : c.enabled ? "Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]" : "Limits off, fans only [\(reason)]")
@@ -387,7 +394,7 @@ final class Engine {
 
     @discardableResult
     private func releaseLocked(reason: String) -> RestoreReport {
-        cycler.stop()                                   // temporary throttles go first, immediately
+        limiter.stop()                                  // temporary throttles go first, immediately; app budgets are their own control
         if fanGroup.ownsAny { Fans.driver.requestAutomaticAll() }   // fans start going back now; confirmed last
         fanReapplyAfterWake = false
         // Giving everything back ends a fixed fan speed for good: it comes back only when a
@@ -395,7 +402,6 @@ final class Engine {
         st.config.clearHeldRequests(); fanSpeedsHeld = nil
         let r = core.turnOff(reason: reason)
         token = nil
-        Journal.recover(reason: "release")
         for i in r.items { Log.write("restore \(i.key): \(i.outcome)") }
         return r
     }
@@ -432,12 +438,6 @@ final class Engine {
     }
 
     private func periodic() {
-        // Keep the watchdog alive.
-        if watchdogPID == 0 || kill(watchdogPID, 0) != 0 {
-            var status: Int32 = 0
-            if watchdogPID != 0 { waitpid(watchdogPID, &status, WNOHANG) }
-            watchdogPID = Watchdog.spawn()
-        }
         switch core.mode {
         case .managing:
             // Time-limited authorization, independent of the UI.
@@ -497,7 +497,9 @@ final class Engine {
         s.highPowerSupported = PowerModes.highPowerSupported
         let pm = PowerMode.readCached(); s.lowPowerMode = pm.ac == 1 || pm.battery == 1
         s.highPowerMode = pm.ac == 2 || pm.battery == 2
-        let snap = cycler.snapshot()
+        s.appBudgets = 1
+        s.appBudgetCount = book.live.count
+        let snap = limiter.snapshot()
         s.throttledProcesses = snap.names
         let c = st.config, cpu = c.effectiveCPU, gpu = c.effectiveGPU
         let on = s.applied
@@ -517,7 +519,7 @@ final class Engine {
         let dutyDetail: String
         if snap.names.isEmpty { dutyDetail = on && cpu < 100 ? "Watching — no app is over budget." : "Idle." }
         else {
-            dutyDetail = String(format: "Running %@ %.0f%% of the time.", snap.names.prefix(4).joined(separator: ", "), cycler.snapshot().fraction * 100)
+            dutyDetail = String(format: "Running %@ %.0f%% of the time.", snap.names.prefix(4).joined(separator: ", "), snap.fraction * 100)
         }
         s.mechanisms.append(.init(id: "cpu.duty", title: "App pause/resume budget", kind: .approximate,
                                   available: true, active: on && cpu < 100 && c.dutyCycleEnabled, detail: dutyDetail))
@@ -531,14 +533,14 @@ final class Engine {
         return s
     }
 
-    private func event(_ s: String) { st.lastEvent = s; Log.write(s) }
+    func event(_ s: String) { st.lastEvent = s; Log.write(s) }
 
     private func load() {
         guard let d = FileManager.default.contents(atPath: PL.statePath),
               let s = try? JSONDecoder().decode(PersistedState.self, from: d) else { return }
         st = s
     }
-    private func save() {
+    func save() {
         guard let d = try? JSONEncoder().encode(st) else { return }
         try? d.write(to: URL(fileURLWithPath: PL.statePath), options: .atomic)
         chmod(PL.statePath, 0o644)

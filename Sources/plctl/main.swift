@@ -40,6 +40,7 @@ func show(_ s: HelperStatus) {
     let c = s.config
     print("Limits:    \(s.applied ? "ON" : c.wantsOverclock ? "OFF — Overclock is on" : c.wantsFixedFans || c.gpuMemoryMB != nil ? "OFF — held: \([c.wantsFixedFans ? "fans" : nil, c.gpuMemoryMB.map { "GPU memory \($0 / 1024) GB" }].compactMap { $0 }.joined(separator: ", "))" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
     print("Requested: CPU \(c.effectiveCPU)%  GPU \(c.effectiveGPU)%\(c.linked ? "  (linked)" : "")  GPU 100% = \(Int(c.gpuReferenceWatts)) W")
+    if let n = s.appBudgetCount, n > 0 { print("Apps:      \(n) app budget\(n == 1 ? "" : "s") set in PerfLimiter (plctl off ends \(n == 1 ? "it" : "them") too)") }
     print("GPU cap:   \(s.gpuCapW.map { String(format: "%.1f W", $0) } ?? "none")   Low Power Mode: \(s.lowPowerMode ? "on" : "off")")
     if !s.throttledProcesses.isEmpty { print("Throttled: \(s.throttledProcesses.joined(separator: ", "))") }
     for m in s.mechanisms {

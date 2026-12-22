@@ -10,11 +10,12 @@ struct PopoverView: View {
         Group {
             if model.panelVisible || model.alwaysDraw {
                 let room = (NSScreen.main?.visibleFrame.height ?? 900) - 12
-                if model.panelHeight > room && !model.alwaysDraw {
-                    ScrollView(.vertical) { measured }.frame(width: 360, height: room)      // a small screen: scroll
-                } else { measured }
+                if model.panelHeight + 42 > room && !model.alwaysDraw {
+                    // A small screen: the middle scrolls, Settings and Quit & restore stay in reach.
+                    VStack(spacing: 0) { ScrollView(.vertical) { measured }; Divider(); bottom.padding(.horizontal, 14).padding(.vertical, 10) }.frame(width: 360, height: room)
+                } else { VStack(spacing: 0) { measured; Divider().padding(.horizontal, 14); bottom.padding(.horizontal, 14).padding(.vertical, 12) } }
             } else {
-                Color.clear.frame(width: 360, height: min(model.panelHeight, (NSScreen.main?.visibleFrame.height ?? 900) - 12))
+                Color.clear.frame(width: 360, height: min(model.panelHeight + 42, (NSScreen.main?.visibleFrame.height ?? 900) - 12))
             }
         }
         .background(WindowVisibilityReader { v in if model.panelVisible != v { model.panelVisible = v } })
@@ -31,6 +32,8 @@ struct PopoverView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
+            AppsSection(apps: model.apps)
+            Divider()
             if !model.helperInstalled || model.helperOutdated {
                 installCard.transition(.move(edge: .top).combined(with: .opacity))
             }
@@ -45,9 +48,19 @@ struct PopoverView: View {
             if !model.overclockAsking && !model.extraBrightness.asking { graphs }
             footerStats
             systemStrip
-            topApps
             details
-            Divider()
+        }
+        .padding(14)
+        .frame(width: 360)
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.config)
+        .animation(.spring(duration: 0.4, bounce: 0.1), value: model.helperInstalled)
+        .animation(.spring(duration: 0.4, bounce: 0.1), value: model.helperOutdated)
+        .animation(.easeInOut(duration: 0.25), value: model.showDetails)
+        .animation(.easeInOut(duration: 0.25), value: model.overclockAsking)
+        .animation(.easeInOut(duration: 0.25), value: model.extraBrightness.asking)
+    }
+
+    private var bottom: some View {
             HStack {
                 Button { model.settingsTab = "general"; NSApp.activate(ignoringOtherApps: true); openSettings() } label: {
                     Label("Settings…", systemImage: "gearshape")
@@ -64,16 +77,6 @@ struct PopoverView: View {
             }
             .buttonStyle(.borderless)
             .font(.system(size: 12))
-        }
-        .padding(14)
-        .frame(width: 360)
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.config)
-        .animation(.spring(duration: 0.4, bounce: 0.1), value: model.helperInstalled)
-        .animation(.spring(duration: 0.4, bounce: 0.1), value: model.helperOutdated)
-        .animation(.easeInOut(duration: 0.25), value: model.showDetails)
-        .animation(.easeInOut(duration: 0.25), value: model.overclockAsking)
-        .animation(.easeInOut(duration: 0.25), value: model.extraBrightness.asking)
-        .animation(.easeInOut(duration: 0.25), value: model.showTopApps)
     }
 
     /// Overclock and Extra brightness, each only where this Mac can do it.
@@ -100,13 +103,8 @@ struct PopoverView: View {
                     .frame(width: 26, height: 26)
                 Image(systemName: "gauge.with.dots.needle.33percent").foregroundStyle(.white).font(.system(size: 13, weight: .semibold))
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Text("PerfLimiter").font(.system(size: 14, weight: .semibold))
-                Text(model.managerLine)
-                    .font(.system(size: 10.5)).foregroundStyle(.secondary)
-            }
-            Spacer()
-            StatusPill(limiting: model.isLimiting && model.helperReachable, overclock: model.overclockOn && model.helperReachable)
+            AppsAwareHeader(apps: model.apps, line: model.managerLine, limiting: model.isLimiting && model.helperReachable,
+                            overclock: model.overclockOn && model.helperReachable, macLimited: model.isLimiting)
         }
     }
 
@@ -181,8 +179,8 @@ struct PopoverView: View {
                     GPUMemoryPanelRow()
                 }
                 if model.chip.hasNeuralEngine {
-                    readOnlyRow("brain", Palette.ane, "Neural Engine", "No limit possible",
-                                "macOS offers no way to limit the Neural Engine. Its usage is shown below, read-only.")
+                    readOnlyRow("brain", Palette.ane, "Neural Engine", "≈ \(Int((model.sample.aneActivity * 100).rounded()))% · \(model.sample.anePowerW.watts) · no limit possible",
+                                "macOS offers no way to limit the Neural Engine. Its activity is estimated from its power. Its graph is in Settings → Monitor.")
                 }
             }
         }
@@ -226,11 +224,6 @@ struct PopoverView: View {
                        history: model.gpuHistory.values,
                        power: s.gpuCapW.map { "\(s.gpuPowerW.watts) / cap \($0.watts)" } ?? s.gpuPowerW.watts,
                        footnote: "\(s.gpuMHz.mhz)")
-            if model.chip.hasNeuralEngine {
-                MetricCard(title: "Neural Engine", symbol: "brain", color: Palette.ane, usage: s.aneActivity,
-                           history: model.aneHistory.values, power: s.anePowerW.watts,
-                           footnote: "Activity estimated from ANE power", readOnly: true)
-            }
         }
     }
 
@@ -279,31 +272,6 @@ struct PopoverView: View {
                     .help(s.batteryCharging ? "Battery level; charging." : s.onAC ? "Battery level; on the power adapter, not charging." : "Battery level; running on the battery.")
             }
             Spacer(minLength: 0)
-        }
-    }
-
-    private var topApps: some View {
-        DisclosureGroup(isExpanded: $model.showTopApps) {
-            VStack(alignment: .leading, spacing: 4) {
-                if model.topProcesses.isEmpty {
-                    Text("Nothing busy right now.").font(.system(size: 11)).foregroundStyle(.secondary)
-                }
-                ForEach(model.topProcesses) { p in
-                    HStack(spacing: 6) {
-                        Text(p.name).font(.system(size: 11)).lineLimit(1)
-                        Spacer()
-                        Capsule().fill(Palette.cpu.opacity(0.75))
-                            .frame(width: max(2, min(80, 80 * p.cpu / Double(max(model.chip.totalCores, 1)) * 4)), height: 4)
-                        Text(String(format: "%.0f%%", p.cpu * 100)).font(.system(size: 11, weight: .medium).monospacedDigit())
-                            .frame(width: 44, alignment: .trailing)
-                    }
-                    .help(model.helperStatus?.throttledProcesses.contains(p.name) == true ? "Being throttled by PerfLimiter" : "")
-                }
-            }
-            .padding(.top, 6)
-            .animation(.easeInOut(duration: 0.3), value: model.topProcesses)
-        } label: {
-            Text("Top apps").font(.system(size: 11.5, weight: .medium))
         }
     }
 

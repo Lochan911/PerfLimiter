@@ -14,7 +14,7 @@ if argv.count >= 3, argv[1] == "--watchdog", let p = Int32(argv[2]) {
 if argv.count >= 2, argv[1] == "--recover" {
     // Used by the uninstaller: resume anything paused, then undo every journaled change that is
     // still ours (ownership-checked, verified). Exit status 3 = something could not be restored.
-    Journal.recover(reason: "--recover")
+    HoldFile.recover(reason: "--recover")
     let core = ControlCoordinator(adapters: [GPUCapAdapter(), PowerModeAdapter(.ac), PowerModeAdapter(.battery), GPUMemoryAdapter()] + HelperAdapters.fans(),
                                   store: FileJournalStore(path: PL.journalPath), log: { Log.write("recover: \($0)") })
     core.start()
@@ -64,7 +64,8 @@ if argv.count >= 2, argv[1] == "--selftest-core" {
 if argv.count >= 4, argv[1] == "--selftest-duty", let lvl = Int(argv[2]), let secs = Double(argv[3]) {
     // Developer self-test: runs only the CPU budget loop, as the current user, then releases.
     // Unprivileged it can only pause the caller's own processes. Journal goes to the scratch dir.
-    let c = DutyCycler()
+    signal(SIGPIPE, SIG_IGN)
+    let c = ProcessLimiter()
     c.configure(level: lvl, confineToEfficiencyCores: argv.contains("--ecores"), extraExcluded: [])
     for i in 0..<Int(secs) {
         Thread.sleep(forTimeInterval: 1)
@@ -72,15 +73,19 @@ if argv.count >= 4, argv[1] == "--selftest-duty", let lvl = Int(argv[2]), let se
         print(String(format: "t=%2ds total=%5.2f cores budget=%5.2f f=%.2f  %@", i + 1, c.lastTotalUsage,
                      Double(lvl) / 100 * Double(ProcessInfo.processInfo.activeProcessorCount), s.fraction, s.names.joined(separator: ",")))
     }
-    c.stop()
+    c.releaseEverything()
     print("released")
     exit(0)
 }
+if argv.count >= 2, argv[1] == "--lab-apps" { AppLab.run(Array(argv.dropFirst(2))) }       // developer test, own test apps only
+if argv.count >= 2, argv[1] == "--lab-memory" { AppLabMemory.run(Array(argv.dropFirst(2))) }
+if argv.count >= 2, argv[1] == "--lab-xpc" { AppLabXPC.run(Array(argv.dropFirst(2))) }
 guard getuid() == 0 else {
     FileHandle.standardError.write(Data("com.perflimiter.helper must run as root (it is started by launchd).\n".utf8))
     exit(1)
 }
 
+signal(SIGPIPE, SIG_IGN)
 Log.write("Helper \(PL.helperVersion) starting")
 Engine.shared.start()
 
@@ -90,27 +95,44 @@ final class Session: NSObject, PerfLimiterHelperProtocol {
     weak var connection: NSXPCConnection?
     var isApp = false
     var saidGoodbye = false
+    /// Set by the listener from the connection itself, never from a message.
+    var owner = RuleOwner(connection: 0, uid: .max)
 
-    func status(reply: @escaping (Data) -> Void) { reply(Engine.shared.status().json()) }
+    /// Calls of one connection arrive one after another. What may have to wait for the engine (a fan
+    /// takes seconds) is answered from these queues, in order, so that ending a budget and checking
+    /// in never wait behind it.
+    private let mac = DispatchQueue(label: "session.mac"), apps = DispatchQueue(label: "session.apps")
+    private let stateLock = NSLock(); private var _closed = false
+    var closed: Bool { get { stateLock.lock(); defer { stateLock.unlock() }; return _closed } set { stateLock.lock(); _closed = newValue; stateLock.unlock() } }
+
+    func status(reply: @escaping (Data) -> Void) { mac.async { reply(Engine.shared.status().json()) } }
     func apply(config: Data, reply: @escaping (Data) -> Void) {
-        guard let c = LimitConfig.from(config) else { reply(Engine.shared.status().json()); return }
-        reply(Engine.shared.apply(c).json())
+        mac.async { [self] in
+            guard let c = LimitConfig.from(config) else { reply(Engine.shared.status().json()); return }
+            reply(Engine.shared.apply(c, valid: { [self] in !closed }).json())
+        }
     }
-    func releaseAll(reply: @escaping (Data) -> Void) { reply(Engine.shared.releaseAll(reason: "requested").json()) }
-    func beginSession(minutes: Int, reply: @escaping (UInt64) -> Void) { reply(Engine.shared.begin(minutes: minutes)) }
-    func retryRestore(reply: @escaping (Data) -> Void) { reply(Engine.shared.retryRestore().json()) }
+    func releaseAll(reply: @escaping (Data) -> Void) { mac.async { reply(Engine.shared.releaseAll(reason: "requested").json()) } }
+    func beginSession(minutes: Int, reply: @escaping (UInt64) -> Void) { mac.async { [self] in reply(closed ? 0 : Engine.shared.begin(minutes: minutes)) } }
+    func retryRestore(reply: @escaping (Data) -> Void) { mac.async { reply(Engine.shared.retryRestore().json()) } }
     func giveUpRestore(field: String, scope: String, reply: @escaping (Data) -> Void) {
         // Only keys of controls this helper owns are accepted; nothing is derived from the strings.
         let key = FieldKey(field, scope: scope)
-        guard Keys.all.contains(key) else { reply(Engine.shared.status().json()); return }
-        reply(Engine.shared.giveUp(key).json())
+        mac.async { reply((Keys.all.contains(key) ? Engine.shared.giveUp(key) : Engine.shared.status()).json()) }
     }
     func heartbeat(reply: @escaping (Bool) -> Void) {
         if !isApp { isApp = true; Engine.shared.appConnected() }
         Engine.shared.heartbeat()
+        Engine.shared.appsHeartbeat(owner)
         reply(true)
     }
-    func appWillQuit(reply: @escaping (Bool) -> Void) { saidGoodbye = true; reply(true) }
+    func appWillQuit(reply: @escaping (Bool) -> Void) { saidGoodbye = true; closed = true; Engine.shared.appsOwnerGone(owner); reply(true) }
+    func beginAppRules(automatic: Bool, reply: @escaping (UInt64, String) -> Void) { apps.async { [self] in closed ? reply(0, "") : Engine.shared.beginApps(owner, automatic: automatic, reply) } }
+    func setAppRules(request: Data, reply: @escaping (Data) -> Void) {
+        Engine.shared.endMissingApps(request, from: owner)                                       // at once
+        apps.async { [self] in reply(Engine.shared.setApps(request, from: owner).json()) }
+    }
+    func appRules(reply: @escaping (Data) -> Void) { apps.async { [self] in reply(Engine.shared.appsStatus(for: owner).json()) } }
     func powermetricsSnapshot(reply: @escaping (String) -> Void) {
         DispatchQueue.global().async {
             reply(run("/usr/bin/powermetrics", ["-i", "1000", "-n", "1", "--samplers", "cpu_power,gpu_power,ane_power"]))
@@ -144,13 +166,19 @@ enum TelemetryService {
     static let monitor = TelemetryMonitor()
 }
 
+/// The person logged in at the screen right now, or nil.
+func consoleUser() -> uid_t? {
+    var id: uid_t = 0
+    guard let name = SCDynamicStoreCopyConsoleUser(nil, &id, nil) as String?, name != "loginwindow", !name.isEmpty, id >= 501 else { return nil }
+    return id
+}
+
 /// Who may talk to the helper at all: root, the person logged in at this Mac, or an
 /// administrator. Another ordinary account (a guest, a background login) may not change the
 /// limits of the person using the Mac.
 func mayControl(uid: uid_t) -> Bool {
     if uid == 0 { return true }
-    var consoleUID: uid_t = 0
-    if let name = SCDynamicStoreCopyConsoleUser(nil, &consoleUID, nil) as String?, name != "loginwindow", consoleUID == uid { return true }
+    if consoleUser() == uid { return true }
     guard let pw = getpwuid(uid), let admin = getgrnam("admin") else { return false }
     var groups = [Int32](repeating: 0, count: 128)
     var n = Int32(groups.count)
@@ -159,6 +187,7 @@ func mayControl(uid: uid_t) -> Bool {
 }
 
 final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
+    private var connections: UInt64 = 0          // used on the listener's queue only
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection c: NSXPCConnection) -> Bool {
         guard mayControl(uid: c.effectiveUserIdentifier) else {
             Log.write("Refused a connection from uid \(c.effectiveUserIdentifier): not the logged-in user or an administrator.")
@@ -168,9 +197,13 @@ final class ListenerDelegate: NSObject, NSXPCListenerDelegate {
         c.setCodeSigningRequirement("identifier \"\(PL.appBundleID)\" or identifier \"\(PL.ctlIdentifier)\"")
         let s = Session()
         s.connection = c
+        connections += 1
+        s.owner = RuleOwner(connection: connections, uid: c.effectiveUserIdentifier)
         c.exportedInterface = NSXPCInterface(with: PerfLimiterHelperProtocol.self)
         c.exportedObject = s
         c.invalidationHandler = { [s] in
+            s.closed = true
+            Engine.shared.appsOwnerGone(s.owner)
             if s.isApp { Engine.shared.appDisconnected(clean: s.saidGoodbye) }
         }
         c.resume()

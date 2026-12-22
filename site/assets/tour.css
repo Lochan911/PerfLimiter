@@ -14,7 +14,7 @@ h1 { white-space: nowrap; font-size: clamp(2.65rem, 5.25vw, 6.2rem); letter-spac
 .hero .lead { color: var(--soft); font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; margin-top: clamp(16px, 2.4svh, 26px); max-width: 30em; }
 .hero .actions { margin: clamp(18px, 3svh, 32px) 0 clamp(14px, 2svh, 22px); gap: 10px 24px; align-items: center; }
 .facts { font-size: 15px; color: var(--soft); }
-.result-link { margin-top: clamp(12px, 2.2svh, 24px); font-size: 17px; }
+.result-link { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: clamp(12px, 2.2svh, 24px); font-size: 17px; }
 .poster { position: absolute; inset: 0; overflow: hidden; }
 .poster img { position: absolute; left: 68.5%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-68.5%); }
 .stage { position: absolute; inset: 0 0 auto; height: 100svh; overflow: hidden; z-index: 1; background: var(--bg); }
@@ -215,7 +215,7 @@ html:not(.live) .versus { margin-top: 18px; }
   h1 { font-size: clamp(2rem, 11.4vw, 5.4rem); margin-top: 8px; }
   .hero .lead { margin-top: 12px; font-size: 17px; line-height: 1.38; }
   .hero .actions { margin: 16px 0 12px; }
-  .result-link { display: none; }
+  .result-link { margin-top: 4px; font-size: 16px; } .result-link a { padding-block: 4px; } .result-link a:first-child { display: none; }
   .hero .note { margin-top: 4px; }
   .cue { display: none; }
   .hero { min-height: 0; }

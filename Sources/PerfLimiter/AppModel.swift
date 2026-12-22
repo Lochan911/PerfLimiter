@@ -39,7 +39,6 @@ final class AppModel: ObservableObject {
     @Published var tempHistory = History()
     @Published var memHistory = History()
     @Published var systemPowerHistory = History()
-    @Published var topProcesses: [ProcessUsage] = []
     let chip = ChipInfo.current
 
     // Helper
@@ -76,7 +75,6 @@ final class AppModel: ObservableObject {
     @Published var loadingPM = false
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
     @Published var settingsTab = "general"
-    @Published var showTopApps = false
     /// The warning in front of Overclock is open.
     @Published var overclockAsking = false
     let extraBrightness = ExtraBrightness()
@@ -187,7 +185,8 @@ final class AppModel: ObservableObject {
     }()
     private var userToken: SessionToken?
     let donation = DonationModel()
-    private let top = TopProcesses()
+    /// Running apps, their budgets and alerts (AppsModel.swift).
+    private(set) lazy var apps = AppsModel(app: self)
 
     let helper = HelperClient()
     private let localMonitor = TelemetryMonitor()
@@ -201,6 +200,7 @@ final class AppModel: ObservableObject {
     init() {
         helper.onDisconnect = { [weak self] in
             self?.helperReachable = false
+            self?.apps.helperGone()
         }
         // First run: start at login so the app (and its failsafe heartbeat) is back after a restart.
         // The helper itself is a LaunchDaemon and reapplies limits at boot even before login.
@@ -230,6 +230,7 @@ final class AppModel: ObservableObject {
         boostSink = extraBrightness.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         checkSink = deviceCheck.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
+        AppsCheck.start(self)       // the same for app budgets; needs PERFLIMITER_APPSCHECK
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
             // The real panel only opens for a real click (macOS 27 ignores a simulated one), so the
             // same view, on the same live model, is put in an ordinary window to measure its cost.
@@ -244,6 +245,11 @@ final class AppModel: ObservableObject {
                     self.measureWindow = w
                 }
             }
+        }
+        if Self.measureMode, let open = ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"], open.hasPrefix("apps") {
+            // "apps" = the list, "apps:first" = with the busiest app chosen. Only counts are printed, no names.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in MainActor.assumeIsolated { self?.apps.openWindow() } }
+            if open == "apps:first" { DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in MainActor.assumeIsolated { self?.apps.select(self?.apps.windowOrder.first) } } }
         }
         if Self.measureMode, let open = ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"], open.hasPrefix("settings") {
             let tab = open.split(separator: ":").dropFirst().first.map(String.init) ?? "general"
@@ -286,6 +292,7 @@ final class AppModel: ObservableObject {
     private var measureSince = Date()
 
     private func tick() {
+        if apps.example { return }                  // example pictures show no reading of this Mac
         if Self.measureMode {
             // Proof that the readings keep coming once a second while nothing is on screen.
             measureTicks += 1
@@ -293,6 +300,7 @@ final class AppModel: ObservableObject {
             if dt >= 30 {
                 FileHandle.standardError.write(Data(String(format: "MEASURE: %d readings in %.1f s, panel %@, settings %@\n", measureTicks, dt,
                                                            panelVisible ? "open" : "closed", settingsVisible ? "open" : "closed").utf8))
+                FileHandle.standardError.write(Data(("MEASURE: " + apps.countsForTest + "\n").utf8))
                 measureTicks = 0; measureSince = Date()
             }
         }
@@ -314,7 +322,7 @@ final class AppModel: ObservableObject {
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
         if sec % 300 == 0 { flushHistory() }
-        if panelVisible, showTopApps, sec % 2 == 0 { topProcesses = top.sample(limit: 5) }
+        apps.tick()
     }
 
     /// The fan controls are visible (panel, or the Limits or Hardware page of Settings).
@@ -325,7 +333,7 @@ final class AppModel: ObservableObject {
     /// A window opened or closed: bring what it shows up to date at once.
     private func visibilityChanged() {
         if panelVisible || settingsVisible { refreshStatus() }
-        if panelVisible, showTopApps { _ = top.sample(limit: 5) } else if !topProcesses.isEmpty { topProcesses = [] }
+        apps.menuVisible = panelVisible
         if fansOnScreen { refreshFans() }
     }
 
@@ -344,6 +352,8 @@ final class AppModel: ObservableObject {
         if !config.enabled, fanCustom, fansAloneAvailable, helperReachable { c.symbol = "fan" }
         else if !config.enabled, gpuMemoryCustom, helperReachable { c.symbol = "memorychip.fill" }
         if overclockOn, helperReachable { c.symbol = "flame.fill" }
+        if c.symbol == MenuBarContent().symbol, apps.budgetCount > 0 { c.symbol = "gauge.with.dots.needle.33percent" }
+        if !apps.warnings.isEmpty { c.symbol = "exclamationmark.triangle.fill" }
         if menuBar.content != c { menuBar.content = c }
     }
 
@@ -361,18 +371,31 @@ final class AppModel: ObservableObject {
     }
 
     private func beat() {
+        if apps.example { return }
         helperInstalled = HelperInstaller.isInstalled
         guard helperInstalled else { helperReachable = false; return }
         helper.heartbeat { [weak self] ok in
             guard let self else { return }
             let was = self.helperReachable
             self.helperReachable = ok
+            if ok { self.apps.helperAnswered() }
             if ok && !was { self.refreshStatus() }
         }
     }
 
+    /// A budget or an alert was set, ended or fired.
+    func appsChanged() { updateMenuBar() }
+
+    /// Gives back what the Mac-wide controls changed. App budgets are their own control: while one
+    /// is set only the rest is released; otherwise everything is, as always.
+    func releaseMacControls(_ done: @escaping (HelperStatus?) -> Void) {
+        guard apps.budgetCount > 0 else { helper.releaseAll(done); return }
+        var c = config; c.enabled = false; c.session = nil; c.clearHeldRequests()
+        helper.apply(c, done)
+    }
+
     func refreshStatus() {
-        guard helperInstalled else { return }
+        guard helperInstalled, !apps.example else { return }
         helper.status { [weak self] s in
             guard let self, let s else { return }
             if self.helperStatus != s { self.helperStatus = s }
@@ -471,8 +494,10 @@ final class AppModel: ObservableObject {
         var c = config
         change(&c)
         guard c != config else { return }
+        let newList = c.excludedApps != config.excludedApps
         config = c
         if config.enabled { scheduleApply() } else { pushConfigQuietly() }
+        if newList { apps.exclusionsChanged() }
     }
 
     /// Store preferences in the helper even while limits are off.
@@ -508,7 +533,7 @@ final class AppModel: ObservableObject {
         restoreUserControls(reason: "off")
         guard helperReachable else { return }
         applying = true
-        helper.releaseAll { [weak self] s in
+        releaseMacControls { [weak self] s in
             guard let self else { return }
             self.applying = false
             if let s { self.helperStatus = s; self.config.enabled = s.config.enabled }
@@ -620,6 +645,7 @@ final class AppModel: ObservableObject {
     /// Runs a 6-second full-GPU load with the GPU cap removed and stores the peak power as "100 %".
     func calibrateGPU() {
         guard helperReachable, !calibrating else { return }
+        guard apps.budgetCount == 0 else { calibrationMessage = "Release all app budgets first (Apps window): they would change the measurement."; return }
         calibrating = true
         calibrationMessage = "Measuring full GPU power for 6 seconds…"
         let restore = config

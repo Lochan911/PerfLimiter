@@ -6,6 +6,7 @@
 | --- | --- |
 | `site/index.html`, `assets/home.css`, `assets/js/` | Home page. `demo.js` is the measured example, `support.js` the tip box, `lib.js` shared helpers |
 | `site/assets/tour.css`, `assets/js/{mode,tour,timeline}.js` | The tour. `mode.js` chooses 3D or the simple view before the first paint, `timeline.js` holds cameras, steps and the movement of every part as plain numbers, `tour.js` connects them to the page: chapters, the comparison, history and focus |
+| `site/assets/apps.css`, `assets/js/apps.js` | The “Manage one app” example. Fixed sample numbers, no reading of the visitor’s Mac. Its units, limits and words follow `AppResources.swift` in the app |
 | `web/scene/` | Source of the 3D instrument: `build.py` (Blender), `pack.mjs`, `src/world.js` (three.js), `shots.mjs` (still pictures), `cards.mjs` with `cards.py` (the pictures on the five chapter plates) |
 | `site/guide.html`, `assets/guide.css`, `assets/js/guide.js` | User guide |
 | `site/data/benchmarks.json` | The measured results. The tables in both pages must match it; `check.py` compares them |
@@ -25,7 +26,7 @@ Browser tests need the tools once: `cd web && npm install && npx playwright inst
 
 ```sh
 node web/timeline.test.mjs   # cameras, steps and reversals, without a browser
-node web/test.mjs            # Chrome and WebKit; ONLY=support runs one group, ONLY=tour the 3D tour
+node web/test.mjs            # Chrome and WebKit; ONLY=support or ONLY=apps runs one group, ONLY=tour the 3D tour
 ```
 
 The `tour` group needs a computer with hardware graphics. Without it, the group says it was skipped.

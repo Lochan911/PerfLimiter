@@ -1,5 +1,6 @@
 import { $, $$, el, day, inline, latestRelease, megabytes, readNotes, share } from './lib.js';
 import { initDemo } from './demo.js';
+import { initApps } from './apps.js';
 import { initSupport } from './support.js';
 
 /* Old links: the first version of this site was one long page. Its extra sections live in the guide. */
@@ -83,6 +84,7 @@ $('#share-app').addEventListener('click', async () => {
   $('#share-app-status').textContent = { shared: 'Thank you.', cancelled: 'Send it to someone with a Mac.', copied: 'Link copied. Thank you.', checked: 'Link copied. Thank you.' }[res] ?? `Couldn’t copy. The address is ${url}`;
 });
 
+initApps();
 initSupport();
 initRelease();
 await initDemo();

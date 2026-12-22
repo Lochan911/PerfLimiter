@@ -151,6 +151,10 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     public var gpuMemoryLimitMB: Int? = nil
     /// The comfortable maximum where it is more than macOS allows, in MB (nil = not offered with Overclock).
     public var gpuMemoryOfferMB: Int? = nil
+    /// Version of the app-budget interface (nil from older helpers, which do not have it).
+    public var appBudgets: Int? = nil
+    /// How many app budgets are live. Which apps they are is told only to the app that set them.
+    public var appBudgetCount: Int? = nil
     public init() {}
     public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }
 }
@@ -174,6 +178,13 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     func heartbeat(reply: @escaping (Bool) -> Void)
     /// Sent by the app on a normal quit, so the helper can tell a quit from a crash.
     func appWillQuit(reply: @escaping (Bool) -> Void)
+    /// Opens a session for app budgets: 0 and a reason when refused. Older helpers do not have
+    /// these three calls; ask for them only when `HelperStatus.appBudgets` is set.
+    /// `automatic` is true when no person acted just now; it never ends the crash-loop safe mode.
+    func beginAppRules(automatic: Bool, reply: @escaping (UInt64, String) -> Void)
+    /// Replaces the caller's whole list (AppRulesRequest) and answers with AppRulesStatus.
+    func setAppRules(request: Data, reply: @escaping (Data) -> Void)
+    func appRules(reply: @escaping (Data) -> Void)
     /// A one-shot `powermetrics` sample (CPU/GPU/ANE power and clocks), root only.
     func powermetricsSnapshot(reply: @escaping (String) -> Void)
     /// A telemetry sample taken as root (CPU energy counters need root on recent macOS).
