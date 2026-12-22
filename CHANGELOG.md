@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The menu panel left an empty, see-through strip under the menu bar after its content got shorter, for example when the
+  "Helper update available" card went away. The window now always has the height of its content, and its top edge stays in place.
+- The panel starts and stops scrolling at once when its content gets too tall for the screen, not up to a second later.
+
 ## [2.4.0] — 2026-12-22
 
 Manage one app and leave the rest alone. What macOS allows and what was measured: [docs/per-app-resources.md](docs/per-app-resources.md).
