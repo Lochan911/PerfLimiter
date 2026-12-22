@@ -1,0 +1,219 @@
+// Browser tests for a staged site, in Chrome and WebKit. No real payment, no real GitHub or CoinGecko traffic:
+// every outside request is answered by a fixture or refused.
+// Usage: web/stage.sh && node web/test.mjs [build/site]      see web/README.md for the tools
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { serve } from './serve.mjs';
+
+const req = createRequire(process.env.WEB_TOOLS ? path.join(process.env.WEB_TOOLS, 'x.js') : import.meta.url);
+const { chromium, webkit } = req('playwright');
+const axe = readFileSync(req.resolve('axe-core/axe.min.js'), 'utf8');
+const folder = process.argv[2] ?? 'build/site';
+const server = await serve(folder), base = `http://127.0.0.1:${server.address().port}/PerfLimiter/`;
+const wallets = JSON.parse(readFileSync(path.join(folder, 'PerfLimiter/donate/wallets.json')));
+const data = JSON.parse(readFileSync(path.join(folder, 'PerfLimiter/data/benchmarks.json')));
+
+const V = '9.8.7', dl = `https://github.com/OpenIteration/PerfLimiter/releases/download/v${V}`;
+const asset = (n, size = 8774477) => ({ name: n, size, browser_download_url: `${dl}/${n}` });
+const good = { tag_name: `v${V}`, draft: false, prerelease: false, published_at: '2026-12-21T10:00:00Z', body: 'Intro **bold** <img src=x onerror=alert(1)>\n\n### Added\n- First [doc](docs/a.md)\n- Second [bad](javascript:alert(1))\n\n## Install\nboilerplate',
+  assets: ['.dmg', '.zip', '.dmg.sha256', '.zip.sha256'].map((e) => asset(`PerfLimiter-${V}${e}`)) };
+const price = () => Object.fromEntries(['bitcoin', 'ethereum', 'solana', 'binancecoin', 'tether', 'usd-coin'].map((k) => [k, { usd: 100, last_updated_at: Math.floor(Date.now() / 1000) - 300 }]));
+
+let failed = 0, passed = 0;
+const is = (ok, name, extra = '') => { if (ok) passed++; else { failed++; console.log(`  FAIL ${name} ${extra}`); } };
+const only = process.env.ONLY;
+
+for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], ['webkit', webkit, {}]]) {
+  const browser = await type.launch(opts);
+  const open = async (url = '', { api = good, prices = price(), ctx = {}, routes, init, allowErrors = false } = {}) => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...ctx });
+    const seen = { errors: [], outside: [] };
+    await c.route((u) => /^https?:/.test(u.protocol) && u.hostname !== '127.0.0.1', (r) => {
+      const u = r.request().url(); seen.outside.push(u);
+      const json = (b) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: typeof b === 'string' ? b : JSON.stringify(b) });
+      if (u.startsWith('https://api.github.com/')) return api === 'fail' ? r.abort() : api === 403 ? r.fulfill({ status: 403, body: '{}', headers: { 'access-control-allow-origin': '*' } }) : json(u.includes('per_page') ? [api] : api);
+      if (u.startsWith('https://api.coingecko.com/')) return prices ? json(prices) : r.abort();
+      return r.abort();
+    });
+    if (routes) await routes(c);
+    if (init) await c.addInitScript(init);
+    const p = await c.newPage();
+    p.on('pageerror', (e) => seen.errors.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error' && !allowErrors) seen.errors.push(m.text()); });
+    p.on('response', (r) => { if (r.url().startsWith(base) && r.status() >= 400) seen.errors.push(`${r.status()} ${r.url()}`); });
+    await p.goto(base + url, { waitUntil: 'load' });
+    return { p, c, seen, text: (s) => p.locator(s).innerText(), done: () => c.close() };
+  };
+  const ready = (t) => t.p.locator('#lab').waitFor({ state: 'visible' });
+  const tests = {
+    async layout() {
+      await Promise.all([360, 390, 768, 1280, 1440].flatMap((w) => ['dark', 'light'].flatMap((colorScheme) => ['', 'guide.html'].map(async (url) => {
+        const t = await open(url, { ctx: { viewport: { width: w, height: w < 700 ? 800 : 800 }, colorScheme, reducedMotion: 'reduce' } });
+        if (!url) await ready(t);
+        const label = `${url || 'home'} ${w} ${colorScheme}`;
+        is(await t.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll ${label}`);
+        const broken = await t.p.evaluate(async () => { for (const i of document.images) i.loading = 'eager'; const r = await Promise.all([...document.images].map((i) => i.decode().then(() => 0, () => i.src))); return r.filter(Boolean); });
+        is(!broken.length, `images load ${label}`, broken.join());
+        if (name === 'chrome') {
+          await t.p.evaluate(() => { for (const d of document.querySelectorAll('main details')) d.open = true; });
+          await t.p.evaluate(axe);
+          const v = await t.p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target).join(' ')}`));
+          is(!v.length, `accessibility ${label}`, v.join(' | '));
+        }
+        is(!t.seen.errors.length, `no errors ${label}`, t.seen.errors.join(' | '));
+        await t.done();
+      }))));
+      // 200% zoom of a 1280 px window leaves 640 CSS px; 400% leaves 320.
+      for (const w of [640, 320]) { const t = await open('', { ctx: { viewport: { width: w, height: 360 } } }); await ready(t); is(await t.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `zoomed to ${w}px`); await t.done(); }
+      const t = await open();
+      is(await t.p.evaluate(() => ['.hero [data-download]', '.hero .facts', '.popover img'].every((s) => { const r = document.querySelector(s).getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }) && document.querySelector('.hero [data-download]').getBoundingClientRect().bottom < innerHeight), 'action, requirements and interface visible at 1280x720');
+      await t.done();
+    },
+    async release() {
+      let t = await open(); await t.p.waitForFunction(() => document.querySelector('#release-meta').textContent);
+      is((await t.text('.hero .facts')).includes('Version 9.8.7, 8.8 MB'), 'version and size');
+      is((await t.p.$$eval('[data-download]', (a) => a.map((x) => x.href))).every((h) => h === `${dl}/PerfLimiter-${V}.dmg`), 'download buttons point at the DMG');
+      is(await t.p.getAttribute('[data-asset=zip]', 'href') === `${dl}/PerfLimiter-${V}.zip` && await t.p.getAttribute('[data-asset=sha]', 'href') === `${dl}/PerfLimiter-${V}.dmg.sha256`, 'ZIP and checksum');
+      is(await t.p.locator('#release-notes img, #release-notes a[href^="javascript"]').count() === 0 && (await t.p.textContent('#release-notes')).includes('<img'), 'release notes stay text');
+      is(!t.seen.outside.some((u) => u.includes('coingecko')) , 'no price request before crypto is chosen');
+      await t.p.evaluate(() => document.querySelector('.hero [data-download]').addEventListener('click', (e) => e.preventDefault()));
+      await t.p.click('.hero [data-download]');
+      is(await t.p.isVisible('#after-download') && await t.p.evaluate(() => !document.querySelector('#after-download').contains(document.activeElement)), 'help note after a download, without taking focus');
+      await t.p.click('#after-download button'); is(!(await t.p.isVisible('#after-download')), 'help note closes'); await t.done();
+      const cases = { offline: 'fail', limited: 403, malformed: '{"tag_name":5', empty: {}, draft: { ...good, draft: true }, beta: { ...good, prerelease: true }, tag: { ...good, tag_name: 'v2.0.0-rc1' },
+        foreign: { ...good, assets: good.assets.map((a) => ({ ...a, browser_download_url: a.browser_download_url.replace('github.com', 'github.com.evil.example') })) }, renamed: { ...good, assets: [asset('Other.dmg')] } };
+      for (const [k, api] of Object.entries(cases)) {
+        t = await open('', { api, allowErrors: true }); await ready(t); await t.p.waitForTimeout(80);
+        is((await t.p.$$eval('[data-download]', (a) => a.map((x) => x.href))).every((h) => h === 'https://github.com/OpenIteration/PerfLimiter/releases/latest') && !t.seen.errors.length, `plain download link when the API is ${k}`); await t.done();
+      }
+      t = await open('guide.html'); await t.p.locator('#release-list details').waitFor(); is((await t.text('#release-list')).includes('Version 9.8.7') && !t.seen.errors.length, 'guide lists releases'); await t.done();
+      t = await open('guide.html', { api: 'fail', allowErrors: true }); is(await t.p.isVisible('#release-fallback'), 'guide keeps its fallback'); await t.done();
+    },
+    async demo() {
+      let t = await open(); await ready(t);
+      is(await t.text('#level-out') === '50%' && (await t.text('#verdict')).includes('33.4 W instead of 67.1 W and kept 79%') && (await t.text('#job')).includes('76 seconds'), 'GPU starts at 50%');
+      for (const [w, rows, keys] of [['gpu', data.gpu, ['power_w', 'gflops']], ['cpu', data.cpu, ['cpu_w', 'mops']], ['llm', data.llm.results, ['chip_w', 'decode_tok_s', 'prefill_tok_s']]]) {
+        await t.p.check(`[name=workload][value=${w}]`, { force: true });
+        const off = rows.find((r) => r.level === 100);
+        for (const r of rows) {
+          await t.p.click(`#presets button:text-is("${r.level === 100 ? 'Off' : `${r.level}%`}")`);
+          const got = await t.p.$$eval('#bars .metric', (m) => m.map((x) => [x.querySelector('.now b').style.width, x.querySelector('.now strong').textContent, x.querySelector('.off strong').textContent]));
+          is(keys.every((k, i) => Math.abs(parseFloat(got[i][0]) - (100 * r[k]) / off[k]) < 0.01 && parseFloat(got[i][1].replace(',', '')) === r[k] && parseFloat(got[i][2].replace(',', '')) === off[k]), `figures ${w} ${r.level}`, JSON.stringify(got));
+          is(new URL(t.p.url()).search === `?workload=${w}&level=${r.level}`, `address ${w} ${r.level}`);
+        }
+      }
+      is((await t.text('#lab')).match(/\bfps\b|battery hour|quieter|cooler/i) === null, 'no promises in the example');
+      await t.p.check('[name=workload][value=gpu]', { force: true });
+      await t.p.focus('#level'); await t.p.keyboard.press('ArrowRight'); is(await t.text('#level-out') === '80%', 'slider by keyboard');
+      await t.p.keyboard.press('End'); is(await t.text('#level-out') === 'Off', 'slider to the end');
+      await t.p.click('#reset'); is(await t.text('#level-out') === '50%', 'reset');
+      await t.p.reload(); await ready(t); is(await t.text('#level-out') === '50%', 'state after reload');
+      is(!t.seen.errors.length, 'demo has no errors', t.seen.errors.join()); await t.done();
+      for (const [q, level, w] of [['?workload=llm&level=30#demo', '30%', 'llm'], ['?workload=gpu&level=55#demo', '50%', 'gpu'], ['?workload=<b>&level=-1#demo', '50%', 'gpu'], ['?workload=__proto__&level=50', '50%', 'gpu'], ['?workload=cpu&level=100#demo', 'Off', 'cpu'], ['?workload=llm&level=80', '30%', 'llm']]) {
+        t = await open(q); await ready(t); is(await t.text('#level-out') === level && await t.p.isChecked(`[name=workload][value=${w}]`) && !t.seen.errors.length, `shared link ${q}`); await t.done();
+      }
+      t = await open('?workload=gpu&level=30#demo', { init: () => { window.shared = []; Object.defineProperty(navigator, 'share', { value: async (x) => { window.shared.push(x); }, configurable: true }); } }); await ready(t);
+      await t.p.click('#share'); const s = await t.p.evaluate(() => window.shared[0]);
+      is(s.url.endsWith('/PerfLimiter/?workload=gpu&level=30#demo') && s.text.includes('One M4 Max'), 'share sheet', JSON.stringify(s)); await t.done();
+      t = await open('', { init: () => { Object.defineProperty(navigator, 'share', { value: undefined }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('denied'); } } }); } }); await ready(t);
+      await t.p.click('#share'); await t.p.waitForFunction(() => document.querySelector('#share-status').textContent); is((await t.text('#share-status')).includes('Couldn’t copy. Here is the link: http'), 'share when copying is denied'); await t.done();
+      t = await open('', { routes: (c) => c.route('**/benchmarks.json', (r) => r.fulfill({ body: '{"measured":true,"gpu":[{"level":"x"}]}', contentType: 'application/json' })) });
+      await t.p.waitForTimeout(150); is(!(await t.p.isVisible('#lab')) && await t.p.isVisible('#gpu-table') && !t.seen.errors.length, 'damaged results: the table remains'); await t.done();
+    },
+    async links() {
+      let t = await open('', { ctx: { javaScriptEnabled: false } });
+      is(await t.p.isVisible('#gpu-table') && !(await t.p.isVisible('#lab')) && (await t.p.locator('.hero [data-download]').getAttribute('href')).endsWith('/releases/latest') && await t.p.isVisible('#player'), 'works without JavaScript'); await t.done();
+      for (const h of 'demo measurements controls monitoring compatibility install security faq releases support tip-start no-crypto overclock ai-memory'.split(' ')) {
+        t = await open(`#${h}`, { ctx: { reducedMotion: 'reduce' } }); await ready(t); await t.p.waitForTimeout(150);
+        const y = await t.p.evaluate((i) => { const r = document.getElementById(i).getBoundingClientRect(); return [r.top, r.height, innerHeight, scrollY + innerHeight >= document.documentElement.scrollHeight - 2]; }, h);
+        is(y[0] > -10 && (y[0] < 260 || y[3]) && y[1] > 0, `old link #${h}`, y.join()); await t.done();
+      }
+      for (const h of ['fan-control', 'sleep', 'bench-table']) { t = await open(`#${h}`); await t.p.waitForURL(`**/guide.html#${h}`); is(true, `old link #${h}`); await t.done(); }
+      t = await open('guide.html#donate'); await t.p.waitForURL('**/PerfLimiter/#donate'); await t.p.locator('#donate').waitFor({ state: 'visible' }); is(true, 'guide donation link'); await t.done();
+      t = await open('nothing/here', { allowErrors: true }); is(await t.p.isVisible('text=This page doesn’t exist.') && (await t.p.locator('.btn-primary').getAttribute('href')) === '/PerfLimiter/', '404 page'); await t.done();
+      t = await open('', { ctx: { viewport: { width: 390, height: 800 } } }); await ready(t);
+      await t.p.click('.menu summary'); await t.p.click('.menu nav a >> nth=0'); is(!(await t.p.evaluate(() => document.querySelector('.menu').open)), 'phone menu closes after a choice');
+      await t.p.click('.menu summary'); await t.p.keyboard.press('Escape'); is(!(await t.p.evaluate(() => document.querySelector('.menu').open)), 'phone menu closes with Escape');
+      await t.p.click('[data-zoom*=monitor]'); is(await t.p.evaluate(() => document.querySelector('#viewer').open && document.querySelector('#viewer').contains(document.activeElement)), 'enlarged picture takes focus');
+      await t.p.keyboard.press('Escape'); is(await t.p.evaluate(() => !document.querySelector('#viewer').open && document.activeElement.matches('[data-zoom]')), 'and gives it back'); await t.done();
+    },
+    async film() {
+      const t = await open(); await ready(t);
+      is(await t.p.evaluate(() => { const v = document.querySelector('#player'); return v.preload === 'none' && v.controls && v.playsInline && v.paused && v.readyState === 0 && v.poster.endsWith('demo-poster.jpg'); }), 'nothing loads or plays by itself');
+      await t.p.click('[data-play]');
+      await t.p.waitForFunction(() => document.querySelector('#player').currentTime > 0.4, null, { timeout: 15000 });
+      const r = await t.p.evaluate(async () => {
+        const v = document.querySelector('#player'), at = (s) => new Promise((ok) => { v.addEventListener('seeked', () => ok(v.currentTime), { once: true }); v.currentTime = s; });
+        v.pause(); const out = { d: v.duration, w: v.videoWidth, h: v.videoHeight, a: await at(12), b: await at(21), c: await at(2) };
+        const tr = v.textTracks[0]; tr.mode = 'showing'; await new Promise((ok) => setTimeout(ok, 500)); out.cues = tr.cues?.length;
+        await at(23.8); await v.play(); await new Promise((ok) => v.addEventListener('ended', ok, { once: true })); await v.play(); out.again = v.currentTime < 5; v.pause(); return out;
+      });
+      is(Math.abs(r.d - 24) < 0.1 && r.w === 1920 && r.h === 1080, 'film is 24 s, 1920x1080', JSON.stringify(r));
+      is(Math.abs(r.a - 12) < 0.1 && Math.abs(r.b - 21) < 0.1 && Math.abs(r.c - 2) < 0.1, 'film seeks'); is(r.cues === 8, 'captions', String(r.cues)); is(r.again, 'film replays');
+      is(!t.seen.errors.length, 'film has no errors', t.seen.errors.join()); await t.done();
+      const b = await open('', { allowErrors: true, routes: (c) => c.route('**/*.mp4', (x) => x.abort()) }); await ready(b); await b.p.click('[data-play]'); await b.p.locator('#film-error').waitFor({ state: 'visible' }); is(true, 'message when the film cannot load'); await b.done();
+    },
+    async support() {
+      const usable = wallets.wallets.filter((w) => !w.disabled);
+      let t = await open('', { ctx: { viewport: { width: 360, height: 800 }, reducedMotion: 'reduce' }, init: () => { window.clip = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.clip = x; }, readText: async () => window.clip } }); } });
+      await ready(t);
+      is(!(await t.p.isVisible('#hosted')) && !(await t.p.isVisible('#donate')) && await t.p.isChecked('[name=amount][value="5"]'), 'hosted link hidden, $5 chosen');
+      await t.p.focus('#crypto-btn'); await t.p.keyboard.press('Enter'); await t.p.locator('#donate').waitFor({ state: 'visible' });
+      for (const w of usable) {
+        await t.p.locator(`[name=asset][value="${w.asset}"]`).check({ force: true }); await t.p.selectOption('#network', w.id);
+        await t.p.locator('#qr img').waitFor().catch(() => {});
+        const got = await t.p.evaluate(() => ({ a: document.querySelector('#address').textContent, coin: document.querySelector('[data-coin]').textContent, net: document.querySelector('[data-net]').textContent, wide: document.documentElement.scrollWidth <= innerWidth, qr: !!document.querySelector('#qr img') }));
+        is(got.a === w.address && got.coin === w.asset && got.net === w.network && got.wide && got.qr === (w.qr_payload_verified === true), `wallet ${w.id}`, JSON.stringify({ ...got, a: got.a === w.address }));
+        await t.p.click('#copy'); await t.p.waitForFunction(() => document.querySelector('#copy-status').textContent); is(await t.p.evaluate(() => window.clip) === w.address, `copy ${w.id}`);
+      }
+      const shown = await t.p.evaluate(() => document.querySelector('#donate').innerText);
+      is(wallets.wallets.filter((w) => w.disabled).every((w) => !shown.includes(w.address)) && await t.p.locator('#asset-chips input').count() === new Set(usable.map((w) => w.asset)).size, 'paused wallets stay hidden');
+      is(/CoinGecko price, 5 min old/.test(await t.text('#estimate')) && (await t.text('#estimate')).includes('network fee'), 'price age and fees', await t.text('#estimate'));
+      await t.p.locator('[name=amount][value=custom]').check({ force: true });
+      for (const [v, ok] of [['0', 0], ['0.99', 0], ['1', 1], ['12.50', 1], ['10000', 1], ['10001', 0], ['-5', 0], ['1e3', 0], ['', 0]]) { await t.p.fill('#custom-amount', v); await t.p.waitForTimeout(30); is((await t.text('#crypto-btn')).includes('$') === !!ok && (await t.text('#estimate')).includes('Enter an amount') === !ok, `amount "${v}"`); }
+      is(!t.seen.errors.length, 'support has no errors', t.seen.errors.join()); await t.done();
+
+      // The slow QR of the first wallet must never appear under the second.
+      const [x, y] = [usable[0], usable.find((w) => w.asset !== usable[0].asset)];
+      t = await open('#donate', { routes: (c) => c.route(`**/${x.qr}`, async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => {}); }) });
+      await t.p.locator('#donate').waitFor({ state: 'visible' });
+      await t.p.locator(`[name=asset][value="${x.asset}"]`).check({ force: true }); await t.p.selectOption('#network', x.id);
+      await t.p.locator(`[name=asset][value="${y.asset}"]`).check({ force: true });
+      const now = await t.p.evaluate(() => [document.querySelector('#address').textContent, document.querySelector('#qr img')?.alt ?? '']);
+      is(now[0] === y.address && !now[1].includes(`${x.asset} address`), 'old QR is cleared at once'); await t.p.waitForTimeout(1000);
+      is((await t.p.locator('#qr img').getAttribute('alt')).includes(y.asset), 'late QR is ignored'); await t.done();
+
+      const fake = (f) => (c) => c.route('**/wallets.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(f(structuredClone(wallets))) }));
+      const one = async (label, f, expect, extra = {}) => { const q = await open('#donate', { routes: f && fake(f), ...extra }); await q.p.waitForTimeout(500); is(await expect(q), label, await q.text('#support')); await q.done(); };
+      await one('wrong QR fingerprint is refused', (d) => { d.wallets.forEach((w) => { w.sha256 = '0'.repeat(64); }); return d; }, async (q) => (await q.text('#qr')).includes('fingerprint') && !(await q.p.locator('#qr img').count()) && (await q.text('#address')).length > 20);
+      await one('unchecked QR is refused', (d) => { d.wallets.forEach((w) => { w.qr_payload_verified = false; }); return d; }, async (q) => (await q.text('#qr')).includes('hasn’t been checked'));
+      await one('all wallets paused', (d) => { d.wallets.forEach((w) => { w.disabled = true; }); return d; }, async (q) => !(await q.p.isVisible('#donate')) && (await q.text('#crypto-status')).includes('couldn’t load'));
+      await one('no price', null, async (q) => (await q.text('#estimate')).includes('No price right now'), { prices: null, allowErrors: true });
+      t = await open('#donate', { init: () => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('denied'); } } }) });
+      await t.p.locator('#donate').waitFor({ state: 'visible' }); await t.p.click('#copy'); await t.p.waitForFunction(() => document.querySelector('#copy-status').textContent);
+      is((await t.text('#copy-status')).includes('Couldn’t copy') && await t.p.evaluate(() => getSelection().toString() === document.querySelector('#address').textContent), 'denied clipboard is reported'); await t.done();
+      const html = readFileSync(path.join(folder, 'PerfLimiter/index.html'), 'utf8');
+      for (const [url, ok] of [['https://ko-fi.com/fixture', 1], ['https://github.com/sponsors/fixture', 1], ['https://ko-fi.com.evil.example/x', 0], ['http://ko-fi.com/x', 0], ['javascript:alert(1)', 0]]) {
+        t = await open('', { routes: (c) => c.route(base, (r) => r.fulfill({ contentType: 'text/html', body: html.replace('support-url" content=""', `support-url" content="${url}"`) })) }); await ready(t);
+        is(await t.p.isVisible('#hosted') === !!ok && (!ok || (await t.p.getAttribute('#hosted-link', 'href')) === url), `hosted link ${url}`); await t.done();
+      }
+    },
+    async keyboard() {
+      const t = await open('', { ctx: { reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } } }); await ready(t);
+      await t.p.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
+      const key = name === 'webkit' ? 'Alt+Tab' : 'Tab', seen = new Set(); let hidden = '', last = 0;
+      for (let i = 0; i < 160; i++) {
+        await t.p.keyboard.press(key);
+        const a = await t.p.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const r = e.getBoundingClientRect(), s = getComputedStyle(e); e.dataset.n ??= String(Math.random()); return { n: e.dataset.n, id: e.id || e.textContent.trim().slice(0, 24), ok: r.width > 0 && r.bottom > 0 && r.top < innerHeight, ring: s.outlineStyle !== 'none' || e.matches('input,video') }; });
+        if (!a) break; if (!seen.has(a.n)) last = i; seen.add(a.n); if (!a.ok || !a.ring) hidden += ` ${a.id}`;
+      }
+      is(seen.size > 45, 'keyboard reaches everything', String(seen.size)); is(!hidden, 'focus is always visible', hidden); await t.done();
+    },
+  };
+  await Promise.all(Object.entries(tests).filter(([k]) => !only || only.split(',').includes(k)).map(([k, f]) => f().catch((e) => is(false, `${k} stopped`, e.message.split('\n').slice(0, 6).join(' ')))));
+  console.log(`${name} ${browser.version()}: ${passed} checks passed so far, ${failed} failed`);
+  await browser.close();
+}
+server.close();
+process.exit(failed ? 1 : 0);

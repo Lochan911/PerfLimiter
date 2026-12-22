@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>PerfLimiter film scene</title>
+<!-- One 1920x1080 frame at time t. render.mjs calls seek(t); opening the file plays it. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#0e0f12;color:#f5f2eb;font-family:-apple-system,"SF Pro Display",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body>*{position:absolute}
+.msg{left:110px;top:300px;width:700px;font-size:78px;line-height:1.06;font-weight:640;letter-spacing:-.036em;text-wrap:balance}
+#bench{left:110px;top:300px;width:660px}
+#bench .k{font-size:34px;color:#bfbdb7;letter-spacing:-.015em}
+#bench .v{font-size:172px;font-weight:660;letter-spacing:-.055em;line-height:1.05;margin:4px 0 26px;font-variant-numeric:tabular-nums}
+.bar{height:26px;border-radius:7px;background:#ffffff14;overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;background:#7d8089}
+.src{font-size:25px;line-height:1.4;color:#a5a49f;margin-top:26px}
+#desk{left:880px;top:90px;width:930px;height:850px;border-radius:30px;overflow:hidden;background:linear-gradient(160deg,#3a3357,#232637 48%,#191b22)}
+#cam{position:absolute;inset:0;transform-origin:0 0}
+#mb{position:absolute;inset:0 0 auto;height:58px;background:#0d0e13b8;display:flex;align-items:center;justify-content:flex-end;padding:0 28px;font-size:25px}
+#g{position:absolute;left:86px;top:7px;width:62px;height:44px;border-radius:11px;display:grid;place-items:center}
+#g svg{width:32px;fill:none;stroke:#f5f2eb;stroke-width:1.6;stroke-linecap:round}
+#pop{position:absolute;left:75px;top:72px;width:780px;height:836px;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px #ffffff24,0 50px 100px #000b;transform-origin:42px 0;background:#323232}
+#pop img{position:absolute;inset:0;width:780px;height:836px}
+#cur{position:absolute;width:44px;height:60px;left:0;top:0;filter:drop-shadow(0 4px 6px #0009)}
+#ring{position:absolute;width:70px;height:70px;margin:-35px;border-radius:50%;border:5px solid #fff}
+#cmp{left:110px;top:140px;width:1700px}
+#cmp h1{font-size:78px;letter-spacing:-.036em;font-weight:640;line-height:1.08}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:110px;margin-top:66px}
+.cols h2{font-size:34px;font-weight:560;color:#bfbdb7;letter-spacing:-.015em;margin-bottom:30px}
+.r{margin-bottom:34px}.r p{display:flex;justify-content:space-between;align-items:baseline;font-size:33px;color:#bfbdb7;margin-bottom:12px}
+.r strong{font-size:76px;font-weight:650;letter-spacing:-.045em;color:#f5f2eb;font-variant-numeric:tabular-nums}.r .bar{height:44px}
+.set{font-size:31px;color:#f5f2eb;margin-top:10px}
+#chk{left:110px;top:240px;width:1700px}#chk h1{font-size:88px;letter-spacing:-.036em;font-weight:640;margin-bottom:60px}
+#chk .w{position:relative;border-radius:26px;overflow:hidden;box-shadow:0 0 0 2px #ffffff24,0 50px 100px #0009}#chk img{display:block;width:1700px}
+#end{inset:0;display:grid;justify-items:center;align-content:center;padding-bottom:70px}
+#end img{width:210px}#end b{font-size:104px;letter-spacing:-.045em;font-weight:660;margin-top:34px}#end p{font-size:46px;color:#f5f2eb;letter-spacing:-.02em;margin-top:8px}#end small{font-size:31px;color:#a5a49f;margin-top:26px}
+#tag{left:110px;top:44px;font-size:23px;color:#a5a49f}
+</style>
+<div id="tag">Illustrated walkthrough · menu drawn by PerfLimiter 2.3.0</div>
+<div id="bench"><p class="k">GPU under load</p><p class="v">67.1 W</p><div class="bar"><i style="width:100%"></i></div><p class="src">Average with limits off, from a separate test.<br>M4 Max · synthetic Metal test ·<br>PerfLimiter 1.1.0 · two-run average</p></div>
+<div class="msg" id="m2">Set a GPU target. Leave the CPU alone.</div>
+<div class="msg" id="m4">Give CPU and GPU control back to macOS.</div>
+<div id="desk"><div id="cam">
+  <div id="mb"><div id="g"><svg viewBox="0 0 20 20"><path d="M4.4 15.2a7.4 7.4 0 1 1 11.2 0M10 11 7.2 7"/><circle cx="10" cy="11" r="1.4" fill="#f5f2eb" stroke="none"/></svg></div>9:41</div>
+  <div id="pop"></div><div id="ring"></div>
+  <svg id="cur" viewBox="0 0 22 30"><path d="M2 2v21l5-4.6 3.4 8 3.7-1.6-3.4-7.8H18z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>
+</div></div>
+<div id="cmp"><h1><span style="color:#c27dff">33.4 W</span> · <span style="color:#38cdb9">79%</span> of throughput retained</h1>
+ <div class="cols"><div><h2>Average GPU power (W)</h2>
+  <div class="r"><p>Limits off <strong>67.1 W</strong></p><div class="bar"><i id="b1"></i></div></div>
+  <div class="r"><p>GPU limit at 50% <strong>33.4 W</strong></p><div class="bar"><i id="b2" style="background:#b566fa"></i></div></div></div>
+ <div><h2>Synthetic throughput (GFLOP/s)</h2>
+  <div class="r"><p>Limits off <strong>2,382</strong></p><div class="bar"><i id="b3"></i></div></div>
+  <div class="r"><p>GPU limit at 50% <strong>1,883</strong></p><div class="bar"><i id="b4" style="background:#2ec4b0"></i></div></div></div></div>
+ <p class="set">Setting: 50%. Target: 35 W. Measured average: 33.4 W.</p>
+ <p class="src" style="margin-top:12px">Two separate tests · M4 Max · synthetic Metal test · PerfLimiter 1.1.0 · two-run average</p></div>
+<div id="chk"><h1>Check what works on your Mac.</h1><div class="w"><img src="stills/check.webp"></div><p class="src">Settings → Check. The test starts only when you choose Check now.</p></div>
+<div id="end"><img src="../../site/assets/icon.svg"><b>PerfLimiter</b><p>Free for Apple Silicon.</p><small>macOS 14 or later · Open source</small></div>
+<script>
+const $=(i)=>document.getElementById(i), K=780/360;
+const names=['p-linked','p-gpu100','p-gpu90','p-gpu80','p-gpu70','p-gpu60','p-gpu50','p-on'], im={};
+for(const n of names){im[n]=new Image();im[n].src=`stills/${n}.webp`;$('pop').append(im[n])}
+const cl=(x)=>Math.max(0,Math.min(1,x)), ease=(x)=>{x=cl(x);return x*x*(3-2*x)}, out=(x)=>1-Math.pow(1-cl(x),3);
+const p=(t,a,b)=>cl((t-a)/(b-a));
+const show=(id,a,b,t,f=.3)=>{const o=Math.min(ease(p(t,a,a+f)),b>=24?1:1-ease(p(t,b-f,b)));const e=$(id);e.style.opacity=o;e.style.visibility=o>0?'visible':'hidden'};
+// Pointer stops: time, x, y in menu points (360 wide); the menu image starts 3 pt below the menu's top.
+const pt=(x,y)=>[75+x*K,72+(y-3)*K];
+const track=[[0,560,560],[.35,...[118,32]],[1.4,118,32],[2.6,...pt(150,150)],[3.2,...pt(31,114.5)],[3.9,...pt(31,114.5)],[4.45,...pt(332,217)],[4.6,...pt(332,217)],[5.7,...pt(180,217)],[5.95,...pt(180,217)],[6.6,...pt(250,83)],[7.4,...pt(250,83)],[8,...pt(290,150)],[15,...pt(290,150)],[15.9,...pt(250,83)],[17,...pt(250,83)],[17.8,...pt(300,150)]];
+const clicks=[.7,3.5,6.95,16.3];
+function at(t){let i=track.findIndex(k=>k[0]>t);if(i<0)return track.at(-1).slice(1);if(i===0)return track[0].slice(1);const a=track[i-1],b=track[i],e=ease((t-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e]}
+function state(t){if(t<3.5)return'p-linked';if(t<4.6)return'p-gpu100';if(t<5.7){const x=ease(p(t,4.6,5.7));return`p-gpu${100-10*Math.round(x*5)}`}if(t<6.95||t>=16.3)return'p-gpu50';return'p-on'}
+window.seek=(t)=>{
+ show('bench',-1,3.15,t);show('m2',3.1,8.05,t);show('m4',15,19,t);
+ // The first frame already shows the desktop.
+ {const e=$('desk');const o=t<8?1-ease(p(t,7.8,8.1)):Math.min(ease(p(t,14.95,15.25)),1-ease(p(t,18.8,19.05)));e.style.opacity=o;e.style.visibility=o>0?'visible':'hidden'}
+ show('cmp',8,15.05,t);show('chk',19,21.6,t);show('end',21.5,24,t);
+ $('tag').style.opacity=t>21.5?0:1;
+ const s=state(t);for(const n of names)im[n].style.visibility=n===s?'inherit':'hidden';
+ const o=out(p(t,.78,1.15));$('pop').style.opacity=o;$('pop').style.transform=`scale(${.94+.06*o})`;$('pop').style.visibility=o>0?'inherit':'hidden';
+ $('g').style.background=t>.7?'#ffffff36':'transparent';
+ // Camera: ease toward the switch and sliders.
+ const c=t<8?ease(p(t,2.7,3.6)):1;$('cam').style.transform=`translate(${-56*c}px,${-24*c}px) scale(${1+.12*c})`;
+ const [x,y]=at(t);$('cur').style.transform=`translate(${x-4}px,${y-4}px)`;
+ let r=0;for(const c of clicks)if(t>=c&&t<c+.45)r=(t-c)/.45;$('ring').style.left=x+'px';$('ring').style.top=y+'px';$('ring').style.opacity=r?.75*(1-r):0;$('ring').style.transform=`scale(${.5+r})`;
+ const g=(a)=>out(p(t,a,a+.7));$('b1').style.width=100*g(8.2)+'%';$('b2').style.width=33.4/67.1*100*g(8.2)+'%';$('b3').style.width=100*g(8.2)+'%';$('b4').style.width=1883/2382*100*g(8.2)+'%';
+};
+window.ready=Promise.all([...document.images].map(i=>i.decode()));
+seek(0);if(!location.search.includes('render')){const t0=performance.now();(function f(n){seek(((n-t0)/1000)%24);requestAnimationFrame(f)})(t0)}
+</script>
