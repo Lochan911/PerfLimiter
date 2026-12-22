@@ -52,7 +52,11 @@ node web/scene/cards.mjs         # path-traced close-ups for the chapter plates,
 - `build.py` prints `FIT` lines. They must say that every moving part is clear, in every position the tour uses.
 - Silver always means limits off, amber the chosen setting. Labels change only at measured settings. `check.py` compares the printed figures with `benchmarks.json`.
 - One canvas serves the tour, the chapter collection and the comparison. Before a plate comes to the lens, the chapter behind it is drawn once into a texture, and the plate shows exactly that picture. A test compares the last frame of the plate with the first frame of the chapter.
-- The page draws only while something moves. Fans and marks rest about three seconds after a change.
+- The page draws only while something moves. The marks rest about three seconds after a change. The fans keep turning wherever a blade can be seen (`bladesSeen` in `timeline.js`): 30 pictures a second at the slow speed, up to 60 at the faster ones, and only the blades are moved. They stop when no blade is in view, further down the page, in a hidden tab, behind an open window, while a film plays, in the simple view and with the pause button.
+- `spin` in `timeline.js` holds the fan speeds. Every setting has a resting speed; scrolling adds to it within about 0.2 seconds and it runs down over about a second. They never turn back. The speeds are a slowed picture, not real RPM. Before raising `FAN.max`, check the flashing limit of WCAG 2.3.1 again: at 7.6 rad/s, up to 21% of a 341 × 256 window changed brightness together, and the limit is 25%.
+- The visitor's scroll works from the first moment. Until the model is here, words and chapter bar follow and `picture` in `tour.js` shows the still of the chapter in view. The scene takes over only after a picture was really drawn for the present place (`show`).
+- `mode.js` also keeps the size limits of the tour. Each one has a test ("words fit"). A phone's sliding browser bars never change the view.
+- The measured example keeps its space while its figures load, so a shared link lands once. `demo.js` holds the only request for `benchmarks.json`.
 - Visitors get the simple view when they choose it, ask for reduced motion or less data, have a small or low window, or lack hardware 3D. It has the same words and controls with the matching pictures. A model that can't load or a lost graphics context leads there too, at the same chapter.
 - There is no analytics and no live hardware reading. The tour changes only the page.
 

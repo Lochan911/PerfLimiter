@@ -8,6 +8,7 @@
 .apps-head .hint { margin-top: 10px; color: var(--dim) !important; }
 
 .bench { --groove: #cfccc2; display: grid; grid-template: "bar bar" auto "list side" 1fr "status status" auto / minmax(0, 6fr) minmax(0, 7fr); border-radius: 10px; box-shadow: 0 40px 80px -50px #000; }
+.js .bench[hidden] { display: grid !important; visibility: hidden; }   /* its place is kept until it can be used, so a link to a later section stays where it landed */
 .ex-bar { grid-area: bar; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; padding: 10px 28px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .ex-bar .textlink { min-height: 44px; }
 .ex-list { grid-area: list; padding: 18px 28px 22px; border-right: 1px solid var(--line); display: flex; flex-direction: column; }

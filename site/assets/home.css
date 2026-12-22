@@ -109,6 +109,9 @@ main > section, .paper > section { scroll-margin-top: 0; }
 /* measured example */
 .lab { display: grid; grid-template-columns: minmax(300px, 4fr) minmax(0, 7fr); gap: 6vw; }
 .lab-result { display: flex; flex-direction: column; }
+.js:not(.nobench) .lab[hidden] { display: grid !important; visibility: hidden; }   /* its place is kept while the figures are on their way, so a link to a section stays where it landed */
+.lab[hidden] .third { display: none; } .three-bars .lab[hidden] .third { display: block; }
+.presets { min-height: 44px; }
 .seg { display: flex; border-radius: 999px; padding: 3px; border: 1px solid var(--edge); }
 .seg legend, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .seg label { flex: 1; position: relative; }
@@ -138,6 +141,8 @@ main > section, .paper > section { scroll-margin-top: 0; }
 .row + .row { margin-top: 6px; }
 .row > i { display: block; height: 22px; border-left: 1px solid var(--text); }
 .row b { display: block; height: 100%; width: 100%; transition: width .22s var(--ease); }
+#bars.enter b { transform-origin: 0 50%; animation: grow .4s var(--ease); }
+@keyframes grow { from { transform: scaleX(0); } }
 .off b { box-shadow: inset 0 0 0 1px var(--edge); }
 .now b { background: var(--mark); }
 .now.free b { background: var(--text); }   /* limits off is never amber */

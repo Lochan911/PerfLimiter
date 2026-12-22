@@ -20,6 +20,8 @@
 <link rel="modulepreload" href="./assets/js/lib.js">
 <link rel="modulepreload" href="./assets/js/demo.js">
 <link rel="modulepreload" href="./assets/js/apps.js">
+<link rel="modulepreload" href="./assets/js/timeline.js">
+<link rel="preload" href="./data/benchmarks.json" as="fetch" crossorigin>
 <script type="module" src="./assets/js/home.js"></script>
 <script type="module" src="./assets/js/tour.js"></script>
 <meta property="og:type" content="website">
@@ -60,6 +62,7 @@
 
 <svg class="defs" aria-hidden="true" focusable="false">
   <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10m-4.2-4L10 13.2 14.2 9M4 16.6h12"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M6 4.5h2.6v11H6zM11.4 4.5H14v11h-2.6z" fill="currentColor"/></symbol>
   <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.6 4.2v11.6L15.8 10z" fill="currentColor"/></symbol>
   <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12V3m-3.2 3L10 2.8 13.2 6M6 9H4.6v8h10.8V9H14"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 20 20"><path d="M4.4 15.2a7.4 7.4 0 1 1 11.2 0M10 11 7.2 7"/><circle cx="10" cy="11" r="1.4" fill="currentColor" stroke="none"/></symbol>
@@ -106,8 +109,8 @@
 <div class="tour" id="tour">
 <div class="stage" id="stage">
   <div class="poster"><picture>
-      <source media="(max-aspect-ratio: 9/10) and (min-aspect-ratio: 3/5)" type="image/avif" srcset="./assets/shots/top-tab.avif" width="1200" height="1600">
-      <source media="(max-aspect-ratio: 9/10) and (min-aspect-ratio: 3/5)" type="image/webp" srcset="./assets/shots/top-tab.webp" width="1200" height="1600">
+      <source media="(max-aspect-ratio: 9/10) and (min-aspect-ratio: 1/2)" type="image/avif" srcset="./assets/shots/top-tab.avif" width="1200" height="1600">
+      <source media="(max-aspect-ratio: 9/10) and (min-aspect-ratio: 1/2)" type="image/webp" srcset="./assets/shots/top-tab.webp" width="1200" height="1600">
       <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/top-tall.avif" width="780" height="1688">
       <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/top-tall.webp" width="780" height="1688">
       <source type="image/avif" srcset="./assets/shots/top-1400.avif 1400w, ./assets/shots/top.avif 2400w" sizes="200vh">
@@ -125,6 +128,7 @@
     <a class="all" href="#chapters" data-index>Chapters</a>
     <svg class="scale" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="full" d="M0 9H100"/><path class="gone" d="M0 9H0"/><path class="ticks" d="M10 9V3M38 9V3M52 9V3M70 9V3M86 9V3"/></svg>
   </nav>
+  <button type="button" class="round pause" id="pause" aria-label="Pause motion" title="Pause motion"><svg><use href="#i-pause"/></svg></button>
 </div></div>
 
 <section class="ch hero" id="top" data-ch="top" aria-labelledby="hero-title">
@@ -195,7 +199,7 @@
       <h2 id="cpu-h" tabindex="-1">Give busy apps a budget.</h2>
       <p class="say" data-say>CPU at 50%. Low Power Mode turns on too.</p>
       <dl class="reads three"><div class="read other"><dt>CPU busy</dt><dd><strong data-v="busy_pct">48.1</strong> %<small data-was="busy_pct">Off: 93.1%</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="busy_pct" pathLength="100" d="M0 2H100" stroke-dasharray="51.66 100"/></svg></div><div class="read power"><dt>CPU power</dt><dd><strong data-v="cpu_w">7.6</strong> W<small data-was="cpu_w">Off: 31.2 W</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="cpu_w" pathLength="100" d="M0 2H100" stroke-dasharray="24.36 100"/></svg></div><div class="read work"><dt>Throughput</dt><dd><strong data-v="mops">2,224</strong> Mops/s<small data-was="mops">Off: 5,591</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="mops" pathLength="100" d="M0 2H100" stroke-dasharray="39.78 100"/></svg></div></dl>
-      <p class="body">PerfLimiter briefly pauses busy apps to keep them near a CPU-time budget. You may notice stutter. It can’t set a clock speed or switch off cores. <a href="#apps">Only one app too busy?</a></p>
+      <p class="body">PerfLimiter briefly pauses busy apps to keep them near a CPU-time budget. You may notice stutter. It can’t set a clock speed or switch off cores. <a class="one-app" href="#apps">Only one app too busy?</a></p>
       <div class="try" data-try="cpu" hidden>
         <div class="seg-btn" role="group" aria-label="CPU setting in this example"><button type="button" data-set="100" aria-pressed="false">Off</button><button type="button" data-set="50" aria-pressed="true">50%</button></div>
         <p class="try-more"><button type="button" class="textlink" data-reset>Reset example</button><button type="button" class="textlink" data-resume hidden>Resume tour</button></p>
@@ -393,7 +397,7 @@
       <p><strong>Try a measured example.</strong> These are recorded results from one M4 Max. Nothing here can change your Mac.</p>
     </div>
 
-    <div class="lab" id="lab" hidden>
+    <div class="lab" id="lab" aria-busy="true" hidden>
       <div class="lab-controls">
         <fieldset class="seg" id="workloads">
           <legend>Workload</legend>
@@ -417,8 +421,8 @@
       </div>
       <div class="lab-result">
         <p class="verdict" id="verdict" aria-live="polite"></p>
-        <div id="bars"></div>
-        <p class="hint" id="lab-source"></p>
+        <div id="bars"><div class="metric"><h3>&nbsp;</h3><div class="row"><span>&nbsp;</span><i><b></b></i><strong></strong></div><div class="row"><span>&nbsp;</span><i><b></b></i><strong></strong></div></div><div class="metric"><h3>&nbsp;</h3><div class="row"><span>&nbsp;</span><i><b></b></i><strong></strong></div><div class="row"><span>&nbsp;</span><i><b></b></i><strong></strong></div></div><div class="metric third"><h3>&nbsp;</h3><div class="row"><span>&nbsp;</span><i><b></b></i><strong></strong></div><div class="row"><span>&nbsp;</span><i><b></b></i><strong></strong></div></div></div>
+        <p class="hint" id="lab-source">&nbsp;</p>
       </div>
     </div>
 

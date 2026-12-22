@@ -30,7 +30,7 @@ export async function getJSON(url, { minutes = 0, timeout = 6000 } = {}) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), timeout);
   try {
-    const res = await fetch(url, { signal: stop.signal, credentials: 'omit' });
+    const res = await fetch(url, { signal: stop.signal, credentials: url.startsWith('./') ? 'same-origin' : 'omit' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (minutes) try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { /* same */ }

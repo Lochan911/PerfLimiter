@@ -100,7 +100,8 @@ const wider = (fov, shape) => (2 * Math.atan(Math.tan(rad(fov) / 2) * Math.max(1
 const tighter = (fov, shape, k) => fov + (2 * Math.atan(Math.tan(rad(fov) / 2) * 0.7) * 180 / Math.PI - fov) * clamp((shape - 0.52) / 0.23) * k;
 export const cameraAt = (p, isTall = false, shape = isTall ? 0.46 : 1.6) => {
   const cam = mix(isTall ? TALL : WIDE, clamp(p));
-  if (isTall) cam.shift[1] -= 0.13 * clamp((shape - 0.52) / 0.2) * (1 - smooth(0, 0.04, p));
+  // A phone whose browser bars are showing is shorter: there the words reach further down, so the instrument starts lower and the fans stay in view. tour.css moves the still picture by the same amount.
+  if (isTall) cam.shift[1] += (shape >= 0.5 && shape < 0.6 ? 0.08 : -0.13 * clamp((shape - 0.52) / 0.2)) * (1 - smooth(0, 0.04, p));
   // A tablet sees more of the wall than a phone. A longer lens keeps the opening out of the picture.
   if (isTall) cam.fov = tighter(cam.fov, shape, smooth(0.112, 0.137, p) * (1 - smooth(0.345, 0.355, p)));
   else { const k = smooth(0.112, 0.137, p) * (1 - smooth(0.345, 0.355, p)); if (k) cam.fov += (wider(cam.fov, shape) - cam.fov) * k; }
@@ -118,6 +119,22 @@ export function dialAt(p) {
 export const SHUT = ((2 * Math.PI) / 12) * 0.52 * (1 - 48.1 / 93.1);                 // the opening shrinks like the measured busy time
 export const shutterAt = (p) => smooth(0.436, 0.454, p) - smooth(0.515, 0.535, p);
 
+/* The fans. speed: radians a second on screen for each setting, a slowed picture and not the real speed. They always turn, faster while the page moves, and always forwards.
+   base: resting speed on its way to the setting. pace: how fast the page moved lately, in windows a second. boost: 0 to 1, up at once and down slowly. */
+export const FAN = { speed: { auto: 0.7, 2400: 2.4, 3200: 3.5, 4200: 4.8 }, max: 7.2, rise: 0.16, fall: 0.9, change: 0.4, step: 0.2 };
+/* Where a blade can be seen, found by drawing every place at two blade angles, for wide and tall windows. Elsewhere they need no drawing. */
+const SEEN = [[0, 0.085], [0.355, 0.715], [0.92, 0.968]];
+export const bladesSeen = (p) => SEEN.some(([a, b]) => p >= a && p <= b);
+export function spin(was, dt, setting, pace = 0) {
+  const goal = FAN.speed[setting], near = (v, to, tau) => { const n = to + (v - to) * Math.exp(-dt / tau); return Math.abs(n - to) < 0.002 ? to : n; };
+  const base = was ? near(was.base, goal, FAN.change) : goal, kept = Math.max(pace, (was?.pace ?? 0) * Math.exp(-dt / 0.12)), push = smooth(0.06, 1.6, kept), boost = near(was?.boost ?? 0, push, push > (was?.boost ?? 0) ? FAN.rise : FAN.fall);
+  const v = Math.min(FAN.max, base + 0.8 * boost * Math.max(base, 1.8));
+  // A blade never moves half the way to the next one between two pictures, so the wheel can't seem to turn back.
+  return { base, pace: kept < 0.01 ? 0 : kept, boost, v, turn: Math.min(v * dt, FAN.step) };
+}
+/* How fast the page moves, in windows a second. A jump by a link, a new size or Back is not a movement: byHand says that a wheel, finger or key was just used. */
+export const paceOf = (pixels, height, dt, byHand) => { const d = Math.abs(pixels) / Math.max(1, height); return !(dt > 0) || d < 0.0008 || (d > 0.6 && !byHand) ? 0 : Math.min(4, d / dt); };
+
 /* Everything the renderer needs apart from measured values, which the page adds. */
 export function mechanics(p) {
   const close = smooth(0.95, 0.97, p);
@@ -130,6 +147,7 @@ export function mechanics(p) {
     roll: smooth(0.5, 0.5105, p) * (1 - smooth(0.678, 0.695, p)), fins: smooth(0.503, 0.517, p) * (1 - smooth(0.662, 0.678, p)),
     // The chapter plates come up a little and drop into their seats one by one before the lid shuts.
     seats: [0, 1, 2, 3, 4].map((i) => smooth(0.918, 0.932, p) * (1 - smooth(0.933 + i * 0.0024, 0.94 + i * 0.0024, p))),
+    blade: 1 - smooth(0.03, 0.085, p),                                    // far away in the shade of the wheel, the blades need more light
     grain: clamp((p - 0.678) / 0.056), spot: p < 0.02 ? 0.01 : lerp(0.01, 1, clamp((p - 0.02) / 0.88)),
   };
 }

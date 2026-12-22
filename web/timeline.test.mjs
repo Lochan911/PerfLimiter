@@ -58,5 +58,20 @@ for (let y = -50; y <= 9100; y += 7) { const p = tl.progressAt(knots, y); if (p 
 is(ok, 'page and tour positions convert both ways');
 is(tl.progressAt([[0, 0], [0, 0.1], [0, 1]], 0) >= 0, 'an unmeasured page gives a number');
 
+// The fans: a resting speed for every setting, quicker while the page moves, never backwards, and no leap after a long pause.
+const run = (state, seconds, setting, pace = 0, dt = 1 / 60) => { let s = state, a = 0, least = 9, most = 0; for (let t = 0; t < seconds - 1e-9; t += dt) { s = tl.spin(s, dt, setting, pace); a += s.turn; least = Math.min(least, s.turn); most = Math.max(most, s.v); } return { s, a, least, most }; };
+const REST = { auto: 0.7, 2400: 2.4, 3200: 3.5, 4200: 4.8 };
+for (const [setting, v] of Object.entries(REST)) {
+  is(tl.spin(null, 1 / 60, setting).v === v, `${setting} turns from the first picture on`); const ten = run(null, 10, setting); is(ten.s.v === v && Math.abs(ten.a - 10 * v) < 0.01, `${setting} keeps its speed for ten seconds`, String(ten.a));
+  const up = run(ten.s, 0.5, setting, 3), top = run(up.s, 2, setting, 3).s.v; is(up.s.v > v + 0.9 * (top - v) && top <= tl.FAN.max && top > v * 1.25, `${setting} answers a scroll within half a second`, `${up.s.v} ${top}`);
+  const coast = run(up.s, 0.9, setting); is(coast.s.v > v + 0.15 * (up.s.v - v) && coast.s.v < up.s.v, `${setting} runs down over about a second`, String(coast.s.v)); is(Math.abs(run(up.s, 9, setting).s.v - v) < 1e-9, `${setting} comes back to rest speed`); is(up.least > 0 && coast.least > 0, `${setting} never turns back`);
+}
+for (const pace of [0, 0.5, 4]) { const v = Object.keys(REST).map((k) => run(null, 3, k, pace).s.v); is(['auto', '2400', '3200', '4200'].every((k, i, l) => !i || run(null, 3, k, pace).s.v > run(null, 3, l[i - 1], pace).s.v - 1e-9), `faster settings stay faster at pace ${pace}`, v.join()); }
+{ const slow = run(null, 6, '2400', 2, 1 / 30), fast = run(null, 6, '2400', 2, 1 / 120); is(Math.abs(slow.a - fast.a) / fast.a < 0.02, 'the same turn at 30 and 120 pictures a second', `${slow.a} ${fast.a}`); }
+is(tl.spin(null, 0.05, '4200', 4).turn <= tl.FAN.step && tl.FAN.step < Math.PI / 13, 'less than half a blade from picture to picture');
+{ let s = tl.spin(null, 1 / 60, 'auto'), most = 0; for (let i = 0; i < 30; i++) { s = tl.spin(s, 1 / 60, '4200'); most = Math.max(most, s.turn - tl.FAN.speed.auto / 60); } is(s.v > 0.7 && s.v < 4.8, 'a new setting is reached smoothly', String(s.v)); }
+is(tl.paceOf(900, 900, 0.5, false) === 0 && tl.paceOf(90, 900, 0.1, false) === 1 && tl.paceOf(-90, 900, 0.1, false) === 1 && tl.paceOf(0.2, 900, 0.016, true) === 0 && tl.paceOf(9000, 900, 0.016, true) === 4 && tl.paceOf(90, 900, 0, true) === 0, 'pace: jumps, noise and missing time count as rest, both directions the same');
+is([0, 0.06, 0.4, 0.5, 0.553, 0.6, 0.69, 0.95].every(tl.bladesSeen) && ![0.1, 0.2, 0.3, 0.75, 0.8, 0.9, 0.98, 1].some(tl.bladesSeen), 'the fans turn only where a blade can be seen');
+
 console.log(`timeline: ${passed} checks passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
