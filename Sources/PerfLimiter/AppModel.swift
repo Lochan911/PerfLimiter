@@ -69,6 +69,7 @@ final class AppModel: ObservableObject {
     nonisolated static let measureMode = ProcessInfo.processInfo.environment["PERFLIMITER_MEASURE"] == "1"
     /// Last measured height of the menu-bar panel, so the empty stand-in has the same size.
     var panelHeight: CGFloat = 620
+    var panelDrawn = CGSize.zero          // what the panel really draws; only read by PanelCheck
     /// Picture-rendering runs draw into off-screen windows: always draw there.
     let alwaysDraw = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_DIR"] != nil
     @Published var pm = ""
@@ -230,6 +231,7 @@ final class AppModel: ObservableObject {
         boostSink = extraBrightness.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         checkSink = deviceCheck.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
+        PanelCheck.start(self)      // the panel's window; needs PERFLIMITER_PANELCHECK in measuring mode
         AppsCheck.start(self)       // the same for app budgets; needs PERFLIMITER_APPSCHECK
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
             // The real panel only opens for a real click (macOS 27 ignores a simulated one), so the

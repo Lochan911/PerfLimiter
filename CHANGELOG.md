@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.1] — 2026-12-22
+
+### Fixed
+- The menu panel left an empty, see-through strip under the menu bar after its content got shorter, for example when the
+  "Helper update available" card went away. The window now always has the height of its content, and its top edge stays in place.
+- The panel starts and stops scrolling at once when its content gets too tall for the screen, not up to a second later.
+
+The helper's behavior is unchanged. The app still offers **Update Helper…** (administrator password), because it compares the files; limits and
+app budgets keep working with the 2.4.0 helper until you do.
+
+### Not tested
+- A second display, a smaller screen and other macOS versions. Checked on a MacBook Pro M4 Max with macOS 27.3.
+
 ## [2.4.0] — 2026-12-22
 
 Manage one app and leave the rest alone. What macOS allows and what was measured: [docs/per-app-resources.md](docs/per-app-resources.md).

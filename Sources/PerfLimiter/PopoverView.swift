@@ -9,23 +9,34 @@ struct PopoverView: View {
     var body: some View {
         Group {
             if model.panelVisible || model.alwaysDraw {
-                let room = (NSScreen.main?.visibleFrame.height ?? 900) - 12
                 if model.panelHeight + 42 > room && !model.alwaysDraw {
                     // A small screen: the middle scrolls, Settings and Quit & restore stay in reach.
                     VStack(spacing: 0) { ScrollView(.vertical) { measured }; Divider(); bottom.padding(.horizontal, 14).padding(.vertical, 10) }.frame(width: 360, height: room)
                 } else { VStack(spacing: 0) { measured; Divider().padding(.horizontal, 14); bottom.padding(.horizontal, 14).padding(.vertical, 12) } }
             } else {
-                Color.clear.frame(width: 360, height: min(model.panelHeight + 42, (NSScreen.main?.visibleFrame.height ?? 900) - 12))
+                Color.clear.frame(width: 360, height: min(model.panelHeight + 42, room))
             }
         }
+        .background(GeometryReader { g in Color.clear.onAppear { model.panelDrawn = g.size }.onChange(of: g.size) { _, s in model.panelDrawn = s } })
+        .background(PanelFit())
         .background(WindowVisibilityReader { v in if model.panelVisible != v { model.panelVisible = v } })
+    }
+
+    private var room: CGFloat { (NSScreen.main?.visibleFrame.height ?? 900) - 12 }
+
+    /// The height isn't published, because it changes with every step of an animation. Only when the
+    /// panel must start or stop scrolling is it drawn again at once, not with the next reading.
+    private func measured(_ h: CGFloat) {
+        let scrolled = model.panelHeight + 42 > room
+        model.panelHeight = h
+        if (h + 42 > room) != scrolled { DispatchQueue.main.async { model.objectWillChange.send() } }
     }
 
     private var measured: some View {
         content.background(GeometryReader { g in
             Color.clear
-                .onAppear { model.panelHeight = g.size.height }
-                .onChange(of: g.size.height) { _, h in model.panelHeight = h }
+                .onAppear { measured(g.size.height) }
+                .onChange(of: g.size.height) { _, h in measured(h) }
         })
     }
 
