@@ -5,6 +5,21 @@ public enum PowerModes {
     private static let lock = NSLock()
     private static var cached: (at: Date, high: Bool)?
 
+    /// Reads `pmset -g custom`: the setting's name on this Mac and its value per power source.
+    public static func parse(custom text: String) -> (key: String?, ac: Int?, battery: Int?) {
+        var key: String?, ac: Int?, battery: Int?, section = ""
+        for line in text.split(separator: "\n") {
+            let l = line.trimmingCharacters(in: .whitespaces)
+            if l.hasSuffix("Power:") { section = l; continue }
+            let parts = l.split(separator: " ", omittingEmptySubsequences: true)
+            guard parts.count == 2, parts[0] == "powermode" || parts[0] == "lowpowermode", let n = Int(parts[1]) else { continue }
+            // Where both names are printed, "powermode" is the full one.
+            if key != "powermode" { key = String(parts[0]) } else if parts[0] != "powermode" { continue }
+            if section.hasPrefix("AC") { ac = n } else if section.hasPrefix("Battery") { battery = n }
+        }
+        return (key, ac, battery)
+    }
+
     /// macOS offers High Power Mode on this Mac (`pmset -g cap` lists "highpowermode"). The Mac is
     /// asked instead of looking its model up in a list, so new models need no update.
     public static var highPowerSupported: Bool {

@@ -19,6 +19,9 @@ public struct ChipInfo: Codable, Sendable, Equatable {
     public var modelID = ""                   // e.g. "Mac16,6"
     public var performanceCores = 0
     public var efficiencyCores = 0
+    /// What this chip calls its core kinds: P and E on most, S and P on an M5 Pro or Max.
+    public var fastCoreLetter = "P"
+    public var slowCoreLetter = "E"
     public var gpuCores = 0
     public var gpuDriver = ""                 // e.g. "AGXAcceleratorG16X"
     public var memoryGB = 0.0
@@ -49,7 +52,10 @@ public struct ChipInfo: Codable, Sendable, Equatable {
         }
         // perflevel0 = performance cores, perflevel1 = efficiency cores (single-level chips: all in 0).
         c.performanceCores = sysctlInt("hw.perflevel0.physicalcpu") ?? ProcessInfo.processInfo.processorCount
-        c.efficiencyCores = sysctlInt("hw.perflevel1.physicalcpu") ?? 0
+        // perflevel2 exists only on chips with three kinds of core.
+        c.efficiencyCores = (sysctlInt("hw.perflevel1.physicalcpu") ?? 0) + (sysctlInt("hw.perflevel2.physicalcpu") ?? 0)
+        c.fastCoreLetter = sysctlString("hw.perflevel0.name")?.first.map { String($0) } ?? "P"
+        c.slowCoreLetter = sysctlString("hw.perflevel1.name")?.first.map { String($0) } ?? "E"
         c.memoryGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
         let agx = AGX.service()
         if agx != 0 {
@@ -203,6 +209,19 @@ public final class SMC: @unchecked Sendable {
         default: return false
         }
         return write(key, bytes) == 0
+    }
+
+    /// Every key the controller has whose name passes `wanted`. Slow (thousands of keys): ask once.
+    public func keys(_ wanted: (String) -> Bool) -> [String] {
+        let n = Int(float("#KEY") ?? 0)
+        guard n > 0, n < 20_000 else { return [] }
+        lock.lock(); defer { lock.unlock() }
+        return (0..<n).compactMap { i in
+            var p = Param(); p.cmd = 8; p.data32 = UInt32(i)
+            guard call(&p) else { return nil }
+            let k = Self.text(p.key)
+            return wanted(k) ? k : nil
+        }
     }
 
     public var fanCount: Int { Int(float("FNum") ?? 0) }

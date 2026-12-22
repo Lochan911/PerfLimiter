@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-12-21
+
+For people who run AI models, and for everybody whose Mac is not the one this app was developed on.
+
+### Added
+- **GPU memory** is its own control: Auto (macOS decides) or Custom (a size in GB), in the panel and in Settings, with or
+  without the limits and Overclock. It can also be set below macOS's own value. Auto, Quit and a crash give it back.
+- **Settings → AI models:** estimates whether a model fits, from its size or from the model file, sets the needed GPU
+  memory with one click, and shows which AI apps were started before the change and must be reopened.
+- **Settings → Check:** switches every control on for a moment, measures whether something really happened, gives
+  everything back and says what works on this Mac. About one minute. The result can be copied or shared, without personal data.
+- `plctl gpu-memory <GB>|auto|info`.
+- [docs/ai-models.md](docs/ai-models.md).
+
+### Changed for other M-series chips (tested with simulated Macs only)
+- Ultra: the power of both halves of the chip is added up. M5, M5 Pro and M5 Max: the new core kinds and clock tables.
+- M5 fan controller: other key names and no unlock step.
+- Macs that call the Low Power setting `lowpowermode`, and Macs that report the chip temperature under other names.
+
+### Fixed
+- `plctl <command> --help` now only shows the help. Before, `plctl set --help` switched the limits on.
+
+### Measured by the new check (MacBook Pro, M4 Max, 48 GB, macOS 27.3)
+- GPU 68 W without a limit, 27 W at 40 %. CPU 100 % busy without a limit, 41 % when limited to 40 %. A new program could use
+  44032 MB of GPU memory instead of 38338. Fans, energy modes and Extra brightness followed as well.
+- After the app was killed while it held 43 GB, macOS's own value was back in 2 seconds.
+
+### Not tested
+- Any other Mac. A model that really fills the higher GPU memory. A restart with "Set my size again" switched on. Sleep and wake.
+
 ## [2.2.1] — 2026-12-21
 
 ### Added

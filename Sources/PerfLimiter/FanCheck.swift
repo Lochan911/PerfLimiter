@@ -11,7 +11,7 @@ import PerfLimiterShared
 
 @MainActor
 enum FanCheck {
-    static let logPath = ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK"] ?? ocPath
+    static let logPath = ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK"] ?? ocPath ?? devPath
     private static let t0 = Date()
 
     private static func write(_ line: String) {
@@ -36,6 +36,33 @@ enum FanCheck {
     /// PERFLIMITER_OCCHECK=<log file>: the same kind of test for Overclock. It really switches the
     /// energy mode and the fans, calls what the switch and its buttons call, and ends with everything back.
     private static let ocPath = ProcessInfo.processInfo.environment["PERFLIMITER_OCCHECK"]
+    /// PERFLIMITER_DEVCHECK=<file>: runs "Check this Mac" and the GPU memory control through the app's own functions.
+    private static let devPath = ProcessInfo.processInfo.environment["PERFLIMITER_DEVCHECK"]
+    private static func startDeviceCheck(_ m: AppModel, _ path: String) {
+        Task { @MainActor in
+            func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+            @MainActor func note(_ l: String) async {
+                for _ in 0..<2 { m.refreshStatus(); m.refreshFans(); await pause(0.7) }
+                write("\(l): asked \(m.config.gpuMemoryMB ?? 0) MB, really \(GPUMemory.limitMB ?? -1) MB, limits \(m.config.enabled), overclock \(m.overclockOn), fans \(m.config.fanRPM ?? 0), “\(m.gpuMemoryLine.text)” / “\(m.managerLine)”")
+            }
+            await pause(8); await note("start")
+            if ProcessInfo.processInfo.environment["PERFLIMITER_FANCHECK_END"] != "memory" {
+                let t = Date(); await m.deviceCheck.run(m)
+                write(m.deviceCheck.message + m.deviceCheck.report(m) + String(format: "\n(%.0f s)", Date().timeIntervalSince(t)))
+            }
+            guard let r = m.gpuMemoryRange else { write("no GPU memory control"); write("DONE"); return }
+            m.setGPUMemoryCustom(true); await pause(2); await note("Custom")
+            m.setGPUMemory(r.maxMB); await pause(2); await note("maximum")
+            m.setGPUMemory(24 * 1024); await pause(2); await note("24 GB, below macOS's own")
+            m.setFanRPM(2500); await pause(13); await note("fans 2500 as well")
+            m.setFanCustom(false); await pause(4); await note("fans Auto, memory stays")
+            m.startOverclock(fullFans: false); await pause(3); await note("Overclock on")
+            m.stopOverclock(); await pause(3); await note("Overclock off, 24 GB back")
+            m.setGPUMemoryCustom(false); await pause(3); await note("Auto")
+            write("DONE")
+        }
+    }
+
     private static func startOverclockCheck(_ m: AppModel) {
         Task { @MainActor in
             @MainActor func note(_ label: String) async {
@@ -94,6 +121,7 @@ enum FanCheck {
 
     static func start(_ m: AppModel) {
         if ocPath != nil, !HelperClient.readOnly { startOverclockCheck(m); return }
+        if let p = devPath, !HelperClient.readOnly { startDeviceCheck(m, p); return }
         guard logPath != nil, !HelperClient.readOnly else { return }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 6_000_000_000)

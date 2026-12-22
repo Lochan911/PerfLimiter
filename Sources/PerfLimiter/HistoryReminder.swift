@@ -193,11 +193,8 @@ extension AppModel {
         let wasCustom = fanCustom
         config.fanRPM = one; config.fanRPMs = each
         if !overclockOn, let keep = each ?? one.map({ [$0] }) { UserDefaults.standard.set(keep, forKey: "fan.lastSpeeds") }
-        if config.enabled || overclockOn { scheduleApply() }     // the limits' session carries the fans too
-        else if !fansAloneAvailable { pushConfigQuietly() }         // older helper: stored until the limits are on
-        else if !fanCustom { releaseFansAlone() }                   // Auto with the limits off: nothing left to hold
-        else if wasCustom, config.session != nil, !fanSessionStarting { scheduleApply() }   // held already: only the speed changes
-        else { startFansAlone() }
+        if !config.enabled, !overclockOn, !fansAloneAvailable { pushConfigQuietly() }         // older helper: stored until the limits are on
+        else { sendHeld(alreadyHeld: wasCustom || gpuMemoryCustom) }
         // One note per adjustment, not one per slider step.
         sliderNoteWork?.cancel()
         let w = DispatchWorkItem { [weak self] in
@@ -217,9 +214,20 @@ extension AppModel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: w)
     }
 
-    /// Custom chosen while "Limit performance" is off: the fans get a session of their own.
-    private func startFansAlone() {
-        guard helperReachable else { config.clearFanRequest(); return }
+    /// Something is held by itself, without the limits: the fans, the GPU memory, or both.
+    var heldAlone: Bool { fanCustom && fansAloneAvailable || gpuMemoryCustom }
+
+    /// Sends a change of the fans or the GPU memory by the shortest way that fits.
+    func sendHeld(alreadyHeld: Bool) {
+        if config.enabled || overclockOn { scheduleApply() }        // that session carries them too
+        else if !heldAlone { releaseHeldAlone() }                   // nothing left to hold
+        else if alreadyHeld, config.session != nil, !fanSessionStarting { scheduleApply() }
+        else { startHeldAlone() }
+    }
+
+    /// Custom chosen while "Limit performance" is off: the fans or the GPU memory get a session of their own.
+    private func startHeldAlone() {
+        guard helperReachable else { config.clearHeldRequests(); return }
         guard !fanSessionStarting else { return }               // the request under way sends the newest speeds
         fanSessionStarting = true
         applying = true
@@ -227,17 +235,17 @@ extension AppModel {
             guard let self else { return }
             self.fanSessionStarting = false
             // Auto or "Limit performance" was chosen meanwhile: that choice already did its own work.
-            guard gen != 0, self.fanCustom, !self.config.enabled else {
+            guard gen != 0, self.heldAlone, !self.config.enabled else {
                 self.applying = false
-                if gen == 0 { self.config.clearFanRequest() }
+                if gen == 0 { self.config.clearHeldRequests() }
                 self.refreshStatus(); return
             }
             self.config.session = gen
             self.applyNow()
         }
     }
-    /// Auto chosen while only the fans were held: give them back and end the session.
-    private func releaseFansAlone() {
+    /// Auto chosen and nothing else is held: give everything back and end the session.
+    private func releaseHeldAlone() {
         applyWork?.cancel(); applyWork = nil
         config.session = nil
         guard helperReachable else { return }

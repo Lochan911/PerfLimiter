@@ -90,10 +90,11 @@ private final class IOReportSampler {
     private var last: CFDictionary?
     private var lastTime = Date()
     /// Frequency tables (MHz) for P cluster, E cluster, GPU, read from the device tree.
-    private let pFreqs: [Double], eFreqs: [Double], gFreqs: [Double]
+    private let pFreqs: [Double], eFreqs: [Double], mFreqs: [Double], gFreqs: [Double]
 
     init() {
-        (eFreqs, pFreqs, gFreqs) = IOReportSampler.loadFrequencyTables()
+        let t = ChipClocks.tables
+        eFreqs = t.efficient; mFreqs = t.middle; pFreqs = t.fast; gFreqs = t.gpu
         guard let copy = IOR.copy, let merge = IOR.merge, let createSub = IOR.createSub,
               let energy = copy("Energy Model" as CFString, nil, 0, 0, 0)?.takeRetainedValue() else { return }
         Self.keepOnlyUsed(energy)
@@ -105,14 +106,13 @@ private final class IOReportSampler {
         channels = subbed?.takeRetainedValue()
     }
 
-    /// The energy counters `fill` reads.
-    private static let usedEnergy: Set<String> = ["CPU Energy", "GPU Energy", "ANE", "DRAM"]
     /// The group holds hundreds of counters (328 on an M4 Max) and every one is copied and
     /// compared on each reading. Subscribe only to the ones that are used.
     private static func keepOnlyUsed(_ energy: CFMutableDictionary) {
         let d = energy as NSMutableDictionary
         guard let all = d["IOReportChannels"] as? [NSDictionary] else { return }
-        let used = all.filter { usedEnergy.contains((IOR.name?($0 as CFDictionary)?.takeUnretainedValue() as String?) ?? "") }
+        func name(_ c: NSDictionary) -> String { (IOR.name?(c as CFDictionary)?.takeUnretainedValue() as String?) ?? "" }
+        let wanted = CounterNames.used(all.map(name)), used = all.filter { wanted.contains(name($0)) }
         if !used.isEmpty { d["IOReportChannels"] = NSMutableArray(array: used) }
     }
 
@@ -127,6 +127,7 @@ private final class IOReportSampler {
         let dt = max(t.timeIntervalSince(lastTime), 0.05)
         var cpuJ = 0.0, gpuJ = 0.0, aneJ = 0.0, dramJ = 0.0
         var pRes = [Double](repeating: 0, count: pFreqs.count), eRes = [Double](repeating: 0, count: eFreqs.count)
+        var mRes = [Double](repeating: 0, count: mFreqs.count)
         var gRes = [Double](repeating: 0, count: gFreqs.count)
         for c in list {
             let cf = c as CFDictionary
@@ -136,12 +137,12 @@ private final class IOReportSampler {
                 let unit = IOR.unit?(cf)?.takeUnretainedValue() as String? ?? "mJ"
                 let v = Double(IOR.intValue?(cf, 0) ?? 0)
                 let j: Double = unit == "nJ" ? v / 1e9 : unit == "uJ" ? v / 1e6 : v / 1e3
-                switch name {
-                case "CPU Energy": cpuJ += j
-                case "GPU Energy": gpuJ += j
-                case "ANE": aneJ += j
-                case "DRAM": dramJ += j
-                default: break
+                switch CounterNames.energy(name) {
+                case .cpu: cpuJ += j
+                case .gpu: gpuJ += j
+                case .ane: aneJ += j
+                case .dram: dramJ += j
+                case nil: break
                 }
             } else if group == "CPU Stats" || group == "GPU Stats" {
                 // Residency per performance state; state 0 is idle/off, then DVFS states.
@@ -154,10 +155,13 @@ private final class IOReportSampler {
                 }
                 if group == "GPU Stats", name == "GPUPH" {
                     for i in 0..<min(res.count, gRes.count) { gRes[i] += res[i] }
-                } else if name.hasPrefix("PCPU") {
-                    for i in 0..<min(res.count, pRes.count) { pRes[i] += res[i] }
-                } else if name.hasPrefix("ECPU") {
-                    for i in 0..<min(res.count, eRes.count) { eRes[i] += res[i] }
+                } else if group == "CPU Stats" {
+                    switch CounterNames.tier(name) {
+                    case .fast: for i in 0..<min(res.count, pRes.count) { pRes[i] += res[i] }
+                    case .middle: for i in 0..<min(res.count, mRes.count) { mRes[i] += res[i] }
+                    case .efficient: for i in 0..<min(res.count, eRes.count) { eRes[i] += res[i] }
+                    case nil: break
+                    }
                 }
             }
         }
@@ -166,7 +170,8 @@ private final class IOReportSampler {
         s.anePowerW = aneJ / dt
         s.dramPowerW = dramJ / dt
         s.pClusterMHz = Self.weighted(pRes, pFreqs)
-        s.eClusterMHz = Self.weighted(eRes, eFreqs)
+        // The slower cores: efficiency cores, or the middle kind on chips without them.
+        s.eClusterMHz = eFreqs.isEmpty ? Self.weighted(mRes, mFreqs) : Self.weighted(eRes, eFreqs)
         s.gpuMHz = Self.weighted(gRes, gFreqs)
     }
 
@@ -178,44 +183,26 @@ private final class IOReportSampler {
         return sum / total
     }
 
-    /// Reads voltage-states tables from the "pmgr" device-tree node (frequency in Hz, 32-bit LE pairs).
-    fileprivate static func loadFrequencyTables() -> ([Double], [Double], [Double]) {
-        var e = [Double](), p = [Double](), g = [Double]()
-        var it: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceNameMatching("pmgr"), &it) == KERN_SUCCESS else { return (e, p, g) }
-        defer { IOObjectRelease(it) }
-        while case let entry = IOIteratorNext(it), entry != 0 {
-            defer { IOObjectRelease(entry) }
-            func table(_ key: String) -> [Double] {
-                guard let data = IORegistryEntryCreateCFProperty(entry, key as CFString, nil, 0)?.takeRetainedValue() as? Data else { return [] }
-                var out = [Double]()
-                data.withUnsafeBytes { raw in
-                    let n = raw.count / 8
-                    for i in 0..<n {
-                        let f = raw.loadUnaligned(fromByteOffset: i * 8, as: UInt32.self)
-                        if f > 0 { out.append(Double(f) / 1e6) }
-                    }
-                }
-                // Newer chips store kHz in this table; normalise to MHz.
-                if let mx = out.max(), mx < 10 { out = out.map { $0 * 1000 } }
-                return out
-            }
-            // Key names differ between generations (M1/M2 lack the "-sram" variants).
-            for k in ["voltage-states1-sram", "voltage-states1"] where e.isEmpty { e = table(k) }
-            for k in ["voltage-states5-sram", "voltage-states5"] where p.isEmpty { p = table(k) }
-            for k in ["voltage-states9", "voltage-states9-sram"] where g.isEmpty { g = table(k) }
-        }
-        return (e, p, g)
-    }
 }
 
 /// The highest clocks Apple built into this Mac's chip, from its own frequency tables. No app can
 /// go above them: the tables and the voltages belong to signed firmware.
 public enum ChipClocks {
-    public static let maxMHz: (performance: Double, efficiency: Double, gpu: Double) = {
-        let (e, p, g) = IOReportSampler.loadFrequencyTables()
-        return (p.max() ?? 0, e.max() ?? 0, g.max() ?? 0)
+    static let tables: ClockTables = {
+        for node in ["pmgr", "pmgr-child"] {                 // the second name is used by newer chips
+            var it: io_iterator_t = 0
+            guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceNameMatching(node), &it) == KERN_SUCCESS else { continue }
+            defer { IOObjectRelease(it) }
+            while case let entry = IOIteratorNext(it), entry != 0 {
+                defer { IOObjectRelease(entry) }
+                let t = ClockTables { IORegistryEntryCreateCFProperty(entry, $0 as CFString, nil, 0)?.takeRetainedValue() as? Data }
+                if !t.fast.isEmpty { return t }
+            }
+        }
+        return ClockTables()
     }()
+    public static let maxMHz: (performance: Double, efficiency: Double, gpu: Double) =
+        (tables.fast.max() ?? 0, tables.efficient.max() ?? tables.middle.max() ?? 0, tables.gpu.max() ?? 0)
 }
 
 // MARK: - Temperatures (IOHIDEventSystem)
@@ -242,6 +229,7 @@ public final class TemperatureProbe {
 private final class TempReader {
     private var services: [AnyObject] = []
     private var client: AnyObject?
+    private var smcKeys: [String] = []
     init() {
         guard let c = IOHIDEventSystemClientCreate(kCFAllocatorDefault)?.takeRetainedValue() else { return }
         client = c
@@ -249,8 +237,10 @@ private final class TempReader {
         let all = (IOHIDEventSystemClientCopyServices(c)?.takeRetainedValue() as? [AnyObject]) ?? []
         services = all.filter {
             let n = IOHIDServiceClientCopyProperty($0, "Product" as CFString)?.takeRetainedValue() as? String ?? ""
-            return n.contains("tdie")
+            return n.contains("tdie") || ["pACC MTR Temp", "eACC MTR Temp", "GPU MTR Temp"].contains { n.hasPrefix($0) }
         }
+        // Some Macs list no chip sensor there but have them in the system management controller.
+        if services.isEmpty { smcKeys = SMC.shared.keys { k in ["Tp", "Te", "Tg"].contains { k.hasPrefix($0) } } }
     }
     func read() -> (avg: Double, max: Double) {
         var vals = [Double]()
@@ -260,6 +250,7 @@ private final class TempReader {
                 if v > 0, v < 150 { vals.append(v) }
             }
         }
+        for k in smcKeys { if let v = SMC.shared.float(k), v > 10, v < 150 { vals.append(v) } }
         guard !vals.isEmpty else { return (0, 0) }
         return (vals.reduce(0, +) / Double(vals.count), vals.max() ?? 0)
     }

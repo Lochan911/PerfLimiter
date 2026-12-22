@@ -34,6 +34,8 @@ and monitors Apple Silicon performance, with one switch back to macOS. Tested on
 - **Optimize (optional):** turns down the controls you tick (GPU limit, display brightness, Low Power Mode) step by step as the battery runs down. On battery only, and off until you start it.
 - **Battery, history and hardware pages:** battery health facts, a 70 % charge reminder (a notification, not a charge limit), up to 7 days of local history, and a list of every device the Mac reports.
 - **Fan speed:** Auto (macOS) or Custom: hold the fans at a speed you choose, one for all or one per fan, with or without the CPU and GPU limits. macOS takes the fans back on Quit, a crash, sleep, a hot chip (95 °C), macOS thermal pressure, or when the temperature cannot be read.
+- **GPU memory for AI models:** choose how many GB the GPU may use, so a large language model fits completely. **Settings → AI models** estimates whether your model fits and sets the size with one click: [docs/ai-models.md](docs/ai-models.md).
+- **Check this Mac:** one button tests every control for real on your Mac, measures the effect and tells you what works and what does not.
 - **Overclock (optional, warns first):** High Power Mode where macOS offers it, full fan speed, and a higher GPU memory limit for big AI models. It helps a Mac hold its speed under long, heavy load. It is not a true overclock: Apple's top clocks stay. Details and sources: [docs/overclock.md](docs/overclock.md).
 - **Extra brightness (optional, warns first):** on XDR screens, ordinary windows can use part of the brightness kept for HDR video.
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
@@ -76,6 +78,7 @@ The full table, with what was checked on which Mac and what each word in the app
 | **CPU: efficiency cores** | **Real** (only for the throttled apps) | At ≤ 30 % the throttled apps get Darwin background priority, which keeps them on the efficiency cores. |
 | **CPU: budget** | **Approximate** | Apple Silicon has no CPU clock or power cap that a third-party app can set. The CPU level is enforced as a CPU-time budget (*N %* of all cores). Apps that use more than their share are paused (SIGSTOP) and resumed (SIGCONT) within every 100 ms slice, the same way `cputhrottle` works. Total CPU usage follows the slider. Throttled apps stutter instead of running at a lower clock. |
 | **Fan speed** | **Real**, one Mac tested | A fixed speed per fan through the SMC (unlock, forced mode, target), clamped to the range the Mac reports and read back. It is its own control: **Custom** holds the speed with or without **Limit performance**, and **Auto** gives the fans back. Both fans are always held together. Tested on the real fans of one Mac (Mac16,5): taking the fans takes about 10 s (macOS needs that long to let go), a new speed is reached in 2 to 3 s, the hand-back takes about 3 s. It starts only when the chip temperature can be read and is below 85 °C, and hands the fans back at 95 °C, on macOS thermal pressure, before sleep, on Quit or a crash, or if the temperature can no longer be read; after a hand-back the fans stay on Auto until you choose Custom again (also after a restart). Those temperature rules are tested with a simulated controller, not on a hot chip. The numbers are PerfLimiter's own conservative limits, not a safety guarantee for any Mac. The SMC keys are undocumented; if a Mac's controller refuses, PerfLimiter says so and leaves the fans with macOS. |
+| **GPU memory** | **Real**, one Mac tested | The kernel setting `iogpu.wired_limit_mb` (undocumented): a ceiling for the memory the GPU may use, not a reservation and not a speed. Programs started afterwards see it. Given back on Auto, Quit or a crash. |
 | **Overclock** | **Real**, one Mac tested | `pmset powermode 2` where `pmset -g cap` lists High Power Mode, otherwise Low Power Mode off; optionally the fans at their own maximum and a higher `iogpu.wired_limit_mb` (undocumented). Clocks and voltages are Apple's and stay as they are. Everything is given back on Off, Quit, a crash or critical heat. |
 | **Extra brightness** | **Real**, one Mac tested | HDR content in a tiny window plus a scaled colour table, never above the headroom macOS reports. XDR screens only. |
 | **Display brightness ceiling** | **Experimental** | Built-in display only, through Apple's private DisplayServices. Any later brightness change, yours or automatic, makes PerfLimiter let go. |
@@ -139,6 +142,7 @@ plctl fans                         # fan speeds and range (read-only)
 plctl fan 3000                     # hold every fan at 3000 RPM (the CPU and GPU limits are not touched)
 plctl fan 2400,3600                # one speed per fan
 plctl fan auto                     # give the fans back to macOS
+plctl gpu-memory 40                # let the GPU use up to 40 GB (auto = macOS decides, info = what is possible)
 plctl battery                      # charge, capacity, cycles, condition (read-only)
 ```
 
@@ -151,13 +155,14 @@ whether a Neural Engine exists, and which SMC power sensors and fans exist. Then
 - **GPU slider** appears only if the GPU driver accepts a power target; otherwise the GPU is shown read-only.
 - **GPU 100 %** starts at about 1.7 W per GPU core (68 W for 40 cores, 14 W for 8 cores). **Calibrate** measures the real value.
 - **Neural Engine** card appears only if the Mac has one (read-only).
-- **Frequency tables** fall back to the older device-tree key names used by M1/M2.
+- **Names that differ between chips** are handled: the two halves of an Ultra, the core kinds of the M5 family, clock tables in Hz or kHz, the M5 fan controller, and the other name of the Low Power setting. This follows what the open-source projects [macmon](https://github.com/vladkens/macmon) and [Stats](https://github.com/exelban/stats) document and is tested with simulated Macs, not on real ones.
+- **GPU memory** sizes follow the memory of your Mac.
 - **Fans, battery and whole-Mac power** appear only where the Mac has them (a MacBook Air has no fan).
 
 | Mac | Status |
 |---|---|
 | M4 Max, macOS 27.3 | **Measured** (all results above) |
-| Other M1 – M5 chips, macOS 14 or later | **Not tested.** The app adapts to the hardware it finds, but nothing has been run or measured on these Macs yet. [Share your results](../../issues/new?template=mac_results.yml). |
+| Other M1 – M5 chips, macOS 14 or later | **Not tested.** The app adapts to the hardware it finds, but nothing has been run or measured on these Macs yet. Press **Settings → Check → Check now** to see what works on yours, and please [share the result](../../issues/new?template=mac_results.yml). |
 | Intel Macs | Not supported |
 
 ## Monitoring
@@ -302,7 +307,7 @@ Logs: `/Library/Logs/PerfLimiter-helper.log`.
 ## Contributing
 
 Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md). Results from other M-series Macs are especially useful:
+[Code of Conduct](CODE_OF_CONDUCT.md). Results from other M-series Macs are especially useful (Settings → Check, one button):
 open a [Results from my Mac](../../issues/new?template=mac_results.yml) issue. Questions go to
 [Discussions](../../discussions). Report security problems privately as described in
 [SECURITY.md](SECURITY.md).
@@ -314,8 +319,8 @@ Every push and pull request is built by CI; releases are built and checksummed b
 
 PerfLimiter uses undocumented Apple interfaces (the GPU driver's power target, IOReport, SMC).
 A future macOS update may change or remove them; the app then shows the control as unavailable.
-It cannot push the chip past Apple's own top clocks. Two optional switches do go beyond macOS's defaults, each behind
-a warning: **Overclock** (High Power Mode, full fan speed, a higher GPU memory limit) and **Extra brightness**. Use it at your own risk.
+It cannot push the chip past Apple's own top clocks. Optional controls do go beyond macOS's defaults. Two are behind
+a warning: **Overclock** (High Power Mode, full fan speed, a higher GPU memory limit) and **Extra brightness**. A GPU memory size above macOS's own is a third, and the app warns when little is left. Use it at your own risk.
 
 ## License
 

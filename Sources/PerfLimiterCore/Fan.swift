@@ -41,12 +41,21 @@ public final class FanDriver {
     public var shouldAbort: (() -> Bool)?
     public init(bus: FanBus) { self.bus = bus }
 
+    /// The key that holds fan `i`'s mode. M1–M4 write it "F0Md"; the M5 writes it "F0md".
+    private lazy var lowercaseMode = bus.number("F0md") != nil
+    func modeKey(_ i: Int) -> String { lowercaseMode ? "F\(i)md" : "F\(i)Md" }
+    /// M1–M4 need an unlock before a fan can be forced. The M5 has no such key: its mode is
+    /// written directly, and each fan is given back by itself.
+    private var hasUnlock: Bool { bus.number("Ftst") != nil }
+    /// What to write to give fan `i` back, where that is done by writing the mode.
+    private func automaticMode(_ i: Int) -> Double? { originalMode[i] ?? (hasUnlock ? nil : 0) }
+
     /// The immediate part of handing every fan back: closes the unlock without waiting for the
     /// controller to follow (about 2.5 s on the measured Mac). `setAutomatic` verifies it later.
     public func requestAutomaticAll() {
         handBackRequested = true
-        for i in 0..<count where bus.number("F\(i)Md") == Self.manualMode {
-            if let o = originalMode[i] { _ = bus.write("F\(i)Md", o) }
+        for i in 0..<count where bus.number(modeKey(i)) == Self.manualMode {
+            if let o = automaticMode(i) { _ = bus.write(modeKey(i), o) }
         }
         if bus.number("Ftst") != nil { _ = bus.write("Ftst", 0) }
     }
@@ -60,7 +69,7 @@ public final class FanDriver {
 
     public func info(_ i: Int) -> FanInfo? {
         guard i >= 0, i < count, let mn = bus.number("F\(i)Mn"), let mx = bus.number("F\(i)Mx"), mx > mn, mn >= 0,
-              let mode = bus.number("F\(i)Md") else { return nil }
+              let mode = bus.number(modeKey(i)) else { return nil }
         if mode != Self.manualMode, originalMode[i] == nil { originalMode[i] = mode }
         return FanInfo(index: i, minRPM: mn, maxRPM: mx, actualRPM: max(0, bus.number("F\(i)Ac") ?? 0),
                        targetRPM: bus.number("F\(i)Tg") ?? 0, mode: mode)
@@ -78,7 +87,7 @@ public final class FanDriver {
         guard let f = info(i) else { throw ControlError.unavailable("This Mac does not report fan \(i + 1) as controllable.") }
         let target = Self.clamp(rpm, f)
         handBackRequested = false
-        var manual = bus.number("F\(i)Md") == Self.manualMode
+        var manual = bus.number(modeKey(i)) == Self.manualMode
         if !manual {
             if let t = bus.number("Ftst"), t != 1 { _ = bus.write("Ftst", 1) }
             var tries = 0
@@ -87,8 +96,8 @@ public final class FanDriver {
                     relockIfUnused(force: true)
                     throw ControlError.writeFailed("Stopped waiting for the fan controller because PerfLimiter was switched off.")
                 }
-                _ = bus.write("F\(i)Md", Self.manualMode)
-                manual = bus.number("F\(i)Md") == Self.manualMode
+                _ = bus.write(modeKey(i), Self.manualMode)
+                manual = bus.number(modeKey(i)) == Self.manualMode
                 if !manual { bus.pause(0.25) }
                 tries += 1
             }
@@ -112,11 +121,11 @@ public final class FanDriver {
     /// PerfLimiter always switches all fans together, so that is the same thing.
     public func setAutomatic(_ i: Int) throws {
         guard i >= 0, i < count else { return }
-        func isAuto() -> Bool { bus.number("F\(i)Md").map { $0 != Self.manualMode } ?? false }
+        func isAuto() -> Bool { bus.number(modeKey(i)).map { $0 != Self.manualMode } ?? false }
         if isAuto() { relockIfUnused(); return }
         handBackRequested = true
-        if let o = originalMode[i] { _ = bus.write("F\(i)Md", o) }       // works on some firmware; harmless where refused
-        if !isAuto() { _ = bus.write("Ftst", 0) }
+        if let o = automaticMode(i) { _ = bus.write(modeKey(i), o) }     // works on some firmware; harmless where refused
+        if !isAuto(), hasUnlock { _ = bus.write("Ftst", 0) }
         var waited = 0
         while !isAuto(), waited < 32 { bus.pause(0.25); waited += 1 }
         guard isAuto() else { throw ControlError.writeFailed("Fan \(i + 1) is still at a fixed speed; macOS has not taken it back.") }
@@ -125,7 +134,7 @@ public final class FanDriver {
 
     /// Closes the unlock once no fan is forced any more, so macOS is fully in charge again.
     private func relockIfUnused(force: Bool = false) {
-        let anyManual = (0..<count).contains { bus.number("F\($0)Md") == Self.manualMode }
+        let anyManual = (0..<count).contains { bus.number(modeKey($0)) == Self.manualMode }
         if !anyManual, let t = bus.number("Ftst"), t != 0 || force { _ = bus.write("Ftst", 0) }
     }
 }
@@ -213,9 +222,16 @@ public final class FakeFanBus: FanBus {
     public private(set) var pauses = 0
     private var unlockAt: Int?
     private var reclaimAt: Int?
-    public init(fans: Int = 2, min: Double = 1350, max: Double = 5777) {
+    /// An M5: lowercase mode keys, no unlock, every fan accepts any mode at once.
+    private let m5: Bool
+    public init(fans: Int = 2, min: Double = 1350, max: Double = 5777, m5: Bool = false) {
+        self.m5 = m5
         values = ["FNum": Double(fans), "Ftst": 0]
         for i in 0..<fans { values["F\(i)Mn"] = min; values["F\(i)Mx"] = max; values["F\(i)Ac"] = 0; values["F\(i)Tg"] = 0; values["F\(i)Md"] = 3 }
+        if m5 {
+            values["Ftst"] = nil
+            for i in 0..<fans { values["F\(i)Md"] = nil; values["F\(i)md"] = 0 }
+        }
     }
     private func settle() {
         if let u = unlockAt, pauses >= u, !refuseManual {
@@ -234,6 +250,11 @@ public final class FakeFanBus: FanBus {
         settle()
         writes.append("\(key)=\(Int(value))")
         guard values[key] != nil else { return false }
+        if m5, key.hasSuffix("md") {
+            if value == 1, refuseManual { return false }
+            if value != 1, stuckManual { return false }
+            values[key] = value; return true
+        }
         if key == "Ftst" {
             if value == 1 { if values["Ftst"] != 1, unlockAt == nil { unlockAt = pauses + pollsUntilUnlocked }; reclaimAt = nil }
             else { values["Ftst"] = 0; unlockAt = nil; reclaimAt = pauses + pollsUntilReclaimed }
@@ -246,7 +267,7 @@ public final class FakeFanBus: FanBus {
         }
         if key.hasSuffix("Tg") {
             let fan = String(key.prefix(2))
-            guard values[fan + "Md"] == 1 else { return false }
+            guard values[fan + (m5 ? "md" : "Md")] == 1 else { return false }
             if let i = Int(fan.dropFirst()), refuseTargetFor.contains(i) { return false }
             values[key] = value; values[fan + "Ac"] = value; return true
         }
