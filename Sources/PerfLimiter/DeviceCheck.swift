@@ -144,13 +144,27 @@ final class DeviceCheck: ObservableObject {
 
     private func cpu(_ m: AppModel, _ send: ((inout LimitConfig) -> Void) async -> HelperStatus?) async {
         set("cpu", .running, "Every core busy, first free, then limited to 40 %…")
-        let load = Self.tool(["burn", "12"]); load.standardOutput = FileHandle.nullDevice
-        guard (try? load.run()) != nil else { set("cpu", .partly, "The test load did not start."); return }
-        defer { load.terminate() }
+        // The limit never pauses PerfLimiter's own programs or those of macOS, so neither can be the load.
+        // A copy under another name, outside the app, is treated like any app a person installed.
+        // It ends by itself after 12 seconds, whatever happens here.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("perflimiter-check-\(UUID().uuidString)")
+        let copy = folder.appendingPathComponent("TestLoad"), load = Process()
+        defer {
+            if load.isRunning { kill(load.processIdentifier, SIGKILL) }      // also ends it while it is paused
+            try? FileManager.default.removeItem(at: folder)
+        }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/plctl")).write(to: copy)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: copy.path)
+            load.executableURL = copy; load.arguments = ["burn", "12"]
+            load.standardOutput = FileHandle.nullDevice; load.standardError = FileHandle.nullDevice
+            try load.run()
+        } catch { set("cpu", .partly, "The test load did not start."); return }
         let free = await mean(m, seconds: 4, skip: 1) { $0.cpuUsage }
         _ = await send { $0.cpuLevel = 40 }
         let limited = await mean(m, seconds: 6, skip: 2) { $0.cpuUsage }
-        set("cpu", free < 0.7 ? .partly : limited < 0.6 ? .works : .fails, String(format: "%.0f %% busy without a limit, %.0f %% when limited to 40 %%", free * 100, limited * 100))
+        set("cpu", free < 0.7 ? .partly : limited < 0.6 ? .works : .fails, String(format: "%.0f %% busy without a limit, %.0f %% when limited to 40 %%", free * 100, limited * 100) + (free < 0.7 ? "" : ". Programs of macOS itself are never slowed."))
         _ = await send { _ in }
     }
 

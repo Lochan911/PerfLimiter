@@ -148,7 +148,7 @@ struct AITab: View {
                 bar(r)
                 if model.gpuMemoryCustom {
                     HStack {
-                        GPUMemorySlider(range: r)
+                        GPUMemorySlider(range: r).labelsHidden()
                         Text("\((model.config.gpuMemoryMB ?? 0) / 1024) GB").monospacedDigit().frame(width: 60, alignment: .trailing)
                     }
                 }

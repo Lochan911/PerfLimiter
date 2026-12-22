@@ -15,7 +15,8 @@ import PerfLimiterShared
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let args = Array(CommandLine.arguments.dropFirst())
-let cmd = args.first ?? "status"
+// Asking for help never changes anything, whatever command it is added to.
+let cmd = args.contains("--help") || args.contains("-h") ? "help" : args.first ?? "status"
 
 func helper() -> PerfLimiterHelperProtocol {
     let c = NSXPCConnection(machServiceName: PL.machService, options: .privileged)
@@ -416,6 +417,10 @@ default:
                           the fans by themselves, with the CPU and GPU limits left as they are:
                           one speed for every fan, or one per fan in the order `plctl fans` lists
                           them; auto gives them back to macOS.
+      gpu-memory GB|auto|info [--minutes M]
+                          how much memory the GPU may use; info only shows what is possible.
+      overclock on|off|info
+                          High Power Mode, full fans and more GPU memory; info only shows what this Mac offers.
       off                 stop managing and give everything back to macOS
       retry               try again to put back a setting that could not be restored
 
