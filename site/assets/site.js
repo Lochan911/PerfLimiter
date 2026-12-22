@@ -47,7 +47,7 @@
     const d = new Date(iso);
     return isNaN(d) ? '' : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   };
-  const fmtMB = (bytes) => (bytes / 1048576).toFixed(1) + ' MB';
+  const fmtMB = (bytes) => (bytes / 1000000).toFixed(1) + ' MB';
   function fmtDuration(sec) {
     if (sec < 90) return nf(sec) + ' s';
     const m = Math.floor(sec / 60), s = Math.round(sec % 60);
@@ -74,7 +74,7 @@
         const date = fmtDate(latest.published_at);
         if (date) parts.push('released ' + date);
         if (dmg && dmg.size) parts.push('DMG ' + fmtMB(dmg.size));
-        meta.textContent = parts.join(' · ') + ' · Not notarized by Apple: see ';
+        meta.textContent = parts.join(' · ') + ' · Apple hasn’t notarized this app. See ';
         meta.append(h('a', { href: '#install', text: 'install steps' }), '.');
       }
     }
