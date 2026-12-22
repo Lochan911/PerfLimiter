@@ -44,23 +44,17 @@ enum PowerMode {
     /// Called after a change, so the next status shows the new mode at once.
     static func forgetCache() { cacheLock.lock(); cache = nil; cacheLock.unlock() }
     static func read() -> Values {
-        let out = run("/usr/bin/pmset", ["-g", "custom"])
-        var v = Values(), section = ""
-        for line in out.split(separator: "\n") {
-            let l = line.trimmingCharacters(in: .whitespaces)
-            if l.hasSuffix("Power:") { section = l; continue }
-            let parts = l.split(separator: " ", omittingEmptySubsequences: true)
-            if parts.count == 2, parts[0] == "powermode" || parts[0] == "lowpowermode", let n = Int(parts[1]) {
-                if section.hasPrefix("AC") { v.ac = n } else if section.hasPrefix("Battery") { v.battery = n }
-            }
-        }
-        return v
+        let c = PowerModes.parse(custom: run("/usr/bin/pmset", ["-g", "custom"]))
+        if let k = c.key { key = k }
+        return Values(ac: c.ac, battery: c.battery)
     }
+    /// The name this Mac uses for the setting, as it prints it: "powermode", or "lowpowermode" on Macs without High Power Mode.
+    private(set) static var key = "powermode"
     static let isSupported: Bool = { let v = read(); return v.ac != nil || v.battery != nil }()
 
     static func set(_ v: Values) {
-        if let ac = v.ac { _ = run("/usr/bin/pmset", ["-c", "powermode", String(ac)]) }
-        if let b = v.battery { _ = run("/usr/bin/pmset", ["-b", "powermode", String(b)]) }
+        if let ac = v.ac { _ = run("/usr/bin/pmset", ["-c", key, String(ac)]) }
+        if let b = v.battery { _ = run("/usr/bin/pmset", ["-b", key, String(b)]) }
     }
     static func setLow() {
         let cur = read()

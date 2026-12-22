@@ -27,7 +27,7 @@ extension AppModel {
         let c = ChipClocks.maxMHz
         return OverclockProfile(highPower: helperStatus?.highPowerSupported == true, fanMax: fans.map { Int($0.maxRPM.rounded(.down)) },
                                 cpuGHz: max(c.performance, c.efficiency) / 1000, gpuGHz: c.gpu / 1000,
-                                gpuMemoryMB: helperStatus?.gpuMemoryOfferMB, totalMemoryGB: chip.memoryGB)
+                                gpuMemoryMB: gpuMemoryCustom || (helperStatus?.gpuMemoryLimitMB ?? 0) > 0 ? nil : helperStatus?.gpuMemoryOfferMB, totalMemoryGB: chip.memoryGB)
     }
 
     /// The switch was moved. On only opens the warning; nothing changes before "Turn on".
@@ -47,7 +47,9 @@ extension AppModel {
         fansBeforeOverclock = (config.fanRPM, config.fanRPMs)
         config.automatic = nil
         config.overclock = true
-        config.gpuMemoryMB = moreGPUMemory ? helperStatus?.gpuMemoryOfferMB : nil
+        // A GPU memory size chosen by hand stays; the comfortable maximum is only the default.
+        gpuMemoryBeforeOverclock = config.gpuMemoryMB
+        if moreGPUMemory, let more = overclockProfile.gpuMemoryMB { config.gpuMemoryMB = more; gpuMemoryChangedAt = Date() }
         let top = overclockProfile.fanMax
         if fullFans, !top.isEmpty {
             config.clearFanRequest()
@@ -70,13 +72,13 @@ extension AppModel {
     func stopOverclock() {
         forgetOverclock()
         logEvent(.mode, "Overclock turned off — energy mode and fans are back as they were.")
-        if fanCustom, config.session != nil { applyWork?.cancel(); applyWork = nil; applyNow() } else { releaseNow() }
+        if heldAlone, config.session != nil { applyWork?.cancel(); applyWork = nil; applyNow() } else { releaseNow() }
     }
 
     /// Takes Overclock out of the request and puts the person's own fan choice back.
     func forgetOverclock() {
         guard overclockOn else { return }
-        config.overclock = nil; config.gpuMemoryMB = nil
+        config.overclock = nil; config.gpuMemoryMB = gpuMemoryBeforeOverclock; gpuMemoryBeforeOverclock = nil
         config.fanRPM = fansBeforeOverclock.one; config.fanRPMs = fansBeforeOverclock.each
         fansBeforeOverclock = (nil, nil)
     }

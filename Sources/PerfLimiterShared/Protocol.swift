@@ -7,7 +7,7 @@ public enum PL {
     public static let machService = "com.perflimiter.helper"
     public static let appBundleID = "com.perflimiter.app"
     public static let ctlIdentifier = "com.perflimiter.plctl"
-    public static let helperVersion = "2.2.1"
+    public static let helperVersion = "2.3.0"
     public static let helperPath = "/Library/PrivilegedHelperTools/com.perflimiter.helper"
     public static let daemonPlistPath = "/Library/LaunchDaemons/com.perflimiter.helper.plist"
     public static let stateDir = "/Library/Application Support/PerfLimiter"
@@ -70,8 +70,9 @@ public struct LimitConfig: Codable, Sendable, Equatable {
     /// It is not a real overclock: clocks and power stay inside Apple's own limits. Like a fixed
     /// fan speed it needs a session and is never started from a stored setting.
     public var overclock: Bool? = nil
-    /// Part of Overclock: how much memory the GPU may use, in MB (nil = macOS decides). The helper
-    /// never sets more than `HelperStatus.gpuMemoryOfferMB`.
+    /// How much memory the GPU may use, in MB (nil = macOS decides). Its own control: it is held with
+    /// or without the limits and Overclock by a helper that reports `gpuMemoryRange`, and always kept
+    /// inside that range. Like the fans it needs a session and never comes back from a stored setting.
     public var gpuMemoryMB: Int? = nil
     public init() {}
 
@@ -88,8 +89,8 @@ public struct LimitConfig: Codable, Sendable, Equatable {
         return fanRPM.map { Array(repeating: $0, count: count) }
     }
     public mutating func clearFanRequest() { fanRPM = nil; fanRPMs = nil }
-    /// PerfLimiter has something to hold: the CPU and GPU limits, a fixed fan speed, or Overclock.
-    public var wantsManaging: Bool { enabled || wantsFixedFans || wantsOverclock }
+    /// PerfLimiter has something to hold: the CPU and GPU limits, a fixed fan speed, the GPU memory, or Overclock.
+    public var wantsManaging: Bool { enabled || wantsFixedFans || wantsOverclock || gpuMemoryMB != nil }
 
     public var effectiveCPU: Int { cpuLevel }
     public var effectiveGPU: Int { linked ? cpuLevel : gpuLevel }
@@ -144,7 +145,11 @@ public struct HelperStatus: Codable, Sendable, Equatable {
     public var highPowerSupported: Bool? = nil
     /// macOS is set to High Power Mode right now, for either power source (whoever set it).
     public var highPowerMode: Bool? = nil
-    /// The most GPU memory PerfLimiter offers on this Mac, in MB (nil = not offered).
+    /// The GPU memory choices on this Mac (nil from older helpers, or when macOS has no such setting).
+    public var gpuMemoryRange: GPUMemoryRange? = nil
+    /// The setting right now: 0 = macOS decides.
+    public var gpuMemoryLimitMB: Int? = nil
+    /// The comfortable maximum where it is more than macOS allows, in MB (nil = not offered with Overclock).
     public var gpuMemoryOfferMB: Int? = nil
     public init() {}
     public var restorePending: [FieldStatus] { (fields ?? []).filter { $0.state == .restorePending } }

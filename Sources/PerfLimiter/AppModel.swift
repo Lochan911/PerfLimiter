@@ -80,9 +80,17 @@ final class AppModel: ObservableObject {
     /// The warning in front of Overclock is open.
     @Published var overclockAsking = false
     let extraBrightness = ExtraBrightness()
-    private var boostSink: AnyCancellable?
+    let deviceCheck = DeviceCheck()
+    let aiPage = AIPage()
+    private var boostSink: AnyCancellable?, checkSink: AnyCancellable?
     /// The fan choice to go back to when Overclock ends.
     var fansBeforeOverclock: (one: Int?, each: [Int]?) = (nil, nil)
+    var gpuMemoryBeforeOverclock: Int?
+    /// When the GPU memory setting last changed: programs older than this still see the old value.
+    @Published var gpuMemoryChangedAt: Date?
+    var gpuMemoryNote: DispatchWorkItem?
+    /// The hardware check is running: it drives the helper by itself, so nothing here interferes.
+    @Published var checking = false
     /// What the menu bar shows while limits are off: "icon", "cpu" or "cpugpu".
     /// The "Buy me a beer" button in the menu-bar window. Turning it off is permanent until turned back on.
     @Published var showSupportButton = UserDefaults.standard.object(forKey: "showSupportButton") as? Bool ?? true {
@@ -220,6 +228,7 @@ final class AppModel: ObservableObject {
         extraBrightness.log = { [weak self] in self?.logEvent(.mode, $0) }
         extraBrightness.recover()
         boostSink = extraBrightness.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+        checkSink = deviceCheck.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         FanCheck.start(self)        // developer self-test; does nothing unless PERFLIMITER_FANCHECK is set
         if Self.measureMode, ProcessInfo.processInfo.environment["PERFLIMITER_OPEN"] == "panel" {
             // The real panel only opens for a real click (macOS 27 ignores a simulated one), so the
@@ -300,7 +309,7 @@ final class AppModel: ObservableObject {
         // helper checks its own limits, temperature and authorization by itself.
         let watching = panelVisible || settingsVisible
         if sec % 3 == 0 { observeUserControls() }
-        if sec % ((watching || config.enabled || optimizeOn || fanCustom || overclockOn) ? 3 : 12) == 0 { refreshStatus() }
+        if sec % ((watching || config.enabled || optimizeOn || heldAlone || overclockOn) ? 3 : 12) == 0 { refreshStatus() }
         if fansOnScreen, sec % 3 == 0 { refreshFans() }
         gpuBusySeconds = sample.gpuUsage > 0.5 ? min(gpuBusySeconds + 1, 600) : 0
         if sec % 15 == 0 || (optimizeOn && sec % 5 == 0) { refreshBattery(); optimizeTick() }
@@ -333,6 +342,7 @@ final class AppModel: ObservableObject {
         // A fixed fan speed held with the limits off still shows in the menu bar: PerfLimiter
         // is changing something.
         if !config.enabled, fanCustom, fansAloneAvailable, helperReachable { c.symbol = "fan" }
+        else if !config.enabled, gpuMemoryCustom, helperReachable { c.symbol = "memorychip.fill" }
         if overclockOn, helperReachable { c.symbol = "flame.fill" }
         if menuBar.content != c { menuBar.content = c }
     }
@@ -367,6 +377,7 @@ final class AppModel: ObservableObject {
             guard let self, let s else { return }
             if self.helperStatus != s { self.helperStatus = s }
             if !self.helperReachable { self.helperReachable = true }
+            if self.checking { return }
             if !self.syncedFromHelper || !self.applying && self.applyWork == nil {
                 // Adopt the helper's truth unless the user is mid-edit.
                 if self.syncedFromHelper, self.config.enabled, !s.config.enabled, !s.lastEvent.isEmpty {
@@ -376,7 +387,7 @@ final class AppModel: ObservableObject {
                     self.logEvent(.change, "The fans are back with macOS: " + s.lastEvent)
                 }
                 if self.syncedFromHelper, self.overclockOn, !s.config.wantsOverclock {
-                    self.fansBeforeOverclock = (nil, nil)
+                    self.fansBeforeOverclock = (nil, nil); self.gpuMemoryBeforeOverclock = nil
                     self.logEvent(.change, "Overclock ended: " + s.lastEvent)
                 }
                 if !self.syncedFromHelper || self.config != s.config { self.config = s.config }
@@ -386,7 +397,7 @@ final class AppModel: ObservableObject {
                     self.syncUserControls()
                     self.restoreManualSlidersIfNeeded()
                 }
-                self.syncedFromHelper = true
+                if !self.syncedFromHelper { self.syncedFromHelper = true; self.restoreGPUMemoryAtLaunch() }
             }
         }
     }
@@ -409,10 +420,10 @@ final class AppModel: ObservableObject {
             endOptimize()
             // The fans are their own control: a fixed speed chosen by hand stays when the CPU and
             // GPU limits are switched off, and the panel keeps showing it. Fans → Auto gives them back.
-            guard fanCustom, fansAloneAvailable, helperReachable, config.session != nil else {
+            guard heldAlone, helperReachable, config.session != nil else {
                 logEvent(.mode, "Turned off — PerfLimiter handed back everything it had changed."); releaseNow(); return
             }
-            logEvent(.mode, "Limits turned off — CPU and GPU are back with macOS. The fixed fan speed stays until you set the fans to Auto.")
+            logEvent(.mode, "Limits turned off — CPU and GPU are back with macOS. What you set to Custom (\(fanCustom ? "fans" : "")\(fanCustom && gpuMemoryCustom ? ", " : "")\(gpuMemoryCustom ? "GPU memory" : "")) stays until you set it to Auto.")
             applyWork?.cancel(); applyWork = nil
             restoreUserControls(reason: "off")
             if !restoreManualSlidersIfNeeded() { applyNow() }

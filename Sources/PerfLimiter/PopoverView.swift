@@ -35,8 +35,12 @@ struct PopoverView: View {
                 installCard.transition(.move(edge: .top).combined(with: .opacity))
             }
             if let t = model.reminderText { ReminderBanner(text: t) }
-            controls
-            boosts
+            if model.checking { Label("Checking this Mac… (Settings → Check)", systemImage: "checkmark.seal").font(.system(size: 11)).foregroundStyle(.secondary) }
+            Group {
+                controls
+                boosts
+            }
+            .disabled(model.checking)
             // The warning takes the graphs' place, so the panel still fits a small screen.
             if !model.overclockAsking && !model.extraBrightness.asking { graphs }
             footerStats
@@ -172,6 +176,10 @@ struct PopoverView: View {
                     Divider().opacity(0.5)
                     FanPanelRow()
                 }
+                if model.gpuMemoryRange != nil {
+                    Divider().opacity(0.5)
+                    GPUMemoryPanelRow()
+                }
                 if model.chip.hasNeuralEngine {
                     readOnlyRow("brain", Palette.ane, "Neural Engine", "No limit possible",
                                 "macOS offers no way to limit the Neural Engine. Its usage is shown below, read-only.")
@@ -213,7 +221,7 @@ struct PopoverView: View {
         return VStack(spacing: 8) {
             MetricCard(title: "CPU", symbol: "cpu", color: Palette.cpu, usage: s.cpuUsage, history: model.cpuHistory.values,
                        power: s.cpuPowerW > 0 ? (s.cpuPowerEstimated ? "≈ " : "") + s.cpuPowerW.watts : "—",
-                       footnote: "P \(s.pClusterMHz.mhz) · E \(s.eClusterMHz.mhz) · \(s.totalCores) cores")
+                       footnote: "\(model.chip.fastCoreLetter) \(s.pClusterMHz.mhz) · \(model.chip.slowCoreLetter) \(s.eClusterMHz.mhz) · \(s.totalCores) cores")
             MetricCard(title: "GPU", symbol: "square.stack.3d.up.fill", color: Palette.gpu, usage: s.gpuUsage,
                        history: model.gpuHistory.values,
                        power: s.gpuCapW.map { "\(s.gpuPowerW.watts) / cap \($0.watts)" } ?? s.gpuPowerW.watts,

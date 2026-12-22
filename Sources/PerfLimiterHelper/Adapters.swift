@@ -112,7 +112,7 @@ final class PowerModeAdapter: ControlAdapter {
     }
     func apply(_ value: ControlValue) throws {
         guard let n = value.number else { throw ControlError.writeFailed("no value") }
-        _ = run("/usr/bin/pmset", [source == .ac ? "-c" : "-b", "powermode", String(Int(n))])
+        _ = run("/usr/bin/pmset", [source == .ac ? "-c" : "-b", PowerMode.key, String(Int(n))])
         PowerMode.forgetCache()
     }
     func release(to baseline: ControlValue) throws { try apply(baseline) }
@@ -130,9 +130,7 @@ final class GPUMemoryAdapter: ControlAdapter {
         return Reading(.number(Double(mb)), unit: "MB", source: "sysctl iogpu.wired_limit_mb")
     }
     func plan(_ requested: ControlValue, baseline: Reading) -> Plan {
-        guard let mb = requested.number, let most = GPUMemory.offer, mb > 0, Int(mb) <= most else { return .refuse(reason: "Not offered on this Mac.") }
-        // Somebody already chose a value (the setting is not 0): theirs stays.
-        if let own = baseline.value.number, own > 0 { return .skip(reason: "A GPU memory limit of \(Int(own)) MB was already set by someone else; it stays.") }
+        guard let mb = requested.number, let r = GPUMemory.range, r.clamp(Int(mb)) == Int(mb) else { return .refuse(reason: "Not offered on this Mac.") }
         return .write(expected: .number(mb.rounded()))
     }
     func apply(_ value: ControlValue) throws {

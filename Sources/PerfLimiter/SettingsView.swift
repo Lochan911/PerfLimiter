@@ -14,13 +14,15 @@ struct SettingsView: View {
 
     private var tabs: some View {
         TabView(selection: $model.settingsTab) {
-            GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
-            LimitsTab().tabItem { Label("Limits", systemImage: "slider.horizontal.3") }.tag("limits")
-            OptimizeTab().tabItem { Label("Optimize", systemImage: "wand.and.stars") }.tag("optimize")
+            GeneralTab().disabled(model.checking).tabItem { Label("General", systemImage: "gearshape") }.tag("general")
+            LimitsTab().disabled(model.checking).tabItem { Label("Limits", systemImage: "slider.horizontal.3") }.tag("limits")
+            AITab(page: model.aiPage).disabled(model.checking).tabItem { Label("AI models", systemImage: "memorychip") }.tag("ai")
+            OptimizeTab().disabled(model.checking).tabItem { Label("Optimize", systemImage: "wand.and.stars") }.tag("optimize")
             BatteryTab().tabItem { Label("Battery", systemImage: "battery.75percent") }.tag("battery")
             HistoryTab().tabItem { Label("History", systemImage: "chart.xyaxis.line") }.tag("history")
             HardwareTab().tabItem { Label("Hardware", systemImage: "fan") }.tag("hardware")
             MonitorTab().tabItem { Label("Monitor", systemImage: "waveform.path.ecg") }.tag("monitor")
+            CheckTab(check: model.deviceCheck).tabItem { Label("Check", systemImage: "checkmark.seal") }.tag("check")
             HelperTab().tabItem { Label("Helper", systemImage: "lock.shield") }.tag("helper")
             AboutTab().tabItem { Label("How it works", systemImage: "info.circle") }.tag("about")
             SupportView(donation: model.donation).tabItem { Label("Support", systemImage: "mug.fill") }.tag("support")

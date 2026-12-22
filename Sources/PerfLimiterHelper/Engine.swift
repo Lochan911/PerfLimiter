@@ -317,9 +317,9 @@ final class Engine {
             }
         }
 
-        // GPU memory — only as a part of Overclock.
-        if c.wantsOverclock, let want = c.gpuMemoryMB, let most = GPUMemory.offer {
-            Log.write("GPU memory limit: \(core.apply(Keys.gpuMemory, .number(Double(min(want, most))), token: t))")
+        // GPU memory — its own control, with or without the limits.
+        if let want = c.gpuMemoryMB, let range = GPUMemory.range {
+            Log.write("GPU memory limit: \(core.apply(Keys.gpuMemory, .number(Double(range.clamp(want))), token: t))")
         } else {
             core.releaseField(Keys.gpuMemory)
         }
@@ -491,7 +491,9 @@ final class Engine {
         s.perFanSpeeds = true
         s.fansAlone = true
         s.overclockAvailable = true
-        s.gpuMemoryOfferMB = GPUMemory.offer
+        s.gpuMemoryRange = GPUMemory.range
+        s.gpuMemoryLimitMB = GPUMemory.limitMB
+        s.gpuMemoryOfferMB = s.gpuMemoryRange.flatMap { $0.recommendedMB > $0.defaultMB ? $0.recommendedMB : nil }
         s.highPowerSupported = PowerModes.highPowerSupported
         let pm = PowerMode.readCached(); s.lowPowerMode = pm.ac == 1 || pm.battery == 1
         s.highPowerMode = pm.ac == 2 || pm.battery == 2
