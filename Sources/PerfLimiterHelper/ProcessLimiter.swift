@@ -91,7 +91,8 @@ final class Watchdog {
         for f: Int32 in 0...2 { posix_spawn_file_actions_addinherit_np(&acts, f) }
         posix_spawn_file_actions_adddup2(&acts, pair[1], 3)
         let me = Bundle.main.executablePath ?? CommandLine.arguments[0]
-        var args = [me, "--watchdog", String(getpid())].map { strdup($0) } + [nil]
+        let words: [String] = [me, "--watchdog", String(getpid())]
+        var args: [UnsafeMutablePointer<CChar>?] = words.map { strdup($0) }; args.append(nil)
         let r = posix_spawn(&pid, me, &acts, &attr, &args, environ)
         posix_spawnattr_destroy(&attr); posix_spawn_file_actions_destroy(&acts); args.forEach { free($0) }; close(pair[1])
         guard r == 0 else { close(pair[0]); pid = 0; Log.write("The watchdog could not be started (\(r))."); return false }
