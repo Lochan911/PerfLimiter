@@ -2,6 +2,9 @@
 """Opens and closes the real menu-bar panel and checks that its content always reaches the top of its window.
    python3 scripts/lab/panel.py   (needs `swift build -c release`, and Accessibility for the program that runs it)
 
+The plain build has a short panel that changes size; a packaged one (scripts/build-app.sh, then pass
+build/PerfLimiter.app/Contents/MacOS/PerfLimiter) also shows the helper's readings and may have to scroll.
+
 A second, read-only copy of the app runs for about a minute with its own icon in the menu bar. It
 sends nothing to the helper. Only that copy's icon is pressed."""
 import os, re, subprocess, sys, time
@@ -17,9 +20,9 @@ def press(wait=0.9):
 def look(label, not_like=None, again=None):
     global bad
     say('note ' + label); line = p.stdout.readline().strip(); n = {k: float(v) for k, v in re.findall(r'(\w+) (-?\d+)', line.split(':', 1)[1])} if ':' in line else {}
-    if again and n.get('drawn') == not_like: say(again, .6); return look(label, not_like)     # the app itself may have cleared it meanwhile
-    ok = n.get('shown') == 1 and abs(n['gap']) <= 1 and 0 <= n['of'] - n['top'] <= 6 and n['window'] <= n['room'] + 1 and n['drawn'] != not_like
-    bad += not ok; print(('  ok   ' if ok else '  FAIL ') + line + (' (nothing changed)' if n.get('drawn') == not_like else ''), flush=True); return n.get('drawn')
+    if again and n.get('needs') == not_like: say(again, .6); return look(label, not_like)     # the app itself may have cleared it meanwhile
+    ok = n.get('shown') == 1 and abs(n['gap']) <= 1 and 0 <= n['of'] - n['top'] <= 6 and n['window'] <= n['room'] + 1 and n['needs'] != not_like
+    bad += not ok; print(('  ok   ' if ok else '  FAIL ') + line + (' (nothing changed)' if n.get('needs') == not_like else ''), flush=True); return n.get('needs')
 def flash(label, corrections=None):
     global bad
     say('flash'); line = p.stdout.readline().strip(); ms, times = (int(x) for x in re.findall(r'(\d+)(?: ms| corr)', line))

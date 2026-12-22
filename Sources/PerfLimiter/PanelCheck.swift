@@ -52,8 +52,8 @@ enum PanelCheck {
     private static func note(_ m: AppModel, _ label: String) {
         guard let p = NSApp.windows.first(where: { $0.className.contains("MenuBarExtraWindow") }), let c = p.contentView else { return print("\(label): no panel") }
         let drawn = m.panelDrawn, screen = p.screen?.visibleFrame ?? .zero
-        print(String(format: "%@: shown %d top %.0f of %.0f, window %.0f, content %.0f, drawn %.0f, gap %.0f, room %.0f", label as NSString, p.isVisible ? 1 : 0,
-                     p.frame.maxY, screen.maxY, p.frame.height, c.frame.height, drawn.height, p.frame.height - drawn.height, screen.height - 12))
+        print(String(format: "%@: shown %d top %.0f of %.0f, window %.0f, content %.0f, drawn %.0f, gap %.0f, room %.0f, needs %.0f, card %d", label as NSString, p.isVisible ? 1 : 0,
+                     p.frame.maxY, screen.maxY, p.frame.height, c.frame.height, drawn.height, p.frame.height - drawn.height, screen.height - 12, m.panelHeight + 42, m.helperOutdated || !m.helperInstalled ? 1 : 0))
         fflush(stdout)
     }
 }
