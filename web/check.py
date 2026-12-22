@@ -58,11 +58,11 @@ for i in "apps demo measurements controls monitoring compatibility install secur
 for i in "apps apps-units apps-protected install compatibility overclock controls gpu-control cpu-control fan-control ai-memory core-20 restore monitoring demo measurements bench-table llm-table security faq releases support".split():
     need(i in pages["guide.html"].ids, f"guide.html: old link #{i} is gone")
 
-# App budgets are not in a release yet: both places that explain them must say so.
+# App budgets came with 2.4.0: both places that explain them say from which version on, because older downloads don't have them.
 for n in ("index.html", "guide.html"):
     part = open(os.path.join(root, n), encoding="utf-8").read().split('<section', 1)[1]
     part = next(x for x in part.split("<section") if re.match(r'[^>]*id="apps"', x))
-    need("Preview · Coming in a future release" in part, f"{n}: #apps must be marked as a preview")
+    need("New in version 2.4.0" in part and "future release" not in part, f"{n}: #apps must say since which version")
 
 # Every printed result must match data/benchmarks.json.
 d = json.load(open(os.path.join(root, "data/benchmarks.json")))
