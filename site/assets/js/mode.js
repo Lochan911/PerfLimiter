@@ -1,6 +1,8 @@
 /* Runs before the first paint. Decides between the 3D tour and the simple view, so the page never jumps later.
    Simple view: chosen here, reduced motion, data saving, a small or very low window, or no hardware 3D. */
 (() => {
+  // A link pasted with the full stop of its sentence still finds its section.
+  if (/^#[\w-]+[.,;:!?)]+$/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/[.,;:!?)]+$/, ''));
   const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
   const saved = () => { try { return localStorage.getItem('pl:view'); } catch { return null; } };
   const roomy = () => innerWidth >= 340 && innerHeight >= (innerWidth < 700 || innerWidth / innerHeight < 0.9 ? 700 : 560);

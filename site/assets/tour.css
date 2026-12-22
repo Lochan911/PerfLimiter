@@ -67,6 +67,7 @@ h1 { white-space: nowrap; font-size: clamp(2.65rem, 5.25vw, 6.2rem); letter-spac
 .row-pair .row-shot + .row-shot { margin-top: 8px; }
 
 .tour { overflow-x: clip; }
+.live.js .tour { overflow: clip; }
 /* The tour moves the page itself; the browser's own smooth scrolling would run through every chapter and undo it. */
 html.live { scroll-behavior: auto; }
 /* the Mac desktop at the end */
@@ -93,7 +94,8 @@ html:not(.live) .panel { grid-column: 2; width: auto; margin: 0; padding-block: 
 /* ---- live tour ---- */
 .live .stage { position: sticky; top: 0; margin-bottom: -100svh; }
 .live .still { display: none; }
-.live .hud { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; z-index: 4; pointer-events: none; }
+.live .hud-track { position: absolute; inset: 0; z-index: 4; pointer-events: none; }   /* ends with the tour, so the bar never reaches the next section */
+.live .hud { position: sticky; top: 0; height: 100svh; pointer-events: none; }
 .live #scene.ready { opacity: 1; transition: opacity .5s linear; }
 .live #scene.lost { opacity: 0; transition: none; }
 .live .hero { height: 112svh; }

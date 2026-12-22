@@ -263,6 +263,15 @@ async function tour() {
       const d = await open('#local-ai'); await d.p.waitForTimeout(400); is(Math.abs(await d.place() - 0.757) < 0.02, 'tour: address opens Local AI', String(await d.place())); await d.done('address');
       const s = await open('?workload=llm&level=30#demo'); await s.p.locator('#lab').waitFor({ state: 'visible' }); await s.p.waitForTimeout(400); is(await s.p.isChecked('[name=workload][value=llm]') && await s.p.evaluate(() => { const r = document.querySelector('#demo').getBoundingClientRect(); return r.top > -10 && r.top < 260; }), 'tour: shared local AI result lands on the example'); await s.done('shared link');
     },
+    async ending() {
+      await Promise.all([[1440, 900], [390, 844]].map(async (view) => {
+        const t = await open('?workload=llm&level=30#demo.', { view }); await t.p.locator('#lab').waitFor({ state: 'visible' }); await t.p.waitForTimeout(500);
+        const over = () => t.p.evaluate(() => { const end = document.querySelector('#demo').getBoundingClientRect().top; return Math.max(...['#rail', '#hud', '#stage'].map((q) => Math.min(document.querySelector(q).getBoundingClientRect().bottom, document.querySelector('.tour').getBoundingClientRect().bottom + (q === '#rail' ? 1e4 : 0)))) - end; });
+        is(await t.p.evaluate(() => location.hash === '#demo' && Math.abs(document.querySelector('#demo').getBoundingClientRect().top) < 120), `tour: a link with a stray full stop finds its section ${view[0]}`, String(await t.p.evaluate(() => scrollY)));
+        is(await over() < 2, `tour: nothing covers the results ${view[0]}`, String(await over())); await t.p.mouse.wheel(0, 300); await t.p.waitForTimeout(500); is(await over() < 2, `tour: nor after scrolling on ${view[0]}`, String(await over()));
+        await t.go(1, 500); is(await t.p.isVisible('#rail'), `tour: the bar is there at the end ${view[0]}`); await t.done('ending');
+      }));
+    },
     async holding() {
       const t = await open(); await t.go(0.26, 300);
       const top = () => t.p.evaluate(() => document.querySelector('#gpu-title, #gpu h2').getBoundingClientRect().top), h = await top(); await t.p.click('[data-try=gpu] [data-set="30"]'); await t.p.waitForTimeout(150); is(Math.abs(await top() - h) < 1.5, 'tour: choosing a setting moves no text', `${h} ${await top()}`); is(await t.chosen('gpu') === '30' && await t.p.isVisible('[data-try=gpu] [data-resume]'), 'tour: a chosen setting holds');
