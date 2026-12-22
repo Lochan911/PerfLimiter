@@ -16,8 +16,10 @@
 <script src="./assets/js/mode.js"></script>
 <link rel="stylesheet" href="./assets/home.css">
 <link rel="stylesheet" href="./assets/tour.css">
+<link rel="stylesheet" href="./assets/apps.css">
 <link rel="modulepreload" href="./assets/js/lib.js">
 <link rel="modulepreload" href="./assets/js/demo.js">
+<link rel="modulepreload" href="./assets/js/apps.js">
 <link rel="modulepreload" href="./assets/js/timeline.js">
 <link rel="preload" href="./data/benchmarks.json" as="fetch" crossorigin>
 <script type="module" src="./assets/js/home.js"></script>
@@ -73,6 +75,7 @@
     <a class="brand" href="./" aria-label="PerfLimiter home"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></a>
     <nav class="links" aria-label="Main">
       <a href="#chapters" data-index>Chapters</a>
+      <a href="#apps">Apps</a>
       <a href="#demo">Results</a>
       <a href="./guide.html">Guide</a>
       <a href="#support">Buy me a beer</a>
@@ -82,6 +85,7 @@
       <summary aria-label="Menu"><span></span><span></span></summary>
       <nav aria-label="Menu">
         <a href="#chapters" data-index>Chapters</a>
+        <a href="#apps">Apps</a>
         <a href="#demo">Results</a>
         <a href="#gpu">01 · GPU</a>
         <a href="#cpu">02 · CPU</a>
@@ -138,7 +142,7 @@
     </div>
     <p class="facts">Free and open source · Apple Silicon · macOS&nbsp;14+<span id="release-meta"></span></p>
     <p class="note">Control requires an admin helper. This release isn’t notarized by Apple. <a href="#install">Install steps</a></p>
-    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">See the 35 W test</a></p>
+    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">See the 35 W test</a> <a href="#apps">Manage one app</a></p>
   </div>
   <p class="cue" aria-hidden="true"><i></i>Scroll to explore</p>
   <nav class="pick" id="chapters" aria-labelledby="pick-h">
@@ -195,7 +199,7 @@
       <h2 id="cpu-h" tabindex="-1">Give busy apps a budget.</h2>
       <p class="say" data-say>CPU at 50%. Low Power Mode turns on too.</p>
       <dl class="reads three"><div class="read other"><dt>CPU busy</dt><dd><strong data-v="busy_pct">48.1</strong> %<small data-was="busy_pct">Off: 93.1%</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="busy_pct" pathLength="100" d="M0 2H100" stroke-dasharray="51.66 100"/></svg></div><div class="read power"><dt>CPU power</dt><dd><strong data-v="cpu_w">7.6</strong> W<small data-was="cpu_w">Off: 31.2 W</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="cpu_w" pathLength="100" d="M0 2H100" stroke-dasharray="24.36 100"/></svg></div><div class="read work"><dt>Throughput</dt><dd><strong data-v="mops">2,224</strong> Mops/s<small data-was="mops">Off: 5,591</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="mops" pathLength="100" d="M0 2H100" stroke-dasharray="39.78 100"/></svg></div></dl>
-      <p class="body">PerfLimiter briefly pauses busy apps to keep them near a CPU-time budget. You may notice stutter. It can’t set a clock speed or switch off cores.</p>
+      <p class="body">PerfLimiter briefly pauses busy apps to keep them near a CPU-time budget. You may notice stutter. It can’t set a clock speed or switch off cores. <a class="one-app" href="#apps">Only one app too busy?</a></p>
       <div class="try" data-try="cpu" hidden>
         <div class="seg-btn" role="group" aria-label="CPU setting in this example"><button type="button" data-set="100" aria-pressed="false">Off</button><button type="button" data-set="50" aria-pressed="true">50%</button></div>
         <p class="try-more"><button type="button" class="textlink" data-reset>Reset example</button><button type="button" class="textlink" data-resume hidden>Resume tour</button></p>
@@ -304,6 +308,87 @@
   </div>
 </section>
 </div>
+
+<section class="apps" id="apps" aria-labelledby="apps-title">
+  <div class="wrap">
+    <div class="apps-head">
+      <div>
+        <p class="soon">Preview · Coming in a future release</p>
+        <h2 id="apps-title" tabindex="-1">Give Chrome a budget. Leave the rest alone.</h2>
+      </div>
+      <div>
+        <p class="apps-lead">See what’s using your Mac. Set CPU time for one app and get a warning when its memory use rises.</p>
+        <p>App budgets work with Limit performance off.</p>
+        <p class="hint">Approximate CPU-time budget · Memory alerts · GPU reporting varies by Mac</p>
+      </div>
+    </div>
+
+    <div class="bench paper" id="bench" role="group" aria-label="Example: manage one app" hidden>
+      <div class="ex-bar"><p><b>Example data</b> · Changes this page only</p><button type="button" class="textlink" id="ex-reset">Reset example</button></div>
+      <div class="ex-list">
+        <div class="ex-mac"><p><b>Limit performance</b><span>Off. macOS manages CPU and GPU.</span></p><i aria-hidden="true"></i></div>
+        <div class="ex-cols" aria-hidden="true"><span>Running</span><span>CPU</span><span>Memory</span><span>GPU ms/s</span></div>
+        <ul>
+          <li data-app="chrome"><button type="button" aria-pressed="false"><b>Chrome</b><span><i class="sr">CPU </i><span data-cpu>262%</span></span><span><i class="sr">Memory </i><span data-mem>3,860 MB</span></span><span><i class="sr">GPU milliseconds per second </i>38</span><small data-state>No budget</small></button><div class="lane" aria-hidden="true"><i class="use"></i><i class="stop"></i></div><div class="lane thin" aria-hidden="true"><i class="use"></i><i class="flag"></i></div></li>
+          <li data-app="video"><button type="button" aria-pressed="false"><b>Video Export</b><span><i class="sr">CPU </i><span data-cpu>210%</span></span><span><i class="sr">Memory </i><span data-mem>1,210 MB</span></span><span><i class="sr">GPU milliseconds per second </i>212</span><small data-state>No budget</small></button><div class="lane" aria-hidden="true"><i class="use"></i><i class="stop"></i></div><div class="lane thin" aria-hidden="true"><i class="use"></i><i class="flag"></i></div></li>
+          <li data-app="music"><button type="button" aria-pressed="false"><b>Music</b><span><i class="sr">CPU </i><span data-cpu>5%</span></span><span><i class="sr">Memory </i><span data-mem>310 MB</span></span><span><i class="sr">GPU not reported</i><span aria-hidden="true">–</span></span><small data-state>No budget</small></button><div class="lane" aria-hidden="true"><i class="use"></i><i class="stop"></i></div><div class="lane thin" aria-hidden="true"><i class="use"></i><i class="flag"></i></div></li>
+          <li data-app="finder" class="locked"><button type="button" aria-pressed="false"><b>Finder</b><span><i class="sr">CPU </i><span data-cpu>1%</span></span><span><i class="sr">Memory </i><span data-mem>230 MB</span></span><span><i class="sr">GPU not reported</i><span aria-hidden="true">–</span></span><small data-state>Protected</small></button></li>
+        </ul>
+        <p class="ex-foot" id="ex-count">Mac limits off · no app budgets</p>
+      </div>
+      <div class="ex-side">
+        <div class="ex-empty" id="ex-empty"><p>Pick an app. Its marker is the only one that moves.</p><button type="button" class="btn btn-primary" id="ex-try">Choose Chrome</button></div>
+        <div id="ex-pane" hidden>
+          <div class="ex-title"><div><h3 id="ex-name" tabindex="-1">Chrome</h3><p id="ex-now"></p></div><p class="ex-state" id="ex-state">No CPU budget</p></div>
+          <p id="ex-locked" hidden>macOS needs this app, so PerfLimiter never pauses it. You can still see what it uses.</p>
+          <div class="ex-charts" id="ex-charts">
+            <figure><figcaption><b>CPU</b><span id="ex-target-text">No target</span></figcaption>
+              <svg id="ex-cpu-chart" role="img" aria-label="Illustrative CPU use" viewBox="0 0 600 120" preserveAspectRatio="none"><path class="when" id="ex-changed" d="M240 0V120" hidden/><polyline id="ex-cpu-line" points=""/><path class="target" id="ex-target" d="M0 0H600" hidden/></svg></figure>
+            <figure><figcaption><b>Memory</b><span id="ex-limit-text">No alert</span></figcaption>
+              <svg id="ex-mem-chart" role="img" aria-label="Illustrative memory use" viewBox="0 0 600 90" preserveAspectRatio="none"><path class="glass" id="ex-limit" d="M0 0H600" hidden/><polyline id="ex-mem-line" pathLength="100" points=""/></svg></figure>
+            <p class="ex-axis"><span>60 seconds ago</span><span>Illustrative series, not a recording</span><span>Now</span></p>
+          </div>
+          <div class="ex-note" id="ex-note" hidden><svg aria-hidden="true"><use href="#i-gauge"/></svg><p><b>Memory alert</b><span id="ex-note-text"></span></p></div>
+          <form id="ex-form" autocomplete="off" novalidate>
+            <div class="ex-set">
+              <label class="ex-check"><input type="checkbox" id="ex-cpu-on"><span>CPU budget</span></label>
+              <input type="text" inputmode="decimal" id="ex-cpu" aria-label="CPU budget amount" aria-describedby="ex-cpu-help" value="1.5" maxlength="9">
+              <fieldset class="seg ex-units"><legend>Unit for the CPU budget</legend>
+                <label><input type="radio" name="ex-unit" value="cores" checked><span>Cores</span></label><label><input type="radio" name="ex-unit" value="percent"><span>CPU %</span></label><label><input type="radio" name="ex-unit" value="share"><span>% of Mac</span></label>
+              </fieldset>
+              <input type="range" id="ex-slide" min="0.25" max="4" step="0.25" value="1.5" aria-label="CPU budget slider">
+              <p class="hint" id="ex-cpu-help">1.5 cores = 150% CPU = 9.4% of this Mac</p>
+            </div>
+            <div class="ex-set">
+              <label class="ex-check"><input type="checkbox" id="ex-mem-on"><span>Memory alert</span></label>
+              <input type="text" inputmode="decimal" id="ex-mem" aria-label="Memory alert in megabytes" aria-describedby="ex-mem-help" value="4,000" maxlength="9"><span class="ex-mb" aria-hidden="true">MB</span>
+              <p class="hint" id="ex-mem-help">This warns you. It never lowers memory use.</p>
+            </div>
+            <div class="ex-do"><button type="submit" class="btn btn-primary btn-sm" id="ex-apply">Apply to Chrome</button><button type="button" class="btn btn-quiet btn-sm" id="ex-release" hidden>Release this app</button><button type="button" class="textlink" id="ex-alert" hidden>Show memory alert</button></div>
+          </form>
+          <p class="hint" id="ex-gpu"></p>
+          <details id="ex-parts"><summary>Counted together</summary><ul></ul></details>
+        </div>
+      </div>
+      <p class="ex-status" id="ex-status" role="status">Choose an app to see its budget and alert.</p>
+    </div>
+
+    <div class="apps-real">
+      <figure><button class="zoom" type="button" data-zoom="./assets/img/apps-window.webp" data-w="808" data-h="1280" data-alt="The list in the Apps window, with invented apps: a search field, filters and ten apps with CPU, memory and GPU readings. Two have a budget, two are protected." aria-label="Enlarge the list of apps"><img src="./assets/img/apps-window.webp" width="808" height="1280" loading="lazy" decoding="async" alt="A searchable list of ten running apps with CPU, memory and GPU columns."></button><figcaption>Search, sort and filter every running app.</figcaption></figure>
+      <figure><button class="zoom" type="button" data-zoom="./assets/img/apps-inspector.webp" data-w="908" data-h="1438" data-alt="Settings of one example app: a 1.5 core budget, a memory alert at 4,000 MB, charts for the last 60 seconds and the CPU and memory controls." aria-label="Enlarge the settings of one app"><img src="./assets/img/apps-inspector.webp" width="908" height="1438" loading="lazy" decoding="async" alt="One app’s settings: a 1.5 core budget, a memory alert at 4,000 MB and charts for the last minute."></button><figcaption>One app: budget, alert and the last minute.</figcaption></figure>
+      <div class="apps-facts">
+        <figure><img src="./assets/img/apps-menu.webp" width="720" height="372" loading="lazy" decoding="async" alt="The top of the PerfLimiter menu. It reads Mac limits off, 2 app budgets, above three running apps."><figcaption>In the menu, one click from the gauge.</figcaption></figure>
+        <dl>
+          <div><dt>CPU time is a budget</dt><dd>PerfLimiter pauses the chosen app for moments at a time. Tight budgets can cause stutter, long loads or broken audio.</dd></div>
+          <div><dt>Memory is an alert</dt><dd>You get a warning. macOS offers no safe way to cap another app’s memory.</dd></div>
+          <div><dt>GPU is an estimate</dt><dd>Some apps report GPU time, some don’t. A GPU limit always covers the whole Mac.</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="hint">Pictures drawn by the preview build with invented apps. App budgets aren’t in the current download.</p>
+    <p class="linkrow"><a href="./guide.html#apps">Step by step in the guide</a><a href="./guide.html#apps-protected">Which apps are protected</a></p>
+  </div>
+</section>
 
 <section class="demo paper" id="demo" aria-labelledby="demo-title">
   <div class="wrap">
@@ -673,7 +758,7 @@
       <li><a href="#local-ai" data-plate="local-ai" data-title="Time a long prompt." data-line="Reading slows more than writing."><b>04</b><span>Local AI</span></a></li>
       <li><a href="#hand-back" data-plate="hand-back" data-title="Hand control back." data-line="One switch gives back CPU and GPU."><b>05</b><span>Restore</span></a></li>
     </ol>
-    <p class="index-more"><a href="#top">All controls</a><a href="#demo">Results</a><a href="#film">24-second film</a><a href="#overclock">Overclock</a><a href="#install">Install</a><a href="#support">Buy me a beer</a></p>
+    <p class="index-more"><a href="#top">All controls</a><a href="#apps">Apps</a><a href="#demo">Results</a><a href="#film">24-second film</a><a href="#overclock">Overclock</a><a href="#install">Install</a><a href="#support">Buy me a beer</a></p>
   </div>
 </dialog>
 </body>

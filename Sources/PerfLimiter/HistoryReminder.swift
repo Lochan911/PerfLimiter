@@ -250,7 +250,7 @@ extension AppModel {
         config.session = nil
         guard helperReachable else { return }
         applying = true
-        helper.releaseAll { [weak self] s in
+        releaseMacControls { [weak self] s in
             guard let self else { return }
             self.applying = false
             if let s { self.helperStatus = s }
@@ -327,7 +327,9 @@ final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
         let c = UNUserNotificationCenter.current()
         c.delegate = self
         let snooze = UNNotificationAction(identifier: "snooze", title: "Snooze 30 min", options: [])
-        c.setNotificationCategories([UNNotificationCategory(identifier: "charge", actions: [snooze], intentIdentifiers: [], options: [])])
+        c.setNotificationCategories([UNNotificationCategory(identifier: "charge", actions: [snooze], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: "memory", actions: [UNNotificationAction(identifier: "view", title: "View app", options: [.foreground]), snooze, UNNotificationAction(identifier: "edit", title: "Edit threshold", options: [.foreground])],
+                                   intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: "An app is above its memory alert.", options: [])])
     }
     private static func words(_ s: UNAuthorizationStatus) -> String {
         switch s {
@@ -359,6 +361,17 @@ final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
             c.add(UNNotificationRequest(identifier: "charge-reminder", content: content, trigger: nil))
         }
     }
+    /// One per episode; macOS hides the app's name while previews are hidden.
+    func postMemory(_ w: MemoryWarning) {
+        guard Self.available else { return }
+        let c = UNUserNotificationCenter.current(), content = UNMutableNotificationContent()
+        content.title = "Memory alert"; content.body = "\(w.name) is above \(AppText.megabytes(w.limit)). macOS still manages its memory."; content.categoryIdentifier = "memory"
+        content.userInfo = ["app": w.id.description]
+        c.getNotificationSettings { s in
+            guard s.authorizationStatus == .authorized || s.authorizationStatus == .provisional else { return }
+            c.add(UNNotificationRequest(identifier: "memory-\(w.id)", content: content, trigger: nil))
+        }
+    }
     // Show the banner even while PerfLimiter's own panel is open.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -367,6 +380,14 @@ final class ReminderNotifier: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let snooze = response.actionIdentifier == "snooze"
+        if let key = response.notification.request.content.userInfo["app"] as? String {
+            let action = response.actionIdentifier
+            DispatchQueue.main.async { MainActor.assumeIsolated {
+                let apps = Shared.model.apps; guard action != UNNotificationDismissActionIdentifier, let id = apps.warnedID(key) else { return }
+                if snooze { apps.snooze(id) } else { apps.openWindow(id) }
+            } }
+            completionHandler(); return
+        }
         DispatchQueue.main.async { MainActor.assumeIsolated { if snooze { Shared.model.snoozeReminder() } else { Shared.model.dismissReminder() } } }
         completionHandler()
     }

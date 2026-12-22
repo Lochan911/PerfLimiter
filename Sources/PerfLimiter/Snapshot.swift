@@ -14,6 +14,10 @@ enum Snapshot {
         if let r = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_RANGE"], let range = HistoryRange(rawValue: r) { model.historyRange = range }
         let wait = Double(ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_WAIT"] ?? "") ?? 20
 
+        if model.apps.example {
+            DispatchQueue.main.async { MainActor.assumeIsolated { AppsExample.run(model, into: dir) { v, name, dark in render(v, name: name, in: dir, dark: dark) }; exit(0) } }
+            app.run()
+        }
         // Let telemetry fill the graphs before rendering.
         DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
             MainActor.assumeIsolated {
@@ -69,20 +73,21 @@ enum Snapshot {
         }
     }
 
-    private static func render<V: View>(_ view: V, name: String, in dir: String) {
+    private static func render<V: View>(_ view: V, name: String, in dir: String, dark: Bool = true) {
         let framed = view
             .background(Color(nsColor: .windowBackgroundColor))
-            .environment(\.colorScheme, .dark)
+            .environment(\.colorScheme, dark ? .dark : .light)
         let host = NSHostingView(rootView: framed)
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: size.width, height: size.height),
                               styleMask: [.borderless], backing: .buffered, defer: false)
-        window.appearance = NSAppearance(named: .darkAqua)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
         window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
         host.display()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.25)); host.layoutSubtreeIfNeeded()      // lists build their rows in the next pass
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         if let png = rep.representation(using: .png, properties: [:]) {

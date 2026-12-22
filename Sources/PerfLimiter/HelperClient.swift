@@ -69,6 +69,21 @@ final class HelperClient {
         let once = Once(done)
         proxy { _ in once(nil) }?.telemetry { once(try? JSONDecoder().decode(TelemetrySample.self, from: $0)) }
     }
+    /// App budgets. Only ask when `HelperStatus.appBudgets` is set: older helpers do not know these calls.
+    func beginAppRules(automatic: Bool, _ done: @escaping (UInt64, String) -> Void) {
+        if Self.readOnly { Self.blocked("beginAppRules"); done(0, "Read-only run."); return }
+        let once = Once<(UInt64, String)> { done($0.0, $0.1) }
+        proxy { _ in once((0, "")) }?.beginAppRules(automatic: automatic) { once(($0, $1)) }
+    }
+    func setAppRules(_ r: AppRulesRequest, _ done: @escaping (AppRulesStatus?) -> Void) {
+        if Self.readOnly { Self.blocked("setAppRules"); done(nil); return }
+        let once = Once(done); guard let d = try? JSONEncoder().encode(r) else { once(nil); return }
+        proxy { _ in once(nil) }?.setAppRules(request: d) { once(try? JSONDecoder().decode(AppRulesStatus.self, from: $0)) }
+    }
+    func appRules(_ done: @escaping (AppRulesStatus?) -> Void) {
+        let once = Once(done)
+        proxy { _ in once(nil) }?.appRules { once(try? JSONDecoder().decode(AppRulesStatus.self, from: $0)) }
+    }
     func powermetrics(_ done: @escaping (String) -> Void) {
         let once = Once(done)
         proxy { e in once("Helper unavailable: \(e.localizedDescription)") }?.powermetricsSnapshot { once($0) }

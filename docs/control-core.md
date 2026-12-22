@@ -46,6 +46,19 @@ Behaviour that changed from 1.1.0:
   restart** (off by default), and never after Off, a crash, or an unfinished restore.
 - The helper stops managing by itself if no app or CLI checks in (time-limited authorization).
 
+## App budgets
+
+App budgets are not settings of the Mac, so they don't go through the coordinator and have no original value to restore.
+They have their own rules, for the same promise:
+
+1. **One scheduler** (`ProcessLimiter`) pauses processes for the Mac-wide limit and for app budgets. Nothing else in the helper pauses anything.
+2. **One record** (`HoldKeeper`): a process is written down before it can be paused, only PerfLimiter's own pauses are ended, and a process is recognised by number and start time.
+3. **One list of rules** (`AppRuleBook`), in memory only. It belongs to one connection of the person at the screen, has a session number and a revision, and ends 15 seconds after the last sign of life. A list is accepted whole or refused whole.
+4. **Limit performance off** ends the Mac-wide limits and leaves app budgets alone; the menu then says "Mac limits off · 2 app budgets". **Quit & restore**, `plctl off`, uninstalling and stopping the helper end both.
+5. **Ending never waits.** Release goes straight to the scheduler, also while the helper is setting a fan.
+
+Saved app settings are ordinary preferences of the app and hold no authorization. See [per-app-resources.md](per-app-resources.md).
+
 ## Limits of what this can promise
 
 - A hard power loss can leave an energy-mode change in place until the helper next starts.

@@ -11,6 +11,7 @@
 # To measure a build without touching the installed app, start a passive copy first:
 #   PERFLIMITER_MEASURE=1 build/PerfLimiter.app/Contents/MacOS/PerfLimiter &
 #   PERFLIMITER_MEASURE=1 PERFLIMITER_OPEN=panel build/PerfLimiter.app/Contents/MacOS/PerfLimiter &
+#   PERFLIMITER_MEASURE=1 PERFLIMITER_OPEN=apps build/PerfLimiter.app/Contents/MacOS/PerfLimiter &
 #   PERFLIMITER_MEASURE=1 PERFLIMITER_OPEN=settings:history build/PerfLimiter.app/Contents/MacOS/PerfLimiter &
 # (settings tabs: general limits optimize battery history hardware monitor helper about support)
 # A passive copy reads like the real app but sends no commands to the helper, writes no history

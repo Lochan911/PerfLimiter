@@ -88,3 +88,8 @@ caption { text-align: left; color: var(--dim); font-size: 14.5px; padding-bottom
   #compatibility :is(th, td) + td { margin-top: 8px; }
 }
 @media (max-width: 359px) { .guide #contents ol { columns: 1; } }
+
+/* Manage one app */
+.guide #apps .howto h3 { color: var(--text); }
+.guide #apps :is(#apps-units, .grid-2) { margin-top: 40px; }
+.guide #apps .grid-2 ~ h3 { margin-top: 48px; }
