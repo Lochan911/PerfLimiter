@@ -2,7 +2,15 @@
 import { createWorld } from '/PerfLimiter/assets/js/scene.js'; import * as tl from '/PerfLimiter/assets/js/timeline.js';
 const w = await createWorld(document.querySelector('#c'), { base: '/PerfLimiter/assets/scene/', menu: '/PerfLimiter/assets/img/menu.webp' }); window.w = w; window.tl = tl;
 const ratio = { 100: [1, 1], 80: [53.2/67.1, 2240/2382], 50: [33.4/67.1, 1883/2382], 30: [20.1/67.1, 1474/2382] };
-window.frame = (p, W, H, over = {}) => { const c = document.querySelector('#c'); c.style.width = `${W}px`; c.style.height = `${H}px`; w.resize(W, H, devicePixelRatio); const tall = W / H < 0.9, [a, b] = ratio[tl.stepAt('gpu', p)];
-  w.draw({ cam: tl.cameraAt(p, tall, W / H), ...tl.mechanics(p), power: a, work: b, fan: 0.3 + p * 9, read: 0.72, write: 0.96, readAt: 0.2, writeAt: 0.3, px: 0, py: 0, ...over }); return w.info.render; };
+await w.pictures(['gpu', 'cpu', 'fans', 'local-ai', 'hand-back'].map((n) => `/PerfLimiter/assets/shots/plate-${n}.webp`));
+/* q is a place in the tour, or a word: c2 the collection with plate 2 in front, c2g.5 that plate half way to the lens, c2o.5 the collection half open, x.62 the comparison with the divider at .62, s3g.5 a plate crossing the lens on a long jump to chapter 3 (add @.2 for the place it leaves). */
+const state = (p, tall, W, H, over = {}) => { const level = tl.stepAt('gpu', p), [a, b] = ratio[level]; return { cam: tl.cameraAt(p, tall, W / H), ...tl.mechanics(p), power: a, work: b, level, chosen: level === 100 ? 0 : 1, fan: 0.3 + p * 9, read: 0.72, write: 0.96, readAt: 0.2, writeAt: 0.3, px: 0, py: 0, ...over }; };
+window.frame = (q, W, H, over = {}) => { const c = document.querySelector('#c'); c.style.width = `${W}px`; c.style.height = `${H}px`; w.resize(W, H, devicePixelRatio); const tall = W / H < 0.9, view = tall ? 'tall' : 'wide';
+  const n = (k, d) => { const m = String(q).match(new RegExp(`${k}([\\d.]+)`)); return m ? Number(m[1]) : d; };
+  if (/^c/.test(q)) { const i = n('c', 2), go = n('g', 0), open = n('o', 1); if (go) w.behind(state(tl.CHAPTERS[i + 1].stop, tall, W, H)); const e = tl.smooth(0, 1, open); w.draw(state(0, tall, W, H, { cam: tl.blend(tl.cameraAt(0, tall, W / H), tl.COLLECTION[view], e), power: 0.4978, work: 0.7905, level: 50, chosen: 1, cards: { open, at: i, go, id: i }, ...over })); }
+  else if (/^s/.test(q)) { const i = n('s', 2); w.behind(state(tl.CHAPTERS[i + 1].stop, tall, W, H)); w.draw(state(n('@', 0.2), tall, W, H, { cards: { go: n('g', 0.5), id: i, slide: 1 } })); }
+  else if (/^x/.test(q)) w.draw(state(0.26, tall, W, H, { cam: tl.faceOn(tall, W / H), compare: 1, divider: n('x', 0.62), ...over }));
+  else w.draw(state(Number(q), tall, W, H, over));
+  return w.info.render; };
 window.ok = true;
 </script>

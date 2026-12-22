@@ -20,7 +20,7 @@ if (!process.argv.includes('--code')) {
   for (const n of doc.getRoot().listNodes()) if (n.getMesh()) { const inner = doc.createNode(`${n.getName()}_mesh`).setMesh(n.getMesh()); n.setMesh(null).addChild(inner); }
   await doc.transform(dedup({ keepUniqueNames: true }), weld(), prune({ keepLeaves: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeTexcoord: 12 }));
   writeFileSync(path.join(out, 'instrument.bin'), gzipSync(await io.writeBinary(doc), { level: 9 }));
-  for (const n of ['shade-plate', 'shade-table']) execFileSync('magick', [path.join(src, `${n}.png`), '-colorspace', 'Gray', ...(n === 'shade-table' ? ['-resize', '512x512'] : []), '-quality', '82', path.join(out, `${n}.webp`)]);
+  for (const n of ['shade-plate', 'shade-table']) execFileSync('magick', [path.join(src, `${n}.png`), '-colorspace', 'Gray', ...(n === 'shade-table' ? ['-resize', '512x512'] : ['-blur', '0x1.2']), '-quality', '72', path.join(out, `${n}.webp`)]);
 }
 const { build } = await need('esbuild');
 await build({ entryPoints: [path.join(root, 'web/scene/src/world.js')], bundle: true, minify: true, format: 'esm', target: 'es2022', outfile: path.join(root, 'site/assets/js/scene.js'), legalComments: 'none', nodePaths: [path.join(process.env.WEB_TOOLS ?? path.join(root, 'web'), 'node_modules')], banner: { js: '/* Built by web/scene/pack.mjs from web/scene/src/world.js. Includes three.js r188, (c) 2010-2026 three.js authors, MIT license: ../scene/THREE-LICENSE.txt */' } });

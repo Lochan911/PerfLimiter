@@ -94,7 +94,7 @@ export async function initDemo() {
     $$('button', presets).forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     set.bars.forEach(([, key, digits, unit], n) => {
       const now = $('.now', bars.children[n]);
-      now.children[0].textContent = setting(row.level);
+      now.children[0].textContent = setting(row.level); now.classList.toggle('free', row === base);
       $('b', now).style.width = `${(row[key] / base[key]) * 100}%`;
       now.children[2].textContent = `${num(row[key], digits)} ${unit}`;
     });

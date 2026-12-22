@@ -11,6 +11,9 @@ p{left:60px;font-size:27px;line-height:1.35;letter-spacing:-.015em;color:#c0bfb9
 <script type="module">
 import { createWorld } from '/site/assets/js/scene.js'; import * as line from '/site/assets/js/timeline.js';
 const w=await createWorld(document.querySelector('#c'),{base:'/site/assets/scene/',menu:'/site/assets/img/menu.webp'});w.resize(1200,630,2);
-window.seek=()=>w.draw({cam:line.cameraAt(0,false),...line.mechanics(0),power:.5,work:.79,fan:.3,read:.72,write:.96,readAt:.2,writeAt:.3,px:0,py:0});
+// The chapter collection, with the fans in front.
+await w.pictures(['gpu','cpu','fans','local-ai','hand-back'].map((n)=>`/site/assets/shots/plate-${n}.webp`));
+const from=line.cameraAt(0,false),cam=line.blend(from,line.COLLECTION.wide,.86);cam.shift=[.265,.02];
+window.seek=()=>w.draw({cam,...line.mechanics(0),power:.4978,work:.7905,level:50,chosen:1,fan:.3,read:.72,write:.96,readAt:.2,writeAt:.3,px:0,py:0,cards:{open:1,at:2,go:0,id:-1}});
 await document.images[0].decode();seek();window.up=true;
 </script></html>

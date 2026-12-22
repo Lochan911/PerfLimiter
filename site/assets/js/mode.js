@@ -5,7 +5,8 @@
   if (/^#[\w-]+[.,;:!?)]+$/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/[.,;:!?)]+$/, ''));
   const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
   const saved = () => { try { return localStorage.getItem('pl:view'); } catch { return null; } };
-  const roomy = () => innerWidth >= 340 && innerHeight >= (innerWidth < 700 || innerWidth / innerHeight < 0.9 ? 700 : 560);
+  // The words of a chapter must fit between the header and the arrows. A narrow window that is wider than it is high has no room for words and picture.
+  const roomy = () => { const w = innerWidth, h = innerHeight, upright = w / h < 0.9; return w >= 340 && (upright ? h >= 700 : w >= 1000 && h >= (w < 1280 ? 760 : 660)); };
   let hardware;
   const can3d = () => {
     if (hardware === undefined) {
@@ -18,7 +19,7 @@
     return hardware;
   };
   const wanted = () => saved() !== 'simple' && !still.matches && !navigator.connection?.saveData && roomy() && can3d();
-  const apply = () => { const live = wanted() && !root.classList.contains('no3d'); if (live !== root.classList.contains('live')) { root.classList.toggle('live', live); dispatchEvent(new Event('viewchange')); } };
+  const apply = () => { const live = wanted() && !root.classList.contains('no3d'); if (live !== root.classList.contains('live')) { dispatchEvent(new Event('viewleave')); root.classList.toggle('live', live); dispatchEvent(new Event('viewchange')); } };
   root.classList.add('js');
   root.classList.toggle('live', wanted());
   still.addEventListener('change', apply);

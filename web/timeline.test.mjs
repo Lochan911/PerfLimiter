@@ -36,6 +36,21 @@ for (let i = 0; i <= 400; i++) for (const tall of [false, true]) { const c = tl.
 is(tl.mechanics(1).lid < 1e-6 && tl.mechanics(0).lid > 1.6, 'the lid is open at the start and shut at the end');
 is(flat(tl.cameraAt(-1)) === flat(tl.cameraAt(0)) && flat(tl.cameraAt(2)) === flat(tl.cameraAt(1)), 'positions outside the tour are held');
 
+// The lens fits. It crosses above the wall of the dial and below the lifted glass, then flies through the air channel without touching a fin.
+const GPU = [-2.2, 1.4], lift = (p) => 1.5 * tl.smooth(0.2, 1, tl.mechanics(p).stack);
+let tight = 9, wall = '';
+for (let p = 0.07; p < 0.14; p += 0.0005) { const [x, y, z] = tl.cameraAt(p).pos, r = Math.hypot(x - GPU[0], y - GPU[1]); if (r < 3.6) tight = Math.min(tight, 2.3 + lift(p) - z); const turn = (Math.atan2(y - GPU[1], x - GPU[0]) * 180) / Math.PI; if (r > 3.3 && r < 4.1 && z < 2.55 && !(turn > -111 && turn < -81)) wall += ` ${p.toFixed(3)}`; }
+is(tight > 0.15, 'the lens passes under the lifted glass', tight.toFixed(2)); is(!wall, 'and through the opening in the wall of the dial', wall);
+for (const tall of [false, true]) { let hit = ''; for (let p = 0.346; p < 0.41; p += 0.0004) { const [x, y, z] = tl.cameraAt(p, tall).pos, r = Math.hypot(x - GPU[0], y - GPU[1]), turn = (Math.atan2(y - GPU[1], x - GPU[0]) * 180) / Math.PI; if ((r > 3.28 && r < 4.1 && z < 2.5 && !(turn > -31 && turn < -5) && !(turn > -111 && turn < -81)) || (r < 4.42 && z > 2.2 && z < 3.2)) hit += ` ${p.toFixed(3)}`; } is(!hit, `and out through the other one ${tall ? 'tall' : 'wide'}`, hit); }
+const curve = [[2.27, -0.8], [2.42, 0.15], [2.52, 1.02]], bez = (t) => curve[0].map((_, i) => (1 - t) ** 2 * curve[0][i] + 2 * t * (1 - t) * curve[1][i] + t * t * curve[2][i]);
+let near = 9, early = 1;
+for (let p = 0.505; p < 0.535; p += 0.0002) { const [x, y, z] = tl.cameraAt(p).pos; if (y < -0.8 || y > 1.02 || z > 2.1) continue; let d = 9; for (let t = 0; t <= 1; t += 0.02) { const [a, b] = bez(t); d = Math.min(d, Math.hypot(x - a, y - b)); } near = Math.min(near, z > 1.6 ? 0.5 - Math.hypot(d, z - 1.6) : 0.5 - d); early = Math.min(early, tl.mechanics(p).fins); }
+is(near > 0.12, 'the lens stays clear of the channel', near.toFixed(2)); is(early > 0.97, 'the fins stand open before the lens arrives', early.toFixed(2));
+// The parts close in the opposite order on the way back, and every plate is home before the lid shuts.
+is([0.93, 0.96].every((p) => tl.mechanics(p).seats.every((s) => s >= 0 && s <= 1)) && tl.mechanics(0.95).seats.every((s) => s < 1e-6) && tl.mechanics(0.95).lid > 1.7, 'the plates are in their seats before the lid moves');
+is([0.137, 0.26, 0.345].every((p) => { const m = tl.mechanics(p); return m.stack === 0 && m.haze === 0 && m.section === 0; }), 'the dial is closed and clear at every reading');
+for (const tall of [false, true]) { const a = tl.cameraAt(0.26, tall), b = tl.faceOn(tall); is(Math.hypot(...a.pos.map((x, i) => x - b.pos[i])) < 1.2 && b.at[0] === b.pos[0] && b.at[2] === b.pos[2], 'the comparison looks straight at the wall'); is(flat(tl.blend(a, b, 0).pos) === flat(a.pos) && flat(tl.blend(a, b, 1).pos) === flat(b.pos), 'and blends both ways'); }
+
 // Page position to tour position and back, with sections of any height.
 const knots = [[0, 0], [900, 0.1], [2700, 0.352], [3600, 0.38], [4300, 0.5], [5200, 0.52], [9000, 1]];
 let ok = true, before = -1;
