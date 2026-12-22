@@ -78,13 +78,14 @@
     <details class="menu">
       <summary aria-label="Menu"><span></span><span></span></summary>
       <nav aria-label="Menu">
+        <a href="#chapters" data-index>Chapters</a>
         <a href="#demo">Results</a>
         <a href="#gpu">01 · GPU</a>
         <a href="#cpu">02 · CPU</a>
         <a href="#fans">03 · Fans</a>
         <a href="#local-ai">04 · Local AI</a>
         <a href="#hand-back">05 · Restore</a>
-        <a href="#film">24-second demo</a>
+        <a href="#film">24-second film</a>
         <a href="#overclock">Overclock</a>
         <a href="#compatibility">What works on your Mac?</a>
         <a href="#install">Install</a>
@@ -117,7 +118,7 @@
     <a class="round" data-step="-1" href="#top" aria-label="Previous chapter"><svg><use href="#i-next"/></svg></a>
     <p class="here"><b id="here-n">01</b> <span id="here-t">GPU</span></p>
     <a class="round" data-step="1" href="#cpu" aria-label="Next chapter"><svg><use href="#i-next"/></svg></a>
-    <a class="all" href="#top">All controls</a>
+    <a class="all" href="#chapters" data-index>Chapters</a>
     <svg class="scale" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="full" d="M0 9H100"/><path class="gone" d="M0 9H0"/><path class="ticks" d="M10 9V3M38 9V3M52 9V3M70 9V3M86 9V3"/></svg>
   </nav>
 </div></div>
@@ -126,14 +127,14 @@
   <div class="hero-copy">
     <p class="kicker">PerfLimiter for Mac</p>
     <h1 id="hero-title" tabindex="-1">How much speed<br>can you keep?</h1>
-    <p class="lead">Set a GPU power target, give busy apps a CPU budget and control supported fans from your menu bar.</p>
+    <p class="lead">Set a GPU power target, budget CPU time and control supported fans from your menu bar.</p>
     <div class="actions">
       <a class="btn btn-primary btn-lg" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg class="arrow"><use href="#i-down"/></svg>Download for macOS</a>
-      <a class="watch" href="#film" data-play><i><svg><use href="#i-play"/></svg></i>Watch the 24-second demo</a>
+      <a class="watch" href="#film" data-play><i><svg><use href="#i-play"/></svg></i>Watch the 24-second film</a>
     </div>
     <p class="facts">Free and open source · Apple Silicon · macOS&nbsp;14+<span id="release-meta"></span></p>
     <p class="note">Control requires an admin helper. This release isn’t notarized by Apple. <a href="#install">Install steps</a></p>
-    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">See what happened at 35 W.</a></p>
+    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">See the 35 W test</a></p>
   </div>
   <p class="cue" aria-hidden="true"><i></i>Scroll to explore</p>
   <nav class="pick" id="chapters" aria-labelledby="pick-h">
@@ -152,7 +153,7 @@
   <div class="panel">
     <div class="copy">
       <p class="kicker"><b>01</b> GPU</p>
-      <h2 id="gpu-h" tabindex="-1">What does half the power cost?</h2>
+      <h2 id="gpu-h" tabindex="-1">How much work can you keep?</h2>
       <p class="say" data-say>Half the GPU power. 79% of the throughput.</p>
       <dl class="reads"><div class="read power"><dt>GPU power</dt><dd><strong data-v="power_w">33.4</strong> W<small data-was="power_w">Off: 67.1 W</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="power_w" pathLength="100" d="M0 2H100" stroke-dasharray="49.78 100"/></svg></div><div class="read work"><dt>Throughput</dt><dd><strong data-v="gflops">1,883</strong> GFLOP/s<small data-was="gflops">Off: 2,382</small></dd><svg class="track" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2H100"/><path class="lit" data-bar="gflops" pathLength="100" d="M0 2H100" stroke-dasharray="79.05 100"/></svg></div></dl>
       <p class="body" data-body>On one M4 Max, a 35 W target brought average GPU power from 67.1 W to 33.4 W. The same test ran slower, from 2,382 to 1,883 GFLOP/s.</p>
@@ -163,13 +164,22 @@
       <p class="toy">Interactive illustration · Changes this page only</p>
       <p class="source">Synthetic Metal test · 40-core M4 Max · AC power · Two runs per setting · PerfLimiter 1.1.0. <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/benchmarks.md">Read the method</a></p>
     </div>
+    <div class="versus" id="versus">
+      <div class="dividing" hidden>
+        <p class="side">GPU 50%</p><p class="side">Limits off</p>
+        <input type="range" id="divider" min="0" max="100" step="1" value="62" aria-label="Divider between the GPU limit and limits off">
+        <p class="hint">Separate tests, one scale.<span> Drag the line or use the arrow keys.</span></p>
+      </div>
+      <button type="button" class="btn btn-quiet btn-sm" data-compare aria-expanded="false"><span>Compare with limits off</span></button>
+      <table class="columns" hidden><caption>Separate tests, the average of two runs each</caption><thead><tr><td></td><th scope="col">Limits off</th><th scope="col" data-col-name>GPU 50%</th></tr></thead><tbody><tr><th scope="row">GPU power, W</th><td>67.1</td><td data-col="power_w">33.4</td></tr><tr><th scope="row">Throughput, GFLOP/s</th><td>2,382</td><td data-col="gflops">1,883</td></tr></tbody></table>
+    </div>
   </div>
   <figure class="still" data-still="gpu">
     <picture>
       <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/gpu-50-tall.avif" width="780" height="1688">
       <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/gpu-50-tall.webp" width="780" height="1688">
       <source type="image/avif" srcset="./assets/shots/gpu-50-1400.avif 1400w, ./assets/shots/gpu-50.avif 2400w" sizes="200vh">
-      <img src="./assets/shots/gpu-50.webp" width="2400" height="1200" alt="Inside the GPU dial. On the far wall, the white power track is lit to half its length and the amber work track to four fifths." loading="lazy" decoding="async">
+      <img src="./assets/shots/gpu-50.webp" width="2400" height="1200" alt="Inside the GPU dial. On the far wall, two amber bars start at the same line. GPU power reaches half of its outline, throughput four fifths." loading="lazy" decoding="async">
     </picture>
   </figure>
 </section>
@@ -213,7 +223,7 @@
         <p class="try-more"><button type="button" class="textlink" data-reset>Reset example</button><button type="button" class="textlink" data-resume hidden>Resume tour</button></p>
       </div>
       <p class="toy">Interactive illustration · Changes this page only</p>
-      <p class="source">Example targets · Supported two-fan Mac. A low fixed speed can let the chip run hot. macOS takes the fans back when you choose Auto, quit or sleep, or when the chip gets hot. <a href="./guide.html#fan-control">Fan control in detail</a></p>
+      <p class="source">Example targets · Supported two-fan Mac. A low fixed speed can let the chip run hot. macOS takes the fans back when you choose Auto or quit. The same step for sleep and a hot chip was tested with a simulated controller only. <a href="./guide.html#fan-control">Fan control in detail</a></p>
       <figure class="row-shot"><img src="./assets/img/row-fans.webp" width="990" height="130" loading="lazy" decoding="async" alt="The Fans row in the PerfLimiter menu, set to Auto, with a Custom option."><figcaption>The fan control in the app, on Auto.</figcaption></figure>
     </div>
   </div>
@@ -248,7 +258,7 @@
       <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/local-ai-tall.avif" width="780" height="1688">
       <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/local-ai-tall.webp" width="780" height="1688">
       <source type="image/avif" srcset="./assets/shots/local-ai-1400.avif 1400w, ./assets/shots/local-ai.avif 2400w" sizes="200vh">
-      <img src="./assets/shots/local-ai.webp" width="2400" height="1200" alt="Four sheets of smoked glass in front of two rows of marks, one white and one amber." loading="lazy" decoding="async">
+      <img src="./assets/shots/local-ai.webp" width="2400" height="1200" alt="Four sheets of smoked glass in front of two rows of amber marks. The upper row, for reading the prompt, is shorter." loading="lazy" decoding="async">
     </picture>
   </figure>
 </section>
@@ -389,16 +399,17 @@
   <div class="film-foot">
     <h2 id="film-title">See it in 24 seconds.</h2>
     <div>
-      <p id="film-note">An illustrated walkthrough without sound. PerfLimiter drew the menu. The pointer, camera moves and charts were added, so this isn’t a screen recording. <a href="./assets/perflimiter-demo.mp4">Open the video file</a></p>
+      <p id="film-note">An illustrated walkthrough with quiet sound effects. PerfLimiter drew the menu. The pointer, zooms and measuring table were added, so this isn’t a screen recording. The film makes sense without sound. <a href="./assets/perflimiter-demo.mp4">Open the video file</a></p>
       <details class="transcript">
         <summary>Read the transcript</summary>
         <ol>
-          <li><b>0–3 s</b> A metal gauge closes and becomes the gauge icon in the menu bar. The PerfLimiter menu opens. “Find PerfLimiter in your menu bar.”</li>
-          <li><b>3–8 s</b> The pointer unlinks CPU and GPU, moves only the GPU slider to 50% and turns on Limit performance. Fans and GPU memory stay on Auto. “Set a GPU target. Leave the CPU alone.”</li>
-          <li><b>8–15 s</b> Two measured comparisons, one after the other. “Average GPU power fell from 67.1 W to 33.4 W.” Then “Throughput fell from 2,382 to 1,883 GFLOP/s.” Source: M4 Max, synthetic Metal test, PerfLimiter 1.1.0, average of two runs.</li>
-          <li><b>15–19 s</b> Limit performance goes off and the menu shows Auto. “macOS manages CPU and GPU again.”</li>
-          <li><b>19–22 s</b> Settings → Check, with its Check now button. “See which controls work on your Mac.”</li>
-          <li><b>22–24 s</b> The icon and name. “PerfLimiter. Free for Apple Silicon.”</li>
+          <li><b>0–3 s</b> Two metal strips, marked GPU power and Throughput, slide to the same full length beside a ruler and lock with two clicks. “How much speed can you keep?”</li>
+          <li><b>3–8 s</b> In the PerfLimiter menu, the pointer unlinks CPU and GPU with a click, then moves only the GPU slider to 50% with soft ticks. “Set the GPU to 50%. Leave the CPU alone.” The menu reads “GPU capped at 35 W”. “That’s a 35 W target.” Limit performance clicks on.</li>
+          <li><b>8–12 s</b> A carriage slides along its rails and stops at about half the length. “Average GPU power”: 67.1 W with limits off, 33.4 W with the GPU at 50%. Source, shown until 16 s: synthetic Metal test, MacBook Pro, M4 Max, 40-core GPU, on AC power, PerfLimiter 1.1.0, average of two runs.</li>
+          <li><b>12–16 s</b> From above, the second carriage slides and stops much later. A silver outline keeps the original length. “Synthetic throughput”: 2,382 GFLOP/s with limits off, 1,883 GFLOP/s with the GPU at 50%. “79% of the throughput stays.”</li>
+          <li><b>16–20 s</b> Back in the menu. “Done? Switch it off.” Limit performance clicks off and the menu shows Auto. “macOS manages CPU and GPU again.”</li>
+          <li><b>20–21.6 s</b> Settings → Check, with its Check now button. “See what works on your Mac.” The test starts only when you choose Check now.</li>
+          <li><b>21.6–24 s</b> Both strips are silver and at full length again. A soft tone. “PerfLimiter. Free for Apple Silicon. openiteration.github.io/PerfLimiter”</li>
         </ol>
       </details>
     </div>
@@ -625,7 +636,7 @@
 <footer>
   <div class="wrap foot">
     <p class="brand"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></p>
-    <nav aria-label="Product"><h2>Product</h2><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a><a href="#demo">Measured results</a><a href="#film">24-second demo</a><a href="https://github.com/OpenIteration/PerfLimiter/releases">Release history</a></nav>
+    <nav aria-label="Product"><h2>Product</h2><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a><a href="#demo">Measured results</a><a href="#film">24-second film</a><a href="https://github.com/OpenIteration/PerfLimiter/releases">Release history</a></nav>
     <nav aria-label="Help"><h2>Help</h2><a href="./guide.html">User guide</a><a href="#install">Install steps</a><a href="./guide.html#restore">Restore and uninstall</a><a href="https://github.com/OpenIteration/PerfLimiter/issues/new/choose">Report a bug or idea</a></nav>
     <nav aria-label="Project"><h2>Project</h2><a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a><a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a security problem privately</a><a href="#support">Buy me a beer</a></nav>
     <div class="fine"><p class="motion-row"><button type="button" class="textlink" id="motion" aria-pressed="false" hidden>Use simple view</button><span id="motion-note" role="status"></span></p>
@@ -644,15 +655,21 @@
 <dialog id="index" aria-labelledby="index-h">
   <div class="index-in">
     <div class="index-bar"><h2 id="index-h">Chapters</h2><button type="button" class="round close-index" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+    <div class="front" id="plate-front" aria-live="polite">
+      <p class="front-n"><b>01</b> GPU</p>
+      <p class="front-h">Set a power target.</p>
+      <p class="front-s">See how much work stays.</p>
+      <p class="front-act"><a class="btn btn-primary front-go" href="#gpu"><span>Open GPU</span><svg><use href="#i-next"/></svg></a><button type="button" class="round" data-turn="-1" aria-label="Previous plate"><svg><use href="#i-next"/></svg></button><button type="button" class="round" data-turn="1" aria-label="Next plate"><svg><use href="#i-next"/></svg></button></p>
+    </div>
+    <figure><img id="peek" alt="" width="720" height="810" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></figure>
     <ol>
-      <li><a href="#gpu" data-peek="gpu-50"><b>01</b><span>GPU</span><em>Set a power target.</em></a></li>
-      <li><a href="#cpu" data-peek="cpu-50"><b>02</b><span>CPU</span><em>Give busy apps a budget.</em></a></li>
-      <li><a href="#fans" data-peek="fans"><b>03</b><span>Fans</span><em>See a fixed speed.</em></a></li>
-      <li><a href="#local-ai" data-peek="local-ai"><b>04</b><span>Local AI</span><em>Time a long prompt.</em></a></li>
-      <li><a href="#hand-back" data-peek="hand-back"><b>05</b><span>Restore</span><em>Hand control back.</em></a></li>
+      <li><a href="#gpu" data-plate="gpu" data-title="Set a power target." data-line="See how much work stays."><b>01</b><span>GPU</span></a></li>
+      <li><a href="#cpu" data-plate="cpu" data-title="Give busy apps a budget." data-line="Watch the shutter shorten each turn."><b>02</b><span>CPU</span></a></li>
+      <li><a href="#fans" data-plate="fans" data-title="Choose a fixed speed." data-line="See both rotors respond."><b>03</b><span>Fans</span></a></li>
+      <li><a href="#local-ai" data-plate="local-ai" data-title="Time a long prompt." data-line="Reading slows more than writing."><b>04</b><span>Local AI</span></a></li>
+      <li><a href="#hand-back" data-plate="hand-back" data-title="Hand control back." data-line="One switch gives back CPU and GPU."><b>05</b><span>Restore</span></a></li>
     </ol>
-    <p class="index-more"><a href="#top">All controls</a><a href="#demo">Results</a><a href="#film">24-second demo</a><a href="#overclock">Overclock</a><a href="#install">Install</a><a href="#support">Buy me a beer</a></p>
-    <figure><img id="peek" alt="" width="1400" height="700" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></figure>
+    <p class="index-more"><a href="#top">All controls</a><a href="#demo">Results</a><a href="#film">24-second film</a><a href="#overclock">Overclock</a><a href="#install">Install</a><a href="#support">Buy me a beer</a></p>
   </div>
 </dialog>
 </body>

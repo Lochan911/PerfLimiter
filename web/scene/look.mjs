@@ -11,6 +11,6 @@ const server = await serve('build/site'), b = await chromium.launch({ channel: '
 p.on('console', (m) => console.log(m.text())); p.on('pageerror', (e) => console.log(e.stack));
 await p.goto(`http://127.0.0.1:${server.address().port}/look.html`); await p.waitForFunction(() => window.ok, null, { timeout: 20000 });
 const files = [];
-for (const q of ps) { const i = await p.evaluate(([q, W, H]) => { const r = window.frame(Number(q), W, H); return [r.calls, r.triangles]; }, [q, W, H]); const f = `${out}/${size}-${q}.png`; await p.screenshot({ path: f }); files.push(f); if (q === ps[0]) console.log('draws, triangles', i.join()); }
+for (const q of ps) { const i = await p.evaluate(([q, W, H]) => { const r = window.frame(q, W, H); return [r.calls, r.triangles]; }, [q, W, H]); const f = `${out}/${size}-${q}.png`; await p.screenshot({ path: f }); files.push(f); if (q === ps[0]) console.log('draws, triangles', i.join()); }
 execFileSync('magick', ['montage', ...files, '-tile', W > H ? '3x' : '6x', '-geometry', W > H ? '640x+4+4' : '300x+4+4', '-background', '#333', '-depth', '8', '-define', 'png:color-type=2', `${out}/sheet-${size}.png`]);
 await b.close(); server.close();

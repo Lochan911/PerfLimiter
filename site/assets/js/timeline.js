@@ -31,42 +31,60 @@ export const stepAt = (kind, p) => STEPS[kind].findLast(([from]) => p >= from)[1
 /* Camera: progress, position, point looked at, vertical lens angle, bank, picture shift (share of width and height). */
 const K = (p, pos, at, fov, roll = 0, shift = [0.17, 0]) => ({ p, pos, at, fov, roll: rad(roll), shift });
 const WIDE = [
-  K(0.0, [-4.6, -31.5, 15.5], [0, 2.6, 5.6], 32, 0, [0.185, 0.055]),
-  K(0.045, [-4.0, -25.5, 12.8], [-0.4, 1.2, 3.6], 35, 0, [0.175, 0.01]),
-  K(0.085, [-0.9, -12.0, 5.4], [-2.2, 0.8, 1.7], 38),
-  K(0.115, [-1.75, -4.9, 2.05], [-2.4, 2.2, 1.5], 42),
-  K(0.145, [-2.4, -2.35, 1.68], [-2.2, 4.4, 1.5], 47, 0, [0.205, 0]),
-  K(0.3, [-2.35, -2.2, 1.68], [-2.2, 4.4, 1.5], 46, 0, [0.205, 0]),
-  K(0.335, [-1.9, -0.3, 1.74], [0.4, 2.9, 1.6], 48, -2),
-  K(0.36, [-0.3, 0.65, 1.78], [2.4, -0.5, 1.75], 50, 3),
-  K(0.38, [1.5, 0.2, 1.95], [4.4, -0.7, 1.7], 52, 4),
-  K(0.405, [0.7, -2.2, 4.0], [2.95, -1.9, 2.0], 50, 2),
-  K(0.43, [-0.2, -5.6, 5.0], [2.8, -2.05, 2.15], 38),
-  K(0.5, [-0.1, -5.5, 4.9], [2.8, -2.05, 2.15], 37),
-  K(0.53, [-0.2, -2.4, 6.4], [3.9, 0.6, 1.2], 42, -3),
-  K(0.56, [0.2, 1.2, 7.7], [4.2, 1.45, 0.9], 39),
-  K(0.655, [0.4, 1.25, 7.4], [4.2, 1.45, 0.9], 39),
-  K(0.685, [2.4, 1.4, 3.4], [6.0, 1.2, 0.9], 46, 7),
+  K(0.0, [-9.6, -28.4, 14.4], [0.2, 2.2, 5.4], 35, 0, [0.215, 0.045]),
+  K(0.04, [-9.2, -18.5, 10.2], [-1.4, 1.4, 3.9], 35, 0, [0.16, 0]),
+  K(0.068, [-6.6, -9.4, 6.0], [-2.1, 1.6, 3.7], 41, 0, [0.12, 0]),
+  K(0.09, [-3.9, -4.4, 3.42], [-2.2, 2.6, 2.95], 50, 0, [0.09, 0]),
+  K(0.106, [-3.0, -2.35, 2.75], [-2.2, 3.9, 2.0], 52, 0, [0.14, 0]),
+  K(0.124, [-2.72, -2.12, 1.86], [-2.2, 3.9, 1.6], 46, 0, [0.2, 0]),
+  K(0.137, [-2.7, -2.1, 1.74], [-2.2, 3.9, 1.56], 43, 0, [0.205, 0]),
+  K(0.345, [-2.62, -2.02, 1.74], [-2.2, 3.9, 1.56], 42.5, 0, [0.205, 0]),
+  K(0.355, [-1.9, -0.9, 1.74], [0.4, 1.6, 1.62], 46, -2),
+  K(0.366, [0.2, 0.2, 1.72], [2.7, -0.3, 1.66], 52, 0),
+  K(0.376, [1.36, -0.16, 1.8], [2.95, -1.75, 1.95], 56, 3),
+  K(0.386, [1.56, -1.12, 2.3], [2.88, -2.15, 2.1], 56, 3),
+  K(0.397, [1.12, -2.75, 3.6], [2.85, -2.1, 2.15], 48, 1),
+  K(0.41, [0.35, -4.4, 4.5], [2.85, -2.05, 2.15], 40),
+  K(0.428, [-0.2, -5.6, 5.0], [2.8, -2.05, 2.15], 36),
+  K(0.5, [-0.1, -5.5, 4.9], [2.8, -2.05, 2.15], 35.5),
+  K(0.507, [0.9, -3.9, 3.5], [2.55, -1.3, 1.85], 42, 0, [0.12, 0]),
+  K(0.513, [1.95, -2.05, 1.98], [2.38, 0.3, 1.58], 54, 2, [0.04, 0]),
+  K(0.518, [2.3, -0.62, 1.62], [2.56, 1.9, 1.46], 62, 0, [0, 0]),
+  K(0.524, [2.5, 0.75, 1.62], [3.2, 3.0, 1.1], 62, -4, [0, 0]),
+  K(0.531, [2.35, 1.35, 2.6], [3.9, 2.4, 0.95], 56, -3, [0.08, 0]),
+  K(0.542, [1.25, 0.3, 5.0], [4.2, 1.55, 0.9], 48, 0),
+  K(0.553, [1.7, -1.3, 6.5], [4.1, 1.45, 0.9], 42),
+  K(0.66, [1.8, -1.2, 6.3], [4.1, 1.45, 0.9], 42),
+  K(0.685, [2.6, 0.9, 3.3], [6.0, 1.0, 0.9], 48, 6),
   K(0.71, [6.6, -3.2, 4.2], [2.6, -5.0, 1.7], 46, 5),
   K(0.735, [5.2, -8.4, 5.2], [1.3, -4.5, 1.7], 40, 2),
-  K(0.76, [3.3, -9.9, 5.4], [1.2, -4.2, 1.7], 33),
-  K(0.835, [3.1, -9.8, 5.3], [1.2, -4.2, 1.7], 33),
-  K(0.875, [-2.7, -10.2, 6.8], [-3.6, -3.7, 1.7], 31),
+  K(0.757, [3.3, -9.9, 5.4], [1.0, -4.2, 1.7], 32),
+  K(0.842, [3.1, -9.8, 5.3], [1.0, -4.2, 1.7], 32),
+  K(0.876, [-2.7, -10.2, 6.8], [-3.6, -3.7, 1.7], 31),
   K(0.915, [-2.8, -10.4, 7.0], [-3.6, -3.7, 1.7], 31),
   K(0.945, [-0.6, -19.0, 27.0], [0, -0.4, 1.4], 30),
   K(0.97, [0, -0.05, 44], [0, 0, 1.6], 28, 0, [0, 0]),
   K(1, [0, -0.05, 44], [0, 0, 1.6], 28, 0, [0, 0]),
 ];
 /* On a tall screen the instrument sits in the upper part and the words below it. */
-const TALL = WIDE.map((k) => ({ ...k, fov: Math.min(72, k.fov * 1.42), shift: [0, -0.2] }));
-const tall = (p, change) => Object.assign(TALL.find((k) => k.p === p), change);
-tall(0, { pos: [-1.6, -31, 14], at: [0, 1.4, 4.2], fov: 45, shift: [0, 0.645] }); tall(0.045, { pos: [-2.8, -25, 13], at: [-0.5, 0.8, 2.6], fov: 46, shift: [0, 0] });
-tall(0.115, { pos: [-2.3, -6.2, 2.3], fov: 62 }); tall(0.145, { pos: [-2.48, -4.35, 1.74], fov: 66, shift: [0, -0.255] }); tall(0.3, { pos: [-2.46, -4.2, 1.74], fov: 65, shift: [0, -0.255] }); tall(0.335, { pos: [-2.2, -1.2, 1.74], fov: 68 });
-for (const p of [0.43, 0.5]) tall(p, { fov: 58, at: [2.75, -2.05, 1.9] });
-for (const p of [0.56, 0.655]) tall(p, { fov: 72, pos: [-0.6, 1.2, 8.2] });
-for (const p of [0.76, 0.835]) tall(p, { fov: 52, at: [1.0, -3.9, 1.6] });
-for (const p of [0.875, 0.915]) tall(p, { fov: 44 });
+const TALL = WIDE.map((k) => ({ ...k, fov: Math.min(74, k.fov * 1.42), shift: [0, -0.2] }));
+const tall = (p, change) => { const k = TALL.find((x) => x.p === p); if (!k) throw new Error(`no camera at ${p}`); Object.assign(k, change); };
+tall(0, { pos: [-4.6, -19.5, 14.5], at: [-0.1, -0.9, 2.4], fov: 43, shift: [0, 0.27] }); tall(0.04, { pos: [-6.2, -21, 11.5], at: [-1.2, 1.0, 3.6], fov: 47, shift: [0, 0.06] });
+tall(0.068, { fov: 56, shift: [0, -0.02] }); tall(0.09, { fov: 64, shift: [0, -0.05] }); tall(0.106, { fov: 66, shift: [0, -0.12] });
+for (const p of [0.124, 0.137, 0.345]) tall(p, { pos: [-2.2, -3.7, 1.78], fov: 67, shift: [0, -0.3] });
+tall(0.09, { pos: [-2.4, -5.6, 3.6] }); tall(0.106, { pos: [-1.9, -4.5, 2.8] }); tall(0.355, { pos: [-2.0, -1.5, 1.76], fov: 66 });
+for (const p of [0.428, 0.5]) tall(p, { fov: 54, at: [2.75, -2.05, 1.9] });
+for (const p of [0.513, 0.518, 0.524]) tall(p, { fov: 74, shift: [0, -0.05] });
+for (const p of [0.553, 0.66]) tall(p, { fov: 62, pos: [1.6, -2.2, 8.2] });
+for (const p of [0.757, 0.842]) tall(p, { fov: 52, at: [0.8, -3.9, 1.6] });
+for (const p of [0.876, 0.915]) tall(p, { fov: 44 });
 tall(0.97, { shift: [0, 0], fov: 52 }); tall(1, { shift: [0, 0], fov: 52 });
+
+/* Straight in front of the measuring wall: here both recorded results lie in one plane. */
+export const faceOn = (isTall, shape = isTall ? 0.46 : 1.6) => (isTall ? { pos: [-2.2, -3.7, 1.56], at: [-2.2, 3.9, 1.56], fov: tighter(65, shape, 1), roll: 0, shift: [0, -0.3] } : { pos: [-2.2, -2.0, 1.56], at: [-2.2, 3.9, 1.56], fov: wider(40, shape), roll: 0, shift: [0.205, 0] });
+/* The chapter collection: the lens goes twelve degrees round the instrument and closer to its rim. */
+export const COLLECTION = { wide: { pos: [1.75, -17.4, 7.5], at: [0.35, -4.2, 4.6], fov: 30, roll: 0, shift: [0.2, 0.02] }, tall: { pos: [1.75, -19.4, 7.6], at: [0.42, -4.2, 4.55], fov: 52, roll: 0, shift: [0, -0.2] } };
+export const blend = (a, b, t) => { const v = (x, y) => x.map((n, i) => lerp(n, y[i], t)); return { pos: v(a.pos, b.pos), at: v(a.at, b.at), fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll, b.roll, t), shift: v(a.shift, b.shift) }; };
 
 function mix(keys, p) {
   const i = Math.max(1, keys.findIndex((k) => k.p >= p)), a = keys[i - 1], b = keys[i], z = keys[i - 2] ?? a, c = keys[i + 1] ?? b, h = b.p - a.p, t = clamp((p - a.p) / h);
@@ -77,9 +95,15 @@ function mix(keys, p) {
   return { pos: v('pos'), at: v('at'), fov: s((k) => k.fov), roll: s((k) => k.roll), shift: [s((k) => k.shift[0]), s((k) => k.shift[1])] };
 }
 /* shape: width divided by height. A tablet has more room beside the words than a phone, so the closed-up instrument starts higher there. */
-export const cameraAt = (p, isTall = false, shape = 0.46) => {
+/* A squarer window keeps the whole wall between the words and the right edge. */
+const wider = (fov, shape) => (2 * Math.atan(Math.tan(rad(fov) / 2) * Math.max(1, 1.6 / shape)) * 180) / Math.PI;
+const tighter = (fov, shape, k) => fov + (2 * Math.atan(Math.tan(rad(fov) / 2) * 0.7) * 180 / Math.PI - fov) * clamp((shape - 0.52) / 0.23) * k;
+export const cameraAt = (p, isTall = false, shape = isTall ? 0.46 : 1.6) => {
   const cam = mix(isTall ? TALL : WIDE, clamp(p));
-  if (isTall) cam.shift[1] -= 0.13 * clamp((shape - 0.52) / 0.2) * (1 - smooth(0, 0.045, p));
+  if (isTall) cam.shift[1] -= 0.13 * clamp((shape - 0.52) / 0.2) * (1 - smooth(0, 0.04, p));
+  // A tablet sees more of the wall than a phone. A longer lens keeps the opening out of the picture.
+  if (isTall) cam.fov = tighter(cam.fov, shape, smooth(0.112, 0.137, p) * (1 - smooth(0.345, 0.355, p)));
+  else { const k = smooth(0.112, 0.137, p) * (1 - smooth(0.345, 0.355, p)); if (k) cam.fov += (wider(cam.fov, shape) - cam.fov) * k; }
   return cam;
 };
 
@@ -96,10 +120,16 @@ export const shutterAt = (p) => smooth(0.436, 0.454, p) - smooth(0.515, 0.535, p
 
 /* Everything the renderer needs apart from measured values, which the page adds. */
 export function mechanics(p) {
-  const close = smooth(0.938, 0.968, p);
+  const close = smooth(0.95, 0.97, p);
   return {
-    lid: rad(lerp(lerp(99, 106, smooth(0, 0.035, p)), 0, close)), menu: 1 - smooth(0.94, 0.955, p), dial: dialAngle(dialAt(p)), shutter: shutterAt(p) * SHUT,
+    lid: rad(lerp(lerp(101, 108, smooth(0, 0.035, p)), 0, close)), menu: 1 - smooth(0.95, 0.962, p), dial: dialAngle(dialAt(p)), shutter: shutterAt(p) * SHUT,
     lever: rad(lerp(24, -24, smooth(0.887, 0.903, p))), room: smooth(0.05, 0.12, p) * (1 - smooth(0.37, 0.42, p)) * 0.85 + 0.15, path: 1,
+    // The dial's three layers: parted while the lens goes through, shut before the first reading.
+    section: smooth(0.004, 0.04, p) * (1 - smooth(0.082, 0.1, p)), stack: smooth(0.012, 0.058, p) * (1 - smooth(0.106, 0.133, p)), haze: smooth(0.078, 0.104, p) * (1 - smooth(0.112, 0.136, p)),
+    // The shutter rolls off the mouth of the channel, then its fins part one after the other. Leaving, the order is reversed.
+    roll: smooth(0.5, 0.5105, p) * (1 - smooth(0.678, 0.695, p)), fins: smooth(0.503, 0.517, p) * (1 - smooth(0.662, 0.678, p)),
+    // The chapter plates come up a little and drop into their seats one by one before the lid shuts.
+    seats: [0, 1, 2, 3, 4].map((i) => smooth(0.918, 0.932, p) * (1 - smooth(0.933 + i * 0.0024, 0.94 + i * 0.0024, p))),
     grain: clamp((p - 0.678) / 0.056), spot: p < 0.02 ? 0.01 : lerp(0.01, 1, clamp((p - 0.02) / 0.88)),
   };
 }

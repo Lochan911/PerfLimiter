@@ -1,25 +1,42 @@
 WEBVTT
 
-00:00.000 --> 00:03.000 line:88%
-A metal gauge closes and becomes the gauge icon in the menu bar. The PerfLimiter menu opens.
+00:00.000 --> 00:03.000 line:86% position:95% align:end size:56%
+[Two metal clicks]
+How much speed can you keep?
 
-00:03.000 --> 00:06.300 line:88%
-CPU and GPU are unlinked. The GPU slider moves to 50%.
+00:03.000 --> 00:05.600 line:86% position:95% align:end size:56%
+[A click, then slider ticks]
+Set the GPU to 50%. Leave the CPU alone.
 
-00:06.300 --> 00:08.000 line:88%
-Limit performance is switched on. The CPU has no limit.
+00:05.600 --> 00:08.000 line:86% position:95% align:end size:56%
+[A switch clicks on]
+That’s a 35 W target.
 
-00:08.000 --> 00:11.500 line:88%
-Average GPU power: 67.1 W with limits off, 33.4 W at 50%.
+00:08.000 --> 00:09.500 line:86% position:95% align:end size:56%
+[A carriage slides along rails and stops]
 
-00:11.500 --> 00:15.000 line:88%
-Throughput: 2,382 GFLOP/s with limits off, 1,883 at 50%.
+00:09.500 --> 00:12.000 line:86% position:95% align:end size:56%
+Average GPU power: 67.1 W with limits off,
+33.4 W with the GPU at 50%.
 
-00:15.000 --> 00:19.000 line:88%
-Limit performance is switched off. macOS manages CPU and GPU again.
+00:12.000 --> 00:13.350 line:86% position:95% align:end size:56%
+[A second carriage slides and stops]
 
-00:19.000 --> 00:22.000 line:88%
-Settings → Check shows a Check now button.
+00:13.350 --> 00:16.000 line:86% position:95% align:end size:56%
+Throughput: 2,382 GFLOP/s with limits off,
+1,883 at 50%. 79% stays.
 
-00:22.000 --> 00:24.000 line:88%
-PerfLimiter. Free for Apple Silicon.
+00:16.000 --> 00:17.100 line:86% position:95% align:end size:56%
+Done? Switch it off.
+
+00:17.100 --> 00:20.000 line:86% position:95% align:end size:56%
+[The switch clicks off]
+macOS manages CPU and GPU again.
+
+00:20.000 --> 00:21.600 line:86% position:95% align:end size:56%
+See what works on your Mac.
+Settings → Check.
+
+00:21.600 --> 00:24.000 line:86% position:95% align:end size:56%
+[A soft closing tone] PerfLimiter.
+Free for Apple Silicon.

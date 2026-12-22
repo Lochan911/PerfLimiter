@@ -134,7 +134,8 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
       t = await open('guide.html#donate'); await t.p.waitForURL('**/PerfLimiter/#donate'); await t.p.locator('#donate').waitFor({ state: 'visible' }); is(true, 'guide donation link'); await t.done();
       t = await open('nothing/here', { allowErrors: true }); is(await t.p.isVisible('text=This page doesn’t exist.') && (await t.p.locator('.btn-primary').getAttribute('href')) === '/PerfLimiter/', '404 page'); await t.done();
       t = await open('', { ctx: { viewport: { width: 390, height: 800 } } }); await ready(t);
-      await t.p.click('.menu summary'); await t.p.click('.menu nav a >> nth=0'); is(!(await t.p.evaluate(() => document.querySelector('.menu').open)), 'phone menu closes after a choice');
+      await t.p.click('.menu summary'); await t.p.click('.menu nav [href="#demo"]'); is(!(await t.p.evaluate(() => document.querySelector('.menu').open)), 'phone menu closes after a choice');
+      await t.p.click('.menu summary'); await t.p.click('.menu nav [data-index]'); is(await t.p.evaluate(() => document.querySelector('#index').open && !document.querySelector('.menu').open), 'phone menu opens the chapters and closes'); await t.p.keyboard.press('Escape'); await t.p.waitForFunction(() => !document.querySelector('#index').open);
       await t.p.click('.menu summary'); await t.p.keyboard.press('Escape'); is(!(await t.p.evaluate(() => document.querySelector('.menu').open)), 'phone menu closes with Escape');
       await t.p.click('[data-zoom*=monitor]'); is(await t.p.evaluate(() => document.querySelector('#viewer').open && document.querySelector('#viewer').contains(document.activeElement)), 'enlarged picture takes focus');
       await t.p.keyboard.press('Escape'); is(await t.p.evaluate(() => !document.querySelector('#viewer').open && document.activeElement.matches('[data-zoom]')), 'and gives it back'); await t.done();
@@ -151,7 +152,7 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
         await at(23.8); await v.play(); await new Promise((ok) => v.addEventListener('ended', ok, { once: true })); await v.play(); out.again = v.currentTime < 5; v.pause(); return out;
       });
       is(Math.abs(r.d - 24) < 0.1 && r.w === 1920 && r.h === 1080, 'film is 24 s, 1920x1080', JSON.stringify(r));
-      is(Math.abs(r.a - 12) < 0.1 && Math.abs(r.b - 21) < 0.1 && Math.abs(r.c - 2) < 0.1, 'film seeks'); is(r.cues === 8, 'captions', String(r.cues)); is(r.controls, 'the film has its controls once it plays'); is(r.again, 'film replays');
+      is(Math.abs(r.a - 12) < 0.1 && Math.abs(r.b - 21) < 0.1 && Math.abs(r.c - 2) < 0.1, 'film seeks'); is(r.cues === 11, 'captions', String(r.cues)); is(r.controls, 'the film has its controls once it plays'); is(r.again, 'film replays');
       is(!t.seen.errors.length, 'film has no errors', t.seen.errors.join()); await t.done();
       const b = await open('', { allowErrors: true, routes: (c) => c.route('**/*.mp4', (x) => x.abort()) }); await ready(b); await b.p.click('[data-play]'); await b.p.locator('#film-error').waitFor({ state: 'visible' }); is(true, 'message when the film cannot load'); await b.done();
     },
@@ -235,7 +236,8 @@ async function tour() {
     // A plain mouse click. Playwright's own click first scrolls the page for elements in the sticky header, which a visitor's mouse never does.
     const press = async (q) => { const r = await p.locator(q).boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
     const still = async () => { let a = -1; for (let i = 0; i < 40; i++) { const b = await p.evaluate(() => scrollY); if (a === b) return; a = b; await p.waitForTimeout(80); } };
-    return { p, c, seen, go, chosen, place, still, press, done: async (label) => { is(!seen.length, `tour: no errors ${label}`, seen.join(' | ')); await c.close(); } };
+    const shut = () => p.waitForFunction(() => !window.perflimiterTour.book().on, null, { timeout: 5000 });
+    return { p, c, seen, go, chosen, place, still, press, shut, done: async (label) => { is(!seen.length, `tour: no errors ${label}`, seen.join(' | ')); await c.close(); } };
   };
   { const c = await browser.newPage(); const hard = await c.evaluate(() => !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })); await c.close(); if (!hard) { console.log('tour: SKIPPED, this computer offers no hardware 3D'); skipped++; await browser.close(); return; } }
   const parts = {
@@ -252,16 +254,101 @@ async function tour() {
     async moving() {
       const t = await open(); await t.go(0.26, 300);
       await t.p.click('[data-step="1"]'); await t.still(); is(await t.p.evaluate(() => location.hash) === '#cpu' && Math.abs(await t.place() - 0.428) < 0.01 && await t.p.evaluate(() => document.activeElement.closest('#cpu') !== null), 'tour: next goes to CPU and moves focus', String(await t.place()));
-      await t.press('.site-head [data-index]'); await t.p.click('#index [href="#hand-back"]'); await t.still(); await t.p.waitForTimeout(450);
+      await t.press('.links [data-index]'); await t.p.click('#index li [href="#hand-back"]'); await t.shut(); await t.still(); await t.p.waitForTimeout(200);
       is(Math.abs(await t.place() - 0.876) < 0.01 && !(await t.p.evaluate(() => document.querySelector('#index').open)), 'tour: chapter list jumps far', String(await t.place()));
       await t.p.goBack(); await t.still(); await t.p.waitForTimeout(500); is(await t.p.evaluate(() => location.hash) === '#cpu' && Math.abs(await t.place() - 0.428) < 0.03, 'tour: Back returns to CPU', String(await t.place()));
       await t.p.goForward(); await t.still(); await t.p.waitForTimeout(500); is(Math.abs(await t.place() - 0.876) < 0.03, 'tour: Forward works', String(await t.place()));
-      await t.press('.site-head [data-index]'); is(await t.p.evaluate(() => document.querySelector('#index').contains(document.activeElement) && document.activeElement.getAttribute('aria-current') === 'location'), 'tour: list opens at the current chapter');
-      await t.p.keyboard.press('Escape'); is(await t.p.evaluate(() => !document.querySelector('#index').open && document.activeElement.matches('[data-index]')), 'tour: Escape closes the list and gives focus back');
+      await t.press('.links [data-index]'); is(await t.p.evaluate(() => document.querySelector('#index').contains(document.activeElement) && document.activeElement.getAttribute('aria-current') === 'location'), 'tour: list opens at the current chapter');
+      await t.p.keyboard.press('Escape'); await t.shut(); is(await t.p.evaluate(() => !document.querySelector('#index').open && document.activeElement.matches('[data-index]')), 'tour: Escape closes the list and gives focus back');
       await t.go(0, 400); await t.p.click('[data-spot=fans]'); await t.still(); await t.p.waitForTimeout(450); is(Math.abs(await t.place() - 0.553) < 0.01, 'tour: the fan itself opens Fans', String(await t.place()));
       await t.done('moving');
       const d = await open('#local-ai'); await d.p.waitForTimeout(400); is(Math.abs(await d.place() - 0.757) < 0.02, 'tour: address opens Local AI', String(await d.place())); await d.done('address');
       const s = await open('?workload=llm&level=30#demo'); await s.p.locator('#lab').waitFor({ state: 'visible' }); await s.p.waitForTimeout(400); is(await s.p.isChecked('[name=workload][value=llm]') && await s.p.evaluate(() => { const r = document.querySelector('#demo').getBoundingClientRect(); return r.top > -10 && r.top < 260; }), 'tour: shared local AI result lands on the example'); await s.done('shared link');
+    },
+    async collection() {
+      await Promise.all([[1440, 900], [390, 844]].map(async (view) => {
+        const t = await open('', { view, ctx: view[0] < 700 ? { hasTouch: true } : {} }), label = view.join('x'), book = () => t.p.evaluate(() => window.perflimiterTour.book()), ready5 = () => t.p.waitForFunction(() => { const b = window.perflimiterTour.book(); return b.on && b.open === 1 && !b.go && b.at === b.sel; }, null, { timeout: 5000 });
+        const launch = async () => { const o = t.p.locator('[data-index]:visible'); await (view[0] < 700 ? o.last().tap() : t.press('.links [data-index]')); };
+        await t.go(0.26, 700); const y = await t.p.evaluate(() => scrollY), n = await t.p.evaluate(() => document.querySelectorAll('canvas').length); await launch(); await t.p.waitForTimeout(60);
+        is((await book()).id === 0 && (await book()).go > 0.5, `chapters: opens out of the chapter in view ${label}`); await ready5();
+        is(await t.p.evaluate(() => document.querySelector('#index #scene') !== null) && await t.p.evaluate(() => document.querySelectorAll('canvas').length) === n, `chapters: one canvas, moved ${label}`);
+        // At rest the front plate is on screen and clear of the words.
+        const near = await t.p.evaluate(() => { const q = window.perflimiterTour.book().plate, b = document.querySelector('#plate-front').getBoundingClientRect(), xs = q.map((v) => v[0]), ys = q.map((v) => v[1]); return { on: Math.min(...xs) > 0 && Math.max(...xs) < innerWidth && Math.min(...ys) > 0, clear: Math.min(...xs) > document.querySelector('.front-go').getBoundingClientRect().right || Math.max(...ys) < b.top }; }); is(near.on && near.clear, `chapters: the front plate is clear ${label}`, JSON.stringify(near));
+        for (const want of [1, 2]) { await t.p.keyboard.press('ArrowRight'); is(await t.p.evaluate((i) => document.activeElement === document.querySelectorAll('#index [data-plate]')[i], want), `chapters: arrows browse ${label}`); }
+        is((await t.p.textContent('#plate-front .front-h')) === 'Choose a fixed speed.' && await t.p.getAttribute('.front-go', 'href') === '#fans', `chapters: words follow the plate ${label}`); await ready5();
+        await t.p.waitForTimeout(150); const still = await t.p.evaluate(() => window.perflimiterTour.drawn()); await t.p.waitForTimeout(400); is(still === await t.p.evaluate(() => window.perflimiterTour.drawn()), `chapters: drawing stops at rest ${label}`);
+        await t.p.evaluate(axe); const v = await t.p.evaluate(async () => (await window.axe.run(document.querySelector('#index'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((q) => q.target).join(' ')}`)); is(!v.length, `chapters: accessibility ${label}`, v.join(' '));
+        // Turned round half way: Escape during the entry goes back to the collection, a second one back to the page.
+        await t.p.keyboard.press('Enter'); await t.p.waitForTimeout(220); const half = (await book()).go; await t.p.keyboard.press('Escape'); await ready5(); is(half > 0.1 && half < 1 && (await book()).on, `chapters: an entry can be turned round ${label}`, String(half));
+        await t.p.keyboard.press('Escape'); await t.shut(); await t.p.waitForTimeout(200); is(Math.abs(await t.p.evaluate(() => scrollY) - y) < 2 && await t.p.evaluate(() => document.activeElement.matches('[data-index]') && document.querySelector('.stage #scene') !== null), `chapters: Escape restores place and focus ${label}`, `${y} ${await t.p.evaluate(() => scrollY)}`);
+        await launch(); await ready5(); await t.p.goBack(); await t.shut(); await t.p.waitForTimeout(200); is(Math.abs(await t.p.evaluate(() => scrollY) - y) < 2, `chapters: Back restores the place ${label}`);
+        await launch(); await ready5(); await t.p.click('.close-index'); await t.shut(); await t.p.waitForTimeout(200); is(Math.abs(await t.p.evaluate(() => scrollY) - y) < 2, `chapters: Close restores the place ${label}`);
+        // The plate itself opens its chapter.
+        await launch(); await ready5(); await t.p.click('[data-turn="1"]'); await ready5(); const mid = await t.p.evaluate(() => { const q = window.perflimiterTour.book().plate; return [q.reduce((s, a) => s + a[0], 0) / 4, q.reduce((s, a) => s + a[1], 0) / 4]; });
+        await (view[0] < 700 ? t.p.touchscreen.tap(...mid) : t.p.mouse.click(...mid)); await t.shut(); await t.p.waitForTimeout(200); is(await t.p.evaluate(() => location.hash === '#cpu' && document.activeElement.id === 'cpu-h') && Math.abs(await t.place() - 0.428) < 0.01, `chapters: a plate opens its chapter ${label}`, `${await t.place()}`);
+        await t.p.goBack(); await t.still(); await t.p.waitForTimeout(700); is(Math.abs(await t.p.evaluate(() => scrollY) - y) < 2, `chapters: Back from the chapter returns to the start ${label}`);
+        await t.go(0.5, 300); await launch(); await ready5(); await t.p.click('.index-more [href="#install"]'); await t.shut(); is(await t.p.evaluate(() => Math.abs(document.querySelector('#install').getBoundingClientRect().top) < 140), `chapters: other links work ${label}`); await t.done(`collection ${label}`);
+      }));
+      // The last frame of the plate and the first frame of the chapter show the same picture.
+      const t = await open(); let worst = 0, where = '';
+      for (const id of ['gpu', 'cpu', 'fans', 'local-ai', 'hand-back']) {
+        const off = await t.p.evaluate(async (id) => { const T = window.perflimiterTour, c = document.querySelector('#scene'), grab = () => { const o = document.createElement('canvas'); o.width = 360; o.height = 225; const x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, 360, 225); return x.getImageData(0, 0, 360, 225).data; };
+          const [a, b] = T.handoff(id, grab); let sum = 0; for (let i = 0; i < a.length; i += 4) sum += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return sum / (a.length * 0.75); }, id);
+        if (off > worst) { worst = off; where = id; }
+      }
+      is(worst < 0.1, 'chapters: plate and chapter meet in the same picture', `${worst.toFixed(2)} of 255 at ${where}`); await t.done('handoff');
+    },
+    async comparison() {
+      await Promise.all([[1440, 900], [390, 844]].map(async (view) => {
+        const t = await open('', { view }), label = view.join('x'), v = () => t.p.evaluate(() => window.perflimiterTour.versus()); await t.go(0.26, 700);
+        await t.p.click('[data-compare]'); await t.p.waitForTimeout(900); is((await v()).on && (await v()).k > 0.99 && await t.p.isVisible('#divider') && await t.p.getAttribute('[data-compare]', 'aria-expanded') === 'true', `compare: a click pins it ${label}`);
+        const before = await t.p.evaluate(() => [...document.querySelectorAll('#gpu [data-v]')].map((n) => n.textContent).join()); await t.p.focus('#divider'); for (let i = 0; i < 5; i++) await t.p.keyboard.press('ArrowLeft'); is(await t.p.inputValue('#divider') === '57' && Math.abs((await v()).at - 0.57) < 1e-6, `compare: keys move the line ${label}`);
+        const r = await t.p.locator('#divider').boundingBox(); await t.p.mouse.move(r.x + 22 + (r.width - 44) * 0.57, r.y + r.height / 2); await t.p.mouse.down(); await t.p.mouse.move(r.x + 22 + (r.width - 44) * 0.8, r.y + r.height / 2, { steps: 6 }); await t.p.mouse.up(); is(Math.abs((await v()).at - 0.8) < 0.03, `compare: so does dragging ${label}`, String((await v()).at));
+        is(before === await t.p.evaluate(() => [...document.querySelectorAll('#gpu [data-v]')].map((n) => n.textContent).join()), `compare: moving the line invents no figures ${label}`);
+        const hidden = await t.p.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(), a = box('[data-compare]'), b = box('#gpu .copy .kicker'), h = box('.site-head'), s = box('.side'); return innerWidth > 900 ? a.left > box('#gpu .copy').right - 1 : a.bottom <= b.top + 1 && s.top >= h.bottom - 1; }); is(hidden, `compare: covers no text ${label}`);
+        await t.p.click('[data-try=gpu] [data-set="30"]'); is((await v()).on && (await t.p.textContent('#versus .side')) === 'GPU 30%', `compare: follows a new setting ${label}`);
+        await t.p.keyboard.press('Escape'); await t.p.waitForTimeout(1100); is(!(await v()).on && (await v()).k === 0 && !(await t.p.isVisible('#divider')), `compare: Escape closes it ${label}`);
+        await t.p.click('[data-compare]'); await t.p.waitForTimeout(900); await t.p.evaluate(() => document.querySelector('.rail .all').click()); await t.p.waitForTimeout(1200); await t.p.evaluate(() => { const T = window.perflimiterTour; window.first = null; const f = () => { if (T.book().on) requestAnimationFrame(f); else window.first = T.versus().k; }; f(); document.querySelector('#index li [href="#fans"]').click(); }); await t.p.waitForFunction(() => window.first !== null); is(await t.p.evaluate(() => window.first) === 0, `compare: is gone in the first frame of the next chapter ${label}`); await t.go(0.26, 500);
+        await t.p.click('[data-compare]'); await t.go(0.48, 700); is(!(await v()).on, `compare: leaving the chapter closes it ${label}`); await t.go(0.26); await t.p.click('[data-try=gpu] [data-reset]'); await t.p.waitForTimeout(200); is(!(await t.p.isVisible('[data-compare]')), `compare: nothing to compare with limits off ${label}`); await t.done(`comparison ${label}`);
+      }));
+      const s = await open('', { ctx: { reducedMotion: 'reduce' }, wait: false }); await s.p.locator('[data-compare]').scrollIntoViewIfNeeded(); await s.p.click('[data-compare]'); is(await s.p.isVisible('#versus table') && (await s.text?.('#versus table') ?? await s.p.innerText('#versus table')).includes('2,382'), 'compare: two columns in the simple view');
+      await s.p.click('[data-try=gpu] [data-set="80"]'); const c = await s.p.innerText('#versus table'); is(c.includes('GPU 80%') && c.includes('53.2') && c.includes('2,240'), 'compare: and they follow the setting', c);
+      await s.p.evaluate(() => scrollTo(0, 0)); await s.press('.links [data-index]'); await s.p.keyboard.press('ArrowRight'); is(await s.p.evaluate(() => document.querySelector('#peek').src.includes('plate-cpu')) && await s.p.isVisible('#peek'), 'chapters: pictures in the simple view'); await s.p.goBack(); await s.p.waitForTimeout(200); is(await s.p.evaluate(() => !document.querySelector('#index').open && document.activeElement.matches('[data-index]')), 'chapters: Back closes the simple list'); await s.done('simple comparison');
+    },
+    /* A change of window, view or mind must never cost the visitor their chapter or their keyboard position. */
+    async staying() {
+      const at = (t, p) => t.place().then((x) => Math.abs(x - p) < 0.03), on = (p) => p.evaluate(() => { const e = document.activeElement; return e !== document.body && !!e.offsetParent; }), list = (t) => t.p.waitForFunction(() => { const b = window.perflimiterTour.book(); return b.on && b.open === 1 && !b.reach && b.go <= 0; });
+      const chapterInView = (p, id) => p.evaluate((i) => { const r = document.getElementById(i).getBoundingClientRect(); return !document.documentElement.classList.contains('live') && r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.3; }, id);
+      await Promise.all([async () => {
+        const t = await open('', { view: [820, 1180] }); await t.go(0.757, 400); await t.p.evaluate(() => document.querySelector('.rail .all').click()); await list(t); await t.p.setViewportSize({ width: 1180, height: 820 }); await t.p.waitForTimeout(500);
+        await t.p.keyboard.press('Escape'); await t.shut(); await t.p.waitForTimeout(400); is(await at(t, 0.757) && await on(t.p), 'stay: turning a tablet with the list open keeps the chapter', String(await t.place()));
+        await t.done('turned');
+      }, async () => {
+        const t = await open('#fans'); await t.p.waitForTimeout(500); await t.p.setViewportSize({ width: 1000, height: 500 }); await t.p.waitForTimeout(500); is(await chapterInView(t.p, 'fans'), 'stay: a low window shows the same chapter in the simple view');
+        await t.p.setViewportSize({ width: 1440, height: 900 }); await t.p.waitForTimeout(700); is(await t.p.evaluate(() => document.documentElement.classList.contains('live')) && Math.abs(await t.place() - 0.553) < 0.12, 'stay: and the tour takes it back', String(await t.place()));
+        await t.p.emulateMedia({ reducedMotion: 'reduce' }); await t.p.waitForTimeout(500); is(await chapterInView(t.p, 'fans'), 'stay: asking for reduced motion keeps the chapter'); await t.done('view changes');
+      }, async () => {
+        const t = await open(); await t.go(0.26, 400); await t.press('.links [data-index]'); await list(t); await t.p.setViewportSize({ width: 1000, height: 500 }); await t.p.waitForTimeout(600);
+        is(await chapterInView(t.p, 'gpu') && await on(t.p) && !(await t.p.evaluate(() => document.querySelector('#index').open || document.documentElement.classList.contains('reading') || history.state?.chapters)), 'stay: a view change closes the list and leaves nothing behind'); await t.done('list and view');
+      }, async () => {
+        const t = await open(); await t.go(0.26, 400); const y = await t.p.evaluate(() => scrollY); await t.press('.links [data-index]'); await list(t); await t.p.keyboard.press('Escape'); await t.p.waitForTimeout(100); await t.p.keyboard.press('Escape'); await t.p.waitForTimeout(60);
+        is(await t.p.evaluate(() => { const b = window.perflimiterTour.book(); return b.on ? document.querySelector('#index').open : !!document.querySelector('.stage #scene') && !document.documentElement.classList.contains('reading'); }), 'stay: a second Escape finishes at once'); await t.p.waitForTimeout(300); is(Math.abs(await t.p.evaluate(() => scrollY) - y) < 2 && await on(t.p), 'stay: at the same place, with the keyboard');
+        await t.press('.links [data-index]'); await list(t); await t.p.evaluate(() => history.back()); await t.p.waitForTimeout(120); await t.p.evaluate(() => history.forward()); await t.p.waitForTimeout(1300); is(await t.p.evaluate(() => window.perflimiterTour.book().on === !!history.state?.chapters && window.perflimiterTour.book().on === document.querySelector('#index').open), 'stay: Back then Forward leaves list and history in step');
+        if ((await t.p.evaluate(() => window.perflimiterTour.book().on))) { await t.p.keyboard.press('Escape'); await t.shut(); }
+        await t.press('.links [data-index]'); await list(t); await t.p.focus('.index-more [href="#film"]'); await t.p.keyboard.press('Enter'); await t.shut(); await t.p.waitForTimeout(200); is(await t.p.evaluate(() => document.querySelector('#film').contains(document.activeElement)), 'stay: a link in the list takes the keyboard along');
+        await t.p.keyboard.press('Tab'); await t.p.waitForTimeout(400); is(await t.p.evaluate(() => scrollY > document.querySelector('#film').getBoundingClientRect().top + scrollY - innerHeight), 'stay: and Tab goes on from there'); await t.done('escape');
+      }, async () => {
+        const t = await open('', { view: [390, 844] }); await t.go(0.26, 300); await t.p.click('.menu summary'); await t.p.click('.menu [data-index]'); await list(t); await t.p.keyboard.press('Escape'); await t.shut(); await t.p.waitForTimeout(200); is(await on(t.p) && await t.p.evaluate(() => document.activeElement.matches('.menu summary')), 'stay: the menu button gets the keyboard back'); await t.done('menu');
+      }, async () => {
+        const t = await open('', { view: [1024, 768] }); await t.go(0.26, 400); await t.p.click('[data-compare]'); await t.p.waitForTimeout(1000); const [a, b] = await t.p.evaluate(() => [document.querySelector('#divider').getBoundingClientRect().right, Math.max(...[...document.querySelectorAll('#gpu .copy dd')].map((n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().right; })) - document.querySelector('#divider').getBoundingClientRect().left]);
+        is(a - 22 <= 1014 && b < 0, 'stay: the comparison fits a tablet window', `${a} ${b}`); await t.done('narrow');
+      }, async () => {
+        const t = await open('', { ctx: { reducedMotion: 'reduce' }, wait: false }); await t.p.waitForTimeout(400); const seen = (q) => t.p.evaluate((x) => { const i = document.querySelector(`#${x} .still img`); return `${i.getAttribute('src')} ${i.alt}`; }, q);
+        await t.p.click('[data-compare]'); await t.p.click('[data-try=gpu] [data-set="100"]'); is((await seen('gpu')).match(/gpu-100.*silver/) && !(await t.p.isVisible('#versus table')) && await t.p.getAttribute('[data-compare]', 'aria-expanded') === 'false', 'simple: limits off changes picture and description, and closes the comparison', await seen('gpu'));
+        await t.p.click('[data-try=gpu] [data-set="30"]'); is((await seen('gpu')).includes('gpu-30') && (await seen('gpu')).includes('30% of its outline, throughput 62%'), 'simple: descriptions carry the measured shares', await seen('gpu'));
+        await t.p.click('[data-try=llm] [data-set="100"]'); is((await seen('local-ai')).match(/local-ai-100.*complete/), 'simple: Local AI has its own picture with limits off', await seen('local-ai')); await t.done('simple');
+      }].map((f) => f()));
+      const c = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } }), p = await c.newPage(); await p.goto(base); is(await p.locator('.site-head').evaluate((n) => getComputedStyle(n, '::before').opacity).catch(() => '1') === '1', 'without JavaScript the header has its background'); await c.close();
     },
     async ending() {
       await Promise.all([[1440, 900], [390, 844]].map(async (view) => {

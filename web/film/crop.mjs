@@ -1,4 +1,4 @@
-// Turns the app's own snapshots (see web/README.md, "New app pictures") into the film stills and page images.
+// Turns the app's own snapshots (see web/README.md, "New app pictures") into the page's images. The film's own stills come from the-35w-test/crop.sh.
 // Usage: WEB_TOOLS=<folder with @napi-rs/canvas> node web/film/crop.mjs <snapshot folder>
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -23,8 +23,6 @@ async function crop(src, dst, [x, y, w, h], width, quality) {
   writeFileSync(path.join(root, dst), await c.encode('webp', quality));
 }
 const menu = [0, 12, 1440, 1544];
-for (const n of ['p-linked', 'p-gpu100', 'p-gpu90', 'p-gpu80', 'p-gpu70', 'p-gpu60', 'p-gpu50', 'p-on']) await crop(n, `web/film/stills/${n}.webp`, menu, 1080, 86);
-await crop('settings-check', 'web/film/stills/check.webp', [200, 170, 2880, 500], 1920, 88);
 await crop('p-on', 'site/assets/img/menu.webp', menu, 720, 84);
 await crop('settings-ai', 'site/assets/img/ai.webp', [200, 1340, 2880, 816], 1440, 82);
 await crop('settings-check', 'site/assets/img/check.webp', [200, 170, 2880, 500], 1200, 84);

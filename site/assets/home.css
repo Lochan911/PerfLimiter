@@ -3,7 +3,7 @@
 :root, .carbon {
   color-scheme: dark;
   --bg: #0d0e0e; --raise: #191a19; --text: #f4f2ec; --soft: #c0bfb9; --dim: #a3a29c; --line: #f4f2ec24; --edge: #7d7c77;
-  --quiet: #f4f2ec14; --warm: #e4af65; --mark: #e4af65; --link: #f4f2ec; --ring: #e4af65; --bad: #ff8d78;
+  --quiet: #f4f2ec14; --warm: #e4af65; --silver: #c9c7bf; --mark: #e4af65; --link: #f4f2ec; --ring: #e4af65; --bad: #ff8d78;
 }
 :root {
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
@@ -76,9 +76,9 @@ figcaption { color: var(--dim); font-size: 14px; line-height: 1.45; margin-top: 
 @keyframes trace { from { background-size: 0 1px; } }
 
 /* header */
-.site-head { position: sticky; top: 0; z-index: 10; height: 62px; margin-bottom: -62px; color-scheme: dark; color: #f4f2ec; background: linear-gradient(#0d0e0ecc, #0d0e0e00); }
+.site-head { position: sticky; top: 0; z-index: 10; height: 62px; margin-bottom: -62px; color-scheme: dark; color: #f4f2ec; background: linear-gradient(#0d0e0ef0, #0d0e0ed6 68%, #0d0e0e00); }
 .site-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #0d0e0e; border-bottom: 1px solid #f4f2ec2e; opacity: 0; transition: opacity .16s; }
-.deep .site-head::before, .solid .site-head::before { opacity: 1; }
+.deep .site-head::before, .solid .site-head::before, html:not(.js) .site-head::before { opacity: 1; }
 .bar { display: flex; align-items: center; gap: 28px; height: 62px; }
 .brand { display: flex; align-items: center; gap: 9px; color: inherit; font-weight: 620; font-size: 18px; letter-spacing: -.025em; text-decoration: none; }
 .brand svg { width: 26px; height: 26px; }
@@ -139,8 +139,8 @@ main > section, .paper > section { scroll-margin-top: 0; }
 .row > i { display: block; height: 22px; border-left: 1px solid var(--text); }
 .row b { display: block; height: 100%; width: 100%; transition: width .22s var(--ease); }
 .off b { box-shadow: inset 0 0 0 1px var(--edge); }
-.now b { background: var(--text); }
-.work .now b { background: var(--mark); }
+.now b { background: var(--mark); }
+.now.free b { background: var(--text); }   /* limits off is never amber */
 .row span { color: var(--dim); }
 .row strong { text-align: right; font-weight: 400; }
 .now strong { font-weight: 680; }
