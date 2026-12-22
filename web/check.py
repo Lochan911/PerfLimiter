@@ -11,12 +11,17 @@ def need(ok, msg):
 class Page(HTMLParser):
     def __init__(s, name):
         super().__init__(); s.name, s.ids, s.refs, s.rows, s.table, s.cell, s.h, s.meta = name, [], [], {}, None, None, [], {}
+        s.section, s.cell2, s.printed = None, None, {}
         s.feed(open(os.path.join(root, name), encoding="utf-8").read())
     def handle_starttag(s, tag, attrs):
         a = dict(attrs)
         if "id" in a: s.ids.append(a["id"])
         for k in ("href", "src", "poster", "data-zoom"):
             if a.get(k): s.refs.append(a[k])
+        s.refs += [x.split()[0] for x in a.get("srcset", "").split(",") if x.strip()]
+        for k in ("data-v", "data-was"):
+            if k in a: s.cell2 = (s.section, k, a[k]); s.printed[s.cell2] = ""
+        if tag == "section": s.section = a.get("id")
         if tag == "img": need("alt" in a, f"{s.name}: image without alt {a.get('src')}"); need("width" in a or a.get("src", "").startswith("data:"), f"{s.name}: image without size {a.get('src')}")
         if tag == "meta": s.meta[a.get("name") or a.get("property")] = a.get("content")
         need("style" not in a and not any(k.startswith("on") for k in a), f"{s.name}: inline style or handler on <{tag}>")
@@ -25,10 +30,12 @@ class Page(HTMLParser):
         if tag == "tr" and s.table: s.rows[s.table].append([])
         if tag in ("td", "th") and s.table: s.cell = ""
     def handle_endtag(s, tag):
+        if tag in ("strong", "small"): s.cell2 = None
         if tag == "table": s.table = None
         if tag in ("td", "th") and s.cell is not None: s.rows[s.table][-1].append(s.cell.strip()); s.cell = None
     def handle_data(s, d):
         if s.cell is not None: s.cell += d
+        if s.cell2: s.printed[s.cell2] += d
 
 pages = {n: Page(n) for n in ("index.html", "guide.html", "404.html")}
 for n, p in pages.items():
@@ -68,6 +75,14 @@ for l, row in zip(order(llm), index["llm-table"][1:]):
     for v in (nm(l), f(r["decode_tok_s"], 1), f(r["prefill_tok_s"]), f(r["chip_w"], 1)): need(v in cells, f"llm-table: {v} not in {cells}")
 need(len(index["llm-table"]) == len(llm) + 1, "llm-table: row count")
 need(guide["bench-table"][1:] == [[nm(l), f(gpu[l]["power_w"], 1) + " W", f(gpu[l]["gflops"]) + " GFLOP/s", f(cpu[l]["cpu_w"], 1) + " W", f(cpu[l]["busy_pct"], 1) + "%", f(cpu[l]["mops"]) + " Mops/s"] for l in order(gpu)], "guide bench-table differs from the data")
+
+# The figures printed in the tour are the featured rows of the same data, with the limits-off value beside them.
+seen = 0
+for (section, kind, key), text in pages["index.html"].printed.items():
+    rows, level = {"gpu": (gpu, 50), "cpu": (cpu, 50), "local-ai": (llm, 30)}[section]
+    v = rows[100 if kind == "data-was" else level][key]; seen += 1
+    need(f"{v:,}" in text or f(v) == text.strip("Of: ") or f(v, 1) in text, f"tour {section} {key}: page {text!r} data {v}")
+need(seen == 16, f"tour: {seen} printed figures instead of 16")
 
 # Donation files: fingerprints match, and no address is typed into the site.
 ws = json.load(open(os.path.join(root, "donate/wallets.json")))["wallets"]

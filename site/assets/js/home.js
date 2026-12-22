@@ -42,10 +42,15 @@ const player = $('#player');
 $('[data-play]').addEventListener('click', (e) => {
   e.preventDefault();
   $('#film').scrollIntoView();
-  player.focus({ preventScroll: true });
+  player.controls = true; player.focus({ preventScroll: true });
   player.play().catch(() => { /* the visible controls remain */ });
 });
-const broken = () => { $('#film-error').hidden = false; };
+const big = $('#big-play');
+/* One play button at a time: the film's own controls appear once it starts. */
+big.hidden = false; player.controls = false;
+big.addEventListener('click', () => { player.controls = true; player.focus({ preventScroll: true }); player.play().catch(() => { /* the visible controls remain */ }); });
+player.addEventListener('play', () => { big.hidden = true; player.controls = true; });
+const broken = () => { player.controls = true; big.hidden = true; $('#film-error').hidden = false; };
 player.addEventListener('error', broken);
 $('source', player).addEventListener('error', broken);
 const films = [player, $('#oc-player')];

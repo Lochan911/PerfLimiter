@@ -6,9 +6,8 @@
 <title>PerfLimiter user guide for Mac | Setup, controls and benchmarks</title>
 <meta name="description" content="Install PerfLimiter on your Apple silicon Mac. Learn how to set power limits, use Overclock, estimate GPU memory for local models and restore macOS defaults.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0e0e">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://openiteration.github.io/PerfLimiter/guide.html">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
@@ -22,12 +21,12 @@
 <meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The PerfLimiter menu with the GPU limit at 50%, next to a measured comparison: 67.1 W with limits off, 33.4 W at 50%.">
+<meta property="og:image:alt" content="The PerfLimiter menu standing in the open lid of a metal gauge, next to the question: How much speed can you keep?">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PerfLimiter user guide for Mac">
 <meta name="twitter:description" content="Setup, controls, test results and troubleshooting for PerfLimiter.">
 <meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
-<meta name="twitter:image:alt" content="The PerfLimiter menu with the GPU limit at 50%, next to a measured comparison: 67.1 W with limits off, 33.4 W at 50%.">
+<meta name="twitter:image:alt" content="The PerfLimiter menu standing in the open lid of a metal gauge, next to the question: How much speed can you keep?">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -41,7 +40,7 @@
 <link rel="modulepreload" href="./assets/js/lib.js">
 <script type="module" src="./assets/js/guide.js"></script>
 </head>
-<body>
+<body class="solid guide">
 <a class="skip" href="#main">Skip to content</a>
 
 <svg class="defs" aria-hidden="true" focusable="false">
@@ -50,28 +49,32 @@
   <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12V3m-3.2 3L10 2.8 13.2 6M6 9H4.6v8h10.8V9H14"/></symbol>
   <symbol id="i-gauge" viewBox="0 0 20 20"><path d="M4.4 15.2a7.4 7.4 0 1 1 11.2 0M10 11 7.2 7"/><circle cx="10" cy="11" r="1.4" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-mug" viewBox="0 0 20 20"><path d="M4 7.6h9v9H4zM13 9.4h2.2a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H13M7 10.6v3.4m3-3.4v3.4M3.6 7.6a2.4 2.4 0 0 1 2-3.6 3.2 3.2 0 0 1 5.8 0 2.3 2.3 0 0 1 2 3.6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="m7.6 4.4 5.6 5.6-5.6 5.6"/></symbol>
 </svg>
+
 <header class="site-head">
   <div class="wrap bar">
-    <a class="brand" href="./" aria-label="PerfLimiter home"><img src="./assets/icon.svg" alt="" width="30" height="30"><span>PerfLimiter</span></a>
+    <a class="brand" href="./" aria-label="PerfLimiter home"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></a>
     <nav class="links" aria-label="Main">
-      <a href="./#demo">Demo</a>
-      <a href="./#measurements">Results</a>
-      <a href="#overclock">Overclock</a>
-        <a href="#install">Install</a>
-      <a class="beer-link" href="./#support"><svg><use href="#i-mug"/></svg>Buy me a beer</a>
+      <a href="./">Home</a>
+      <a href="./#demo">Results</a>
+      <a href="./guide.html" aria-current="page">Guide</a>
+      <a href="./#support">Buy me a beer</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg class="arrow"><use href="#i-down"/></svg>Download</a>
     <details class="menu">
       <summary aria-label="Menu"><span></span><span></span></summary>
       <nav aria-label="Menu">
-        <a href="./#demo">Demo</a>
-        <a href="./#measurements">Results</a>
-        <a href="#overclock">Overclock</a>
+        <a href="./">Home</a>
+        <a href="./#demo">Results</a>
+        <a href="./#film">24-second demo</a>
         <a href="#install">Install</a>
         <a href="#compatibility">Will it work on my Mac?</a>
+        <a href="#controls">CPU and GPU limits</a>
+        <a href="#fan-control">Fan control</a>
+        <a href="#overclock">Overclock</a>
+        <a href="#restore">Restore and uninstall</a>
         <a href="./#support">Buy me a beer</a>
-        <a href="./guide.html">User guide</a>
         <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
       </nav>
     </details>
@@ -110,6 +113,7 @@
   </div>
 </section>
 
+<div class="paper">
 <section id="install" aria-labelledby="install-title">
   <div class="wrap split">
     <div>
@@ -413,7 +417,7 @@
       <div class="card">
         <h3>Known limitation</h3>
         <p>Release builds are <strong>ad-hoc signed</strong>, because there is no Apple Developer ID. The helper accepts clients by code-signing identifier, and with ad-hoc signing a local program could sign itself with the same identifier.</p>
-        <p class="small muted">Such a program could change the limits above, including the fan speed (within the fans' own range), but it could not run code as root. A Developer ID build would close this gap.</p>
+        <p class="small muted">Such a program could change the limits above, including the fan speed (within the fans’ own range), but it could not run code as root. A Developer ID build would close this gap.</p>
       </div>
       <div class="card">
         <h3>Privacy</h3>
@@ -507,7 +511,7 @@
 <section id="releases" aria-labelledby="rel-title">
   <div class="wrap">
     <div class="section-head">
-      <h2 id="rel-title">What's new</h2>
+      <h2 id="rel-title">What’s new</h2>
       <p>GitHub Actions builds each tagged release and generates its file checksums.</p>
       <a href="https://github.com/OpenIteration/PerfLimiter/releases">View all releases on GitHub</a>
     </div>
@@ -517,12 +521,14 @@
   </div>
 </section>
 
+</div>
+
 <section id="support" aria-labelledby="support-title">
   <div class="wrap">
     <div class="section-head">
       <h2 id="support-title">Buy me a beer</h2>
       <p id="donate">PerfLimiter is free, with every feature included. If it helps you, a small tip helps me keep testing it.</p>
-      <p id="tip-start"><a class="btn btn-amber" href="./#support">Choose an amount</a></p>
+      <p id="tip-start"><a class="btn btn-warm" href="./#support">Choose an amount</a></p>
       <p id="no-crypto">You can also <a href="https://github.com/OpenIteration/PerfLimiter">star the project</a>, <a href="https://github.com/OpenIteration/PerfLimiter/issues/new?template=mac_results.yml">share results from your Mac</a> or <a href="https://github.com/OpenIteration/PerfLimiter/issues">report a bug</a>.</p>
     </div>
   </div>
@@ -532,16 +538,11 @@
 
 <footer>
   <div class="wrap foot">
-    <p class="brand"><img src="./assets/icon.svg" alt="" width="26" height="26" loading="lazy"><span>PerfLimiter</span></p>
-    <nav aria-label="Footer">
-      <a href="./guide.html">User guide</a>
-      <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
-      <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a>
-      <a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a security problem privately</a>
-      <a href="https://github.com/OpenIteration/PerfLimiter/issues/new/choose">Report a bug or idea</a>
-      <a class="beer-link" href="./#support"><svg><use href="#i-mug"/></svg>Buy me a beer</a>
-    </nav>
-    <p class="hint">Not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p>
+    <p class="brand"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></p>
+    <nav aria-label="Product"><h2>Product</h2><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a><a href="./#demo">Measured results</a><a href="./#film">24-second demo</a><a href="https://github.com/OpenIteration/PerfLimiter/releases">Release history</a></nav>
+    <nav aria-label="Help"><h2>Help</h2><a href="./guide.html">User guide</a><a href="#install">Install steps</a><a href="#restore">Restore and uninstall</a><a href="https://github.com/OpenIteration/PerfLimiter/issues/new/choose">Report a bug or idea</a></nav>
+    <nav aria-label="Project"><h2>Project</h2><a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a><a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a security problem privately</a><a href="./#support">Buy me a beer</a></nav>
+    <div class="fine"><p>An independent project, not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p></div>
   </div>
 </footer>
 </body>
