@@ -59,6 +59,7 @@
           <a class="cta" href="#install"><svg class="sym" aria-hidden="true"><use href="#download"/></svg>Download free</a>
           <a class="watch" href="assets/overclock.mp4" id="watch"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="m13 10 9 6-9 6z" fill="currentColor"/></svg>Watch the film<span>0:20</span></a>
         </div>
+        <a class="proof" href="#overclock"><strong>≈11°C cooler chip</strong> with Overclock in one M4 Max test <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
         <a class="compat" href="guide.html#compatibility">Apple silicon <b>·</b> macOS 14+ <b>·</b> Tested on one M4 Max</a>
       </div>
     </div>
@@ -70,10 +71,10 @@
       <h2 id="oc-title">A cooler chip.<br><span>A little more speed.</span></h2>
       <p>For long renders and heavy workloads, Overclock lifts PerfLimiter’s limits and selects High Power Mode where available. You can run the fans at full speed and raise the GPU memory limit. Apple’s maximum clock speeds stay the same.</p>
       <div class="results">
-        <div><strong>≈11°C</strong><span>cooler chip</span></div>
-        <div><strong>≈2%</strong><span>more GPU throughput</span></div>
+        <div><strong>≈11°C</strong><span>cooler chip</span><small>71–72°C <i aria-hidden="true">→</i><b class="sr"> to </b> 60°C</small></div>
+        <div><strong>≈2%</strong><span>more GPU throughput</span><small>1,949–1,950 <i aria-hidden="true">→</i><b class="sr"> to </b> 1,991 GFLOP/s</small></div>
       </div>
-      <p class="fine">One M4 Max MacBook Pro, PerfLimiter 2.2, four minutes of synthetic CPU and GPU load per run. CPU speed stayed about the same. The fans ran at full speed and the Mac drew 3 W more. Results vary.</p>
+      <p class="fine">One plugged-in M4 Max MacBook Pro, PerfLimiter 2.2, four minutes of synthetic CPU and GPU load per run. CPU speed stayed within the normal spread. The fans ran at full speed and the Mac drew 3 W more. Results vary.</p>
       <a class="jump" href="guide.html#overclock">See the test results <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
     </div>
   </section>
@@ -101,7 +102,7 @@
     </div>
   </section>
   <section class="chapter shell ai" id="ai-memory" aria-labelledby="ai-title">
-    <img src="assets/model.webp" width="1536" height="1024" fetchpriority="low" alt="A luminous blue whale emerging from a laptop screen">
+    <img src="assets/model.webp" width="1536" height="1024" loading="lazy" alt="A luminous blue whale emerging from a laptop screen">
     <div>
       <p class="eyebrow">Local AI</p>
       <h2 id="ai-title">Will it fit<br>on your Mac?</h2>
@@ -119,7 +120,12 @@
     </div>
   </section>
   <section class="chapter shell details" id="features" aria-labelledby="more">
-    <div><p class="eyebrow">The menu bar</p><h2 id="more">A closer look.</h2><a class="jump" href="guide.html">Read the user guide <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <div><p class="eyebrow">The menu bar</p><h2 id="more">A closer look.</h2><a class="jump" href="guide.html">Read the user guide <svg class="sym" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <figure class="panel">
+        <a href="guide.html#monitoring"><img src="assets/panel.webp" width="720" height="1982" loading="lazy" alt="The PerfLimiter 2.3.0 menu bar window. Limit performance is off, fans and GPU memory are on Auto, and the GPU graph shows 99% use at 71 W."></a>
+        <figcaption>PerfLimiter 2.3.0 on the M4 Max test Mac during a GPU load, with limits off.</figcaption>
+      </figure>
+    </div>
     <div class="folds">
       <details open><summary>Live monitoring</summary><p>Track clocks, power, temperature, memory pressure, fan speeds and busy apps. Pin live numbers to the menu bar or review up to seven days of history. Neural Engine activity is read-only.</p><a class="jump" href="guide.html#monitoring">See the app screenshots</a></details>
       <details><summary>Fans and display</summary><p>Choose automatic cooling, one shared fan speed or a speed for each fan. Fanless Macs have no fan controls. Extra brightness works on compatible XDR screens. The built-in display brightness limit is experimental.</p><a class="jump" href="guide.html#fan-control">Fan controls and thermal limits</a></details>
@@ -149,7 +155,7 @@
 </div></footer>
 <dialog id="film" aria-label="PerfLimiter Overclock film">
   <form method="dialog"><button aria-label="Close film" autofocus>×</button></form>
-  <video controls playsinline preload="none" src="assets/overclock.mp4" aria-label="Twenty-second Overclock test with on-screen text and instrumental music"></video>
+  <video controls playsinline preload="none" data-cover="assets/film-cover.jpg" src="assets/overclock.mp4" aria-label="Twenty-second Overclock test with on-screen text and instrumental music"></video>
   <a href="guide.html#overclock">Read the full test</a>
 </dialog>
 </body>

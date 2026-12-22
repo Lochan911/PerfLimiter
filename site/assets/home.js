@@ -36,6 +36,7 @@
   $('#watch').addEventListener('click', event => {
     if (!film.showModal) return;
     event.preventDefault();
+    video.poster = video.dataset.cover;
     film.showModal();
     video.play().catch(() => { /* Leave native playback controls available. */ });
   });

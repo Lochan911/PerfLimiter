@@ -56,7 +56,12 @@ h1 span, .cool h2 span { color: #abdaff; background: linear-gradient(110deg,#edf
 .watch svg { width: 27px; transition: transform .25s; }
 .watch:hover svg { transform: scale(1.12); }
 .watch span { font-size: 13px; font-variant-numeric: tabular-nums; margin-left: -3px; color: var(--muted); }
-.compat { display: inline-block; margin-top: 22px; color: #9b9ea9; font-size: 13px; line-height: 1.5; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.proof { display: block; width: fit-content; margin-top: 30px; color: #c0c6ce; font-size: 15px; line-height: 1.45; letter-spacing: -.01em; transition: color .2s; }
+.proof strong { color: #ffc98a; font-weight: 600; }
+.proof .sym { width: 15px; height: 15px; margin-left: 3px; vertical-align: -3px; }
+.proof:hover { color: #fff; }
+.compat { display: inline-block; margin-top: 9px; color: #9b9ea9; font-size: 13px; line-height: 1.5; }
 .compat b { margin: 0 4px; }
 .chapter,.finale { position: relative; padding-block: clamp(75px,8.2vw,138px); border-top: 1px solid var(--line); }
 .chapter { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; align-items: center; }
@@ -75,6 +80,8 @@ h2 { font-size: clamp(46px,4.7vw,78px); letter-spacing: -.031em; line-height: 1.
 .results { display: flex; gap: 12%; margin: 35px 0 23px; }
 .results strong { display: block; color: var(--ice); font-size: clamp(45px,4vw,72px); font-weight: 590; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .results span { display: block; color: #c8d2e0; margin-top: 6px; }
+.results small { display: block; color: #9fa7b3; font-size: 14px; margin-top: 7px; font-variant-numeric: tabular-nums; }
+.results small i { font-style: normal; color: var(--ice); }
 .lab-inner { padding: clamp(26px,3vw,58px); border-radius: 30px; background: radial-gradient(ellipse at 75% 0,#102431 0%,transparent 65%), #0c0e12; border: 1px solid #ffffff1f; }
 .lab .fine { margin-top: 20px; }
 .lab-head,.read { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; }
@@ -101,6 +108,10 @@ h2 { font-size: clamp(46px,4.7vw,78px); letter-spacing: -.031em; line-height: 1.
 .need span { font-size: 15px; }
 .details { grid-template-columns: 37% 56%; gap: 7%; align-items: start; }
 .details h2 { font-size: clamp(40px,4.5vw,74px); }
+.panel { width: min(100%,372px); margin: 40px 0 0; }
+.panel a { display: block; max-height: 590px; overflow: hidden; border-radius: 18px 18px 0 0; mask-image: linear-gradient(to bottom,#000 72%,transparent); }
+.panel img { width: 100%; border: 1px solid #ffffff1c; border-radius: 18px; }
+.panel figcaption { color: #9fa7b3; font-size: 13px; line-height: 1.5; margin-top: 12px; }
 .folds details { border-bottom: 1px solid var(--line); }
 .folds details:first-child { border-top: 1px solid var(--line); }
 summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: clamp(20px,1.68vw,28px); letter-spacing: -.03em; font-weight: 530; padding: 23px 0; }
@@ -191,8 +202,12 @@ html:has(dialog[open]) { overflow: hidden; }
   .hero .actions a { font-size: 15px; }
   .cta:not(.small) { min-height: 49px; padding-inline: 21px; gap: 7px; }
   .watch { gap: 7px; }
-  .hero-visual { position: relative; order: 2; width: 158%; left: -31%; top: auto; transform: none; margin-top: 28px; }
-  .compat { margin-top: 17px; font-size: 12px; }
+  .hero-visual { position: relative; order: 2; align-self: flex-start; width: 165%; left: -56.7%; top: auto; transform: none; margin-top: 28px; }
+  .proof { margin: 24px auto 0; font-size: 14px; text-wrap: balance; }
+  .compat { margin-top: 9px; font-size: 12px; }
+  .panel { margin: 30px auto 0; max-width: 330px; }
+  .panel a { max-height: 470px; }
+  .panel figcaption { text-align: center; }
   .chapter,.finale { padding-block: 64px; }
   .cool-art { margin-block: -15% -8%; width: 105%; margin-left: -2.5%; }
   h2, .cool h2, .details h2 { font-size: clamp(36px,9.75vw,58px); }
@@ -218,6 +233,8 @@ html:has(dialog[open]) { overflow: hidden; }
   .launch { font-size: 9px; }
   .compat b { margin-inline:1px; }
   .compat { font-size:11px; }
+  .proof { font-size: 12.5px; }
+  .results small { font-size: 12.5px; }
   .chapter p.fine { overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
