@@ -38,7 +38,7 @@ and monitors Apple Silicon performance, with one switch back to macOS. Tested on
 - **Check this Mac:** one button tests every control for real on your Mac, measures the effect and tells you what works and what does not.
 - **Overclock (optional, warns first):** High Power Mode where macOS offers it, full fan speed, and a higher GPU memory limit for big AI models. It helps a Mac hold its speed under long, heavy load. It is not a true overclock: Apple's top clocks stay. Details and sources: [docs/overclock.md](docs/overclock.md).
 - **Extra brightness (optional, warns first):** on XDR screens, ordinary windows can use part of the brightness kept for HDR video.
-- **Apps (in the source code, not in the current download):** see every running app, give one a CPU-time budget, or get a warning when its memory use rises. Other apps are left alone: [docs/per-app-resources.md](docs/per-app-resources.md).
+- **Manage one app (new in 2.4.0):** see every running app, give one a CPU-time budget, or get a warning when its memory use rises. Other apps are left alone: [docs/per-app-resources.md](docs/per-app-resources.md).
 - **Monitor everything:** CPU, GPU and Neural Engine usage and power, clocks, temperature, chip and whole-Mac power, memory pressure, fans, battery and the busiest apps.
 - **Honest about what's real:** the Neural Engine is read-only because macOS has no control for it, and every control says whether it is real or approximate.
 

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-22
+
 Manage one app and leave the rest alone. What macOS allows and what was measured: [docs/per-app-resources.md](docs/per-app-resources.md).
 
 ### Added
@@ -22,7 +24,15 @@ Manage one app and leave the rest alone. What macOS allows and what was measured
 - At low CPU levels every busy app keeps background priority. Before, an app could switch back and forth between efficiency and all cores.
 - The watchdog also acts when the helper hangs, not only when it ends.
 - PerfLimiter never resumes a program that somebody else had paused.
-- Update the helper to use CPU budgets. With an older helper, the list and memory alerts still work.
+- **After updating, choose "Update Helper…" once** (administrator password) to use CPU budgets. With an older helper, the list and memory alerts still work.
+
+### Measured (MacBook Pro, M4 Max, 48 GB, macOS 27.3, on small test apps made for this)
+- Budgets of 0.5, 1.0 and 1.5 cores at the same time held 0.50, 1.00 and 1.50 on average. An app without a budget kept its speed.
+- After the app or its CPU limiter was killed, every paused test app ran again. A hung limiter was noticed within 1.6 seconds.
+
+### Not tested
+- A budget on a real app such as a browser, sleep and wake with a budget on, two logged-in users, a memory alert delivered as a macOS
+  notification, and any other Mac. Tight budgets can cause stutter, long loads or audio dropouts.
 
 ## [2.3.0] — 2026-12-21
 

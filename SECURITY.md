@@ -18,7 +18,7 @@ The helper (`com.perflimiter.helper`, a LaunchDaemon) can only:
 - pause, resume and change the scheduling priority of **non-system processes owned by ordinary users**,
 - run `powermetrics` with a fixed set of arguments to read power figures.
 
-**Unreleased, app budgets.** A client can also send a list of at most 16 apps with a CPU budget each. The helper accepts it only from
+**App budgets (2.4.0).** A client can also send a list of at most 16 apps with a CPU budget each. The helper accepts it only from
 the person logged in at the screen, looks up every process itself (number, start time, user, bundle identifier), refuses protected
 apps, accepts only budgets from 0.1 cores to the size of the Mac, and keeps the list in memory only. The list ends 15 seconds after
 the app's last sign of life. This adds no new kind of action: apps are paused and resumed as for the CPU limit. Another program

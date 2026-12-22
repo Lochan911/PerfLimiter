@@ -46,7 +46,7 @@ Behaviour that changed from 1.1.0:
   restart** (off by default), and never after Off, a crash, or an unfinished restore.
 - The helper stops managing by itself if no app or CLI checks in (time-limited authorization).
 
-## App budgets (unreleased)
+## App budgets
 
 App budgets are not settings of the Mac, so they don't go through the coordinator and have no original value to restore.
 They have their own rules, for the same promise:

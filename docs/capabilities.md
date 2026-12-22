@@ -24,14 +24,14 @@ the app offers the control.
 | **Battery** | **Nothing is changed.** Health facts are read; the 70 % reminder is a notification. | — | Mac16,5 | PerfLimiter does not stop charging, set a charge limit, discharge or calibrate the battery. |
 | **Memory, external GPUs, external displays, power accessories** | **Nothing.** Listed on the Hardware page, read-only. | — | Built-in hardware of Mac16,5 only | No external GPU or display has been tested. |
 
-## One app at a time (unreleased)
+## One app at a time (new in 2.4.0)
 
-In the source code, **not in the current download**. The feasibility study, the measurements and what is untested are in
+The feasibility study, the measurements and what is untested are in
 [per-app-resources.md](per-app-resources.md).
 
 | Control | What it really does | How PerfLimiter knows it worked | Checked on | Limits you should know |
 |---|---|---|---|---|
-| **CPU time for one app** | **Approximate.** An upper budget of CPU time for an app and the helpers inside its bundle, held by short pauses. Independent of **Limit performance** and of other apps. | Measures the group's CPU time and shows it next to the budget. | Mac16,5, macOS 27.3, on throwaway test apps, **without the installed helper** | Tight budgets cause stutter, long loads and broken audio. It reserves no core and sets no clock. Apps of macOS, Terminal, iTerm2 and Activity Monitor are protected. |
+| **CPU time for one app** | **Approximate.** An upper budget of CPU time for an app and the helpers inside its bundle, held by short pauses. Independent of **Limit performance** and of other apps. | Measures the group's CPU time and shows it next to the budget. | Mac16,5, macOS 27.3, on throwaway test apps only | Tight budgets cause stutter, long loads and broken audio. It reserves no core and sets no clock. Apps of macOS, Terminal, iTerm2 and Activity Monitor are protected. |
 | **Memory alert for one app** | **A warning, nothing else.** It frees no memory and stops nothing. | Compares the app's memory with your number. | Mac16,5, macOS 27.3 | macOS gives other programs no safe way to cap an app's memory. |
 | **GPU for one app** | **Nothing is limited.** GPU time is shown where the driver reports it. | – | Mac16,5, macOS 27.3 | An estimate from an undocumented counter. The GPU slider always covers the whole Mac. |
 
@@ -60,8 +60,8 @@ In the source code, **not in the current download**. The feasibility study, the 
 | Whole-Mac power, fan speed | System management controller | Measured, where the Mac has them |
 | Neural Engine activity | Neural Engine power divided by its highest seen power | **Estimated** |
 | Battery health | macOS battery data | As reported by macOS |
-| CPU and memory per app (unreleased) | macOS process accounting, added up over the app's own processes | Measured; "≥" when a part could not be read |
-| GPU time per app (unreleased) | GPU driver's counter per process | **Estimated**; "–" when not reported |
+| CPU and memory per app | macOS process accounting, added up over the app's own processes | Measured; "≥" when a part could not be read |
+| GPU time per app | GPU driver's counter per process | **Estimated**; "–" when not reported |
 
 ## Compatibility
 
@@ -75,7 +75,7 @@ In the source code, **not in the current download**. The feasibility study, the 
 
 Sleep and wake with limits on · a real restart with "resume after restart" on · the hot-chip fan
 hand-back on a truly hot chip (only simulated) · external displays and GPUs · more than one user
-logged in at once · app budgets with the installed helper, across sleep, or on real apps (unreleased).
+logged in at once · app budgets across sleep or on real apps.
 
 ## What PerfLimiter itself costs
 

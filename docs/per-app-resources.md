@@ -1,7 +1,6 @@
 # Managing one app: what macOS allows, what PerfLimiter does
 
-**Status: unreleased.** Nothing on this page is in the current download (2.3.0). It describes the source code under
-*Unreleased* in the [changelog](../CHANGELOG.md). All measurements were made on one Mac: MacBook Pro M4 Max (Mac16,5,
+**New in version 2.4.0.** CPU budgets need the helper of that version: choose **Update Helper…** once after updating. All measurements were made on one Mac: MacBook Pro M4 Max (Mac16,5,
 48 GB, 16 logical processors), macOS 27.3.
 
 ## The short version
@@ -102,9 +101,9 @@ program filling it: 1.06. Two programs, each busy half of the time: 0.76 to 0.79
 GPU: 0.45 to 0.51, because Metal's timing then includes waiting for the other program. That's why the app says
 "estimate" and shows no percentage.
 
-**What it costs** (one or two runs of 45 seconds each, version 2.3.0 compared with this code; share of one core):
+**What it costs** (one or two runs of 45 seconds each, version 2.3.0 compared with 2.4.0 shortly before its release; share of one core):
 
-| | 2.3.0 | This code |
+| | 2.3.0 | 2.4.0 |
 |---|---:|---:|
 | Menu closed | 0.11 % | 0.04 to 0.07 % |
 | Menu open | 1.67 % | 2.2 to 3.0 % |
