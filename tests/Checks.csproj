@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Common.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Checks</AssemblyName>
+    <StartupObject>PerfLimiter.Tests.Checks</StartupObject>
+    <DefineConstants>$(DefineConstants);TESTS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\src\**\*.cs" />
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="..\src\Ui\Theme.xaml" LogicalName="Theme.xaml" />
+  </ItemGroup>
+</Project>

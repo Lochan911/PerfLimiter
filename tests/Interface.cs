@@ -1,0 +1,75 @@
+// The real windows on a real desktop: every page in both looks, the tray panel, keyboard names, and what a click does.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
+using System.Windows.Media;
+using PerfLimiter.Ui;
+
+namespace PerfLimiter.Tests
+{
+    internal static class Interface
+    {
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int what, out Box r, int size);
+        [StructLayout(LayoutKind.Sequential)] struct Box { internal int L, T, R, B; }
+        static readonly string Out = Path.GetFullPath("out/pictures");
+
+        internal static void Run()
+        {
+            Directory.CreateDirectory(Out); string app = Checks.Worker("ExampleTask"); var load = Checks.Start(app, "--busy 1"); using var wake = new EventWaitHandle(false, EventResetMode.AutoReset); using var quit = new EventWaitHandle(false, EventResetMode.AutoReset);
+            var engine = new Engine(); var shell = new Shell(wake, quit, false, engine); Exception wrong = null; var d = shell.App.Dispatcher;
+            var t = new Thread(() => { try { Drive(shell, d, app, wake); } catch (Exception e) { wrong = e; } finally { quit.Set(); } }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
+            int code = shell.Go(); t.Join(3000); Checks.Stop(load); Checks.Is(wrong == null && code == 0, "the interface runs and ends in order", wrong); Checks.Is(!PowerPlan.Changed && !engine.Guard.Alive, "nothing is changed after quitting");
+            if (Data.Exists("last-error.txt")) Checks.Is(false, "no error in the interface", string.Join("\n", Data.Read("last-error.txt")));
+        }
+        static void Drive(Shell s, System.Windows.Threading.Dispatcher d, string app, EventWaitHandle wake)
+        {
+            MainWindow w = null; Checks.Is(Checks.Until(() => d.Invoke(() => (w = s.App.Windows.OfType<MainWindow>().FirstOrDefault()) is { IsVisible: true })), "window opens"); Thread.Sleep(9000);
+            foreach (string look in new[] { "dark", "light" })
+            {
+                d.Invoke(() => s.SetTheme(look)); foreach (var p in MainWindow.Pages)
+                {
+                    d.Invoke(() => { w.Go(p.Id); w.Topmost = true; w.Activate(); }); Thread.Sleep(p.Id == "apps" ? 1600 : 900);
+                    if (p.Id == "apps") { d.Invoke(() => { var l = Find<ListBox>(w).First(); l.SelectedItem = l.Items.OfType<AppRow>().FirstOrDefault(r => r.Path.Equals(app, StringComparison.OrdinalIgnoreCase)); }); Thread.Sleep(1200); }
+                    Shoot(w, d, look + "-" + p.Id); d.Invoke(() => Names(w, p.Id));
+                }
+            }
+            // What the buttons do
+            d.Invoke(() => { s.SetTheme("dark"); w.Go("apps"); }); Thread.Sleep(1300); d.Invoke(() => { var l = Find<ListBox>(w).First(); l.SelectedItem = l.Items.OfType<AppRow>().First(r => r.Path.Equals(app, StringComparison.OrdinalIgnoreCase)); }); Thread.Sleep(300);
+            d.Invoke(() => { Find<Slider>(w).First().Value = 10; Click(w, "Limit CPU"); }); Checks.Is(Checks.Until(() => s.Engine.RuleFor(app) is { Percent: 10, Covered: > 0 }), "Limit CPU limits the chosen app"); Thread.Sleep(1500); Shoot(w, d, "dark-apps-limited");
+            d.Invoke(() => w.Go("performance")); Thread.Sleep(500); d.Invoke(() => Find<RadioButton>(w).First(r => r.GroupName == "profile" && System.Windows.Automation.AutomationProperties.GetName(r).StartsWith("Quiet")).IsChecked = true); bool plan = PowerPlan.Read(PowerPlan.Active(), PowerPlan.Boost, true) != null; if (plan) Checks.Is(Checks.Until(() => PowerPlan.Changed && s.Engine.Profile.Id == "quiet"), "choosing Quiet changes the Windows plan"); Thread.Sleep(1500); Shoot(w, d, "dark-performance-quiet");
+            d.Invoke(() => w.Go("overview")); Thread.Sleep(1800); Shoot(w, d, "dark-overview-changed"); var area = System.Windows.Forms.Screen.PrimaryScreen.Bounds; Ui.Panel panel = null; d.Invoke(() => { w.Topmost = false; w.WindowState = WindowState.Minimized; panel = s.ShowPanel(new System.Drawing.Point(area.Right - 60, area.Bottom - 10)); }); Thread.Sleep(2500);
+            if (d.Invoke(() => panel.IsVisible)) { Shoot(panel, d, "dark-panel"); d.Invoke(() => { var wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea; var b = Bounds(panel); Checks.Is(b.L >= wa.Left && b.R <= wa.Right && b.T >= wa.Top && b.B <= wa.Bottom, "tray panel is fully on the screen", $"{b.L},{b.T},{b.R},{b.B}"); panel.Close(); }); } else Checks.Info("tray panel lost the focus before the picture");
+            d.Invoke(() => { w.WindowState = WindowState.Normal; w.Go("overview"); Click(w, "Release everything"); }); Checks.Is(Checks.Until(() => !s.Engine.Changed && !PowerPlan.Changed), "Release everything");
+
+            using var me = Process.GetCurrentProcess(); void Tour(int times) { for (int i = 0; i < times; i++) foreach (var p in MainWindow.Pages) d.Invoke(() => { w.Go(p.Id); w.UpdateLayout(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle); }
+            Tour(4); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); me.Refresh(); long m = me.PrivateMemorySize64; int h = me.HandleCount; Tour(25); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); me.Refresh(); long g = me.PrivateMemorySize64 - m; Checks.Is(g < 25 << 20 && me.HandleCount - h < 60, "150 page changes leave little behind", $"{g / 1024} KB, {me.HandleCount - h} handles");
+
+            d.Invoke(() => w.Close()); Checks.Is(Checks.Until(() => d.Invoke(() => !s.App.Windows.OfType<MainWindow>().Any())) && !s.Engine.Visible, "closing the window leaves it in the tray"); wake.Set(); Checks.Is(Checks.Until(() => d.Invoke(() => s.App.Windows.OfType<MainWindow>().Any(x => x.IsVisible))), "a second start brings the window back"); Thread.Sleep(400);
+        }
+        static Box Bounds(Window w) { DwmGetWindowAttribute(new WindowInteropHelper(w).Handle, 9, out var b, 16); return b; }
+        static void Shoot(Window w, System.Windows.Threading.Dispatcher d, string name)
+        {
+            var b = d.Invoke(() => { w.UpdateLayout(); return Bounds(w); }); Thread.Sleep(120); int x = b.R - b.L, y = b.B - b.T; if (x < 50 || y < 50) { Checks.Is(false, "picture " + name); return; }
+            using var p = new Bitmap(x, y); using (var g = Graphics.FromImage(p)) try { g.CopyFromScreen(b.L, b.T, 0, 0, p.Size); } catch (System.ComponentModel.Win32Exception) { Checks.Info("no desktop to photograph"); return; }
+            p.Save(Path.Combine(Out, name + ".png"), ImageFormat.Png); var colors = new HashSet<int>(); for (int i = 0; i < x; i += 9) for (int j = 0; j < y; j += 9) colors.Add(p.GetPixel(i, j).ToArgb()); if (colors.Count < 12) Checks.Is(false, "picture " + name + " is empty", colors.Count);
+        }
+        static IEnumerable<T> Find<T>(DependencyObject o) where T : DependencyObject { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); if (c is T t) yield return t; foreach (var x in Find<T>(c)) yield return x; } }
+        static void Click(Window w, string text) { var b = Find<Button>(w).First(x => x.Content as string == text); if (!b.IsEnabled) throw new InvalidOperationException(text + " is off"); ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke(); }
+        static void Names(Window w, string page)
+        {
+            var silent = new List<string>(); foreach (var c in Find<Control>(w).Where(c => c.IsVisible && c.Focusable && c.IsTabStop && c is ButtonBase or Slider or TextBox && c is not RepeatButton && c is not Thumb)) if (string.IsNullOrWhiteSpace(UIElementAutomationPeer.CreatePeerForElement(c)?.GetName())) silent.Add(c.GetType().Name);
+            Checks.Is(silent.Count == 0, page + ": every control has a name for screen readers", silent.Count == 0 ? null : string.Join(",", silent)); var cut = Find<TextBlock>(w).Where(t => t.IsVisible && t.TextWrapping == TextWrapping.Wrap && t.ActualWidth < 9 && t.Text.Length > 2).Select(t => t.Text).ToList(); Checks.Is(cut.Count == 0, page + ": no text is squeezed", cut.Count == 0 ? null : string.Join(" | ", cut));
+        }
+    }
+}

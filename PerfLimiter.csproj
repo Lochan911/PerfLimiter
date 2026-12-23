@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One small x64 file. .NET Framework 4.8 is part of Windows 10 (1903 or later) and Windows 11, so nothing else has to be installed. -->
+  <Import Project="Common.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>PerfLimiter</AssemblyName>
+    <StartupObject>PerfLimiter.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <EmbeddedResource Include="src\Ui\Theme.xaml" LogicalName="Theme.xaml" />
+  </ItemGroup>
+</Project>
