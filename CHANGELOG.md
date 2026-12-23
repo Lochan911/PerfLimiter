@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- New look, shared with the other projects: copper for the CPU, teal for the GPU, lamp yellow for the Neural Engine, a quiet copper-to-teal ground and
+  a teal app icon. Light and dark still follow the Mac, and Increase Contrast leaves the ground out. What green, orange and red mean has not changed.
+- Settings, How it works shows Tolly, the lantern robot of these projects. He is only a picture here.
+
 ## [2.5.0] — 2026-12-22
 
 ### Changed

@@ -291,7 +291,7 @@ struct SupportView: View {
                 Button { donation.page = .crypto; donation.prices.refreshIfNeeded() } label: {
                     Label("Send cryptocurrency", systemImage: "bitcoinsign.circle").frame(width: 230)
                 }
-                .controlSize(.large).buttonStyle(.borderedProminent)
+                .controlSize(.large).buttonStyle(.borderedProminent).tint(Palette.accent)
                 .disabled(!donation.loadError.isEmpty)
                 Button { donation.page = .noCrypto } label: { Text("I don't have crypto").frame(width: 230) }
                     .controlSize(.large)
@@ -478,7 +478,7 @@ struct SupportView: View {
             Text(title).font(.system(size: 13, weight: .semibold))
                 .frame(minWidth: 52).padding(.vertical, 6).padding(.horizontal, 6)
                 .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(selected ? Color.accentColor.opacity(0.85) : Color.secondary.opacity(0.15)))
+                    .fill(selected ? Palette.accent.opacity(0.85) : Color.secondary.opacity(0.15)))
                 .foregroundStyle(selected ? .white : .primary)
         }
         .buttonStyle(.plain)
@@ -488,7 +488,7 @@ struct SupportView: View {
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text("\(n)").font(.caption.weight(.bold)).frame(width: 18, height: 18)
-                .background(Circle().fill(Color.accentColor.opacity(0.2)))
+                .background(Circle().fill(Palette.accent.opacity(0.2)))
             Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
         }
     }

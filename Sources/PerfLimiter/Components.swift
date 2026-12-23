@@ -2,11 +2,17 @@
 import SwiftUI
 import PerfLimiterShared
 
+/// Lighthouse: copper, deep teal and lamp light. What a color means (limited, free, warnings) stays as it was.
 enum Palette {
-    static let cpu = Color(red: 0.25, green: 0.56, blue: 1.0)
-    static let gpu = Color(red: 0.73, green: 0.36, blue: 0.98)
-    static let ane = Color(red: 0.13, green: 0.75, blue: 0.68)
-    static let temp = Color(red: 1.0, green: 0.55, blue: 0.2)
+    /// Behind white text. Links and icons use `link`, which is lighter on a dark window.
+    static let accent = Color(red: 0.08, green: 0.48, blue: 0.52)
+    static let link = Color(nsColor: NSColor(name: nil) { a in
+        a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(srgbRed: 0.45, green: 0.80, blue: 0.82, alpha: 1) : NSColor(srgbRed: 0.05, green: 0.40, blue: 0.44, alpha: 1)
+    })
+    static let cpu = Color(red: 0.84, green: 0.47, blue: 0.22)
+    static let gpu = Color(red: 0.10, green: 0.60, blue: 0.64)
+    static let ane = Color(red: 0.86, green: 0.65, blue: 0.20)
+    static let temp = Color(red: 0.93, green: 0.36, blue: 0.30)
     static let limited = Color(red: 1.0, green: 0.62, blue: 0.1)
     static let free = Color(red: 0.2, green: 0.78, blue: 0.4)
 }

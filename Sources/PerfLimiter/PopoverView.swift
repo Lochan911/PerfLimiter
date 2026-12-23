@@ -17,6 +17,8 @@ struct PopoverView: View {
                 Color.clear.frame(width: 360, height: min(model.panelHeight + 42, room))
             }
         }
+        .tint(Palette.link)
+        .background(LighthouseGround())
         .background(GeometryReader { g in Color.clear.onAppear { model.panelDrawn = g.size }.onChange(of: g.size) { _, s in model.panelDrawn = s } })
         .background(PanelFit { r in if abs(model.panelRoom - r) > 0.5 { model.panelRoom = r } })
         .background(WindowVisibilityReader { v in if model.panelVisible != v { model.panelVisible = v } })
@@ -110,7 +112,7 @@ struct PopoverView: View {
         HStack(spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(LinearGradient(colors: [Palette.cpu, Palette.gpu], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .fill(LinearGradient(colors: [Palette.gpu, Palette.accent], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 26, height: 26)
                 Image(systemName: "gauge.with.dots.needle.33percent").foregroundStyle(.white).font(.system(size: 13, weight: .semibold))
             }
@@ -128,7 +130,7 @@ struct PopoverView: View {
                     .font(.system(size: 10.5)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button(model.helperOutdated ? "Update Helper…" : "Install Helper…") { model.installHelper() }
-                        .controlSize(.small).buttonStyle(.borderedProminent).disabled(model.installing)
+                        .controlSize(.small).buttonStyle(.borderedProminent).tint(Palette.accent).disabled(model.installing)
                     if model.helperAccess.canWait { Button("Not now") { model.helperUpdateLater = true }.controlSize(.small).disabled(model.installing) }
                     if model.installing { ProgressView().controlSize(.small) }
                     Text(model.installMessage).font(.system(size: 10)).foregroundStyle(.secondary)

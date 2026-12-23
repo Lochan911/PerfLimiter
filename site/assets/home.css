@@ -1,9 +1,10 @@
 /* PerfLimiter: shared look of every page. System fonts, no external files.
-   Carbon by default; .paper turns a part of the page into warm paper. Warm colour marks one thing at a time. */
+   Lighthouse: the gauge tour stands on carbon, the page below it on deep teal; .paper turns a part into cream.
+   Copper marks one thing at a time. */
 :root, .carbon {
   color-scheme: dark;
-  --bg: #0d0e0e; --raise: #191a19; --text: #f4f2ec; --soft: #c0bfb9; --dim: #a3a29c; --line: #f4f2ec24; --edge: #7d7c77;
-  --quiet: #f4f2ec14; --warm: #e4af65; --silver: #c9c7bf; --mark: #e4af65; --link: #f4f2ec; --ring: #e4af65; --bad: #ff8d78;
+  --bg: #0d0e0e; --raise: #10262a; --text: #f4f2ec; --soft: #c0bfb9; --dim: #a3a29c; --line: #f4f2ec24; --edge: #7d7c77;
+  --quiet: #f4f2ec14; --warm: #eba878; --silver: #c9c7bf; --mark: #dd8a50; --link: #f4f2ec; --ring: #eba878; --bad: #ff8d78;
 }
 :root {
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
@@ -12,8 +13,8 @@
 }
 .paper {
   color-scheme: light;
-  --bg: #f4f2ec; --raise: #fbfaf6; --text: #161716; --soft: #43443f; --dim: #5c5d57; --line: #16171624; --edge: #7b7b74;
-  --quiet: #1617160f; --warm: #825410; --mark: #a86c20; --link: #161716; --ring: #825410; --bad: #a4281a;
+  --bg: #f7efe1; --raise: #fffaf1; --text: #10343a; --soft: #2f4d52; --dim: #4a6166; --line: #10343a24; --edge: #6a8083;
+  --quiet: #10343a0f; --warm: #8a4218; --mark: #b5602b; --link: #10343a; --ring: #8a4218; --bad: #a4281a;
 }
 .paper { background: var(--bg); color: var(--text); }
 *, *::before, *::after { box-sizing: border-box; }
@@ -60,7 +61,7 @@ figcaption { color: var(--dim); font-size: 14px; line-height: 1.45; margin-top: 
 .btn-quiet::before { box-shadow: inset 0 0 0 1px var(--edge); }
 .btn-quiet:hover::before { background: var(--quiet); box-shadow: inset 0 0 0 1px var(--text); }
 .btn-warm { color: #1d1304; }
-.btn-warm::before { background: #e4af65; }
+.btn-warm::before { background: #eba878; }
 .btn-warm:hover::before { background: #efc283; }
 .watch { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; color: var(--text); font-weight: 560; text-decoration: none; }
 .watch i, .big-play i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px currentColor; transition: background .18s, color .18s; }
@@ -77,7 +78,7 @@ figcaption { color: var(--dim); font-size: 14px; line-height: 1.45; margin-top: 
 
 /* header */
 .site-head { position: sticky; top: 0; z-index: 10; height: 62px; margin-bottom: -62px; color-scheme: dark; color: #f4f2ec; background: linear-gradient(#0d0e0ef0, #0d0e0ed6 68%, #0d0e0e00); }
-.site-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #0d0e0e; border-bottom: 1px solid #f4f2ec2e; opacity: 0; transition: opacity .16s; }
+.site-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #07181b; border-bottom: 1px solid #f4f2ec2e; opacity: 0; transition: opacity .16s; }
 .deep .site-head::before, .solid .site-head::before, html:not(.js) .site-head::before { opacity: 1; }
 .bar { display: flex; align-items: center; gap: 28px; height: 62px; }
 .brand { display: flex; align-items: center; gap: 9px; color: inherit; font-weight: 620; font-size: 18px; letter-spacing: -.025em; text-decoration: none; }
@@ -90,7 +91,7 @@ figcaption { color: var(--dim); font-size: 14px; line-height: 1.45; margin-top: 
 .menu summary span { width: 20px; height: 2px; background: currentColor; transition: transform .2s; }
 .menu[open] summary span:first-child { transform: translateY(4.5px) rotate(45deg); }
 .menu[open] summary span:last-child { transform: translateY(-4.5px) rotate(-45deg); }
-.menu nav { position: absolute; right: 0; top: 53px; width: min(320px, 100vw - 32px); max-height: calc(100dvh - 70px); overflow: auto; background: #191a19; border: 1px solid #f4f2ec33; border-radius: 16px; padding: 8px; animation: rise .22s var(--ease); }
+.menu nav { position: absolute; right: 0; top: 53px; width: min(320px, 100vw - 32px); max-height: calc(100dvh - 70px); overflow: auto; background: #10262a; border: 1px solid #f4f2ec33; border-radius: 16px; padding: 8px; animation: rise .22s var(--ease); }
 .menu nav a { display: block; padding: 11px 14px; color: #f4f2ec; text-decoration: none; border-radius: 9px; font-size: 16px; line-height: 1.4; }
 .menu nav a:hover { background: #f4f2ec14; }
 @keyframes rise { from { opacity: 0; transform: translateY(-6px); } }
@@ -229,11 +230,11 @@ pre { overflow-x: auto; margin-block: 12px !important; padding: 14px 16px; backg
 .steps p { color: var(--soft); font-size: 16.5px; }
 .steps p strong { color: var(--text); }
 .steps p + p { margin-top: 16px; }
-.ill { height: 190px; border-radius: 6px; background: #e8e5dc; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 13.5px; line-height: 1.35; }
+.ill { height: 190px; border-radius: 6px; background: #dfe9e5; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 13.5px; line-height: 1.35; }
 .ill em { font-style: normal; font-weight: 600; padding: 8px 13px; border-radius: 8px; background: var(--raise); border: 1px solid var(--edge); white-space: nowrap; }
 .ill-drag svg { width: 58px; color: var(--dim); }
-.folder { display: grid; align-items: end; justify-items: center; width: 88px; height: 64px; padding-bottom: 8px; border-radius: 4px 10px 10px 10px; background: #43443f; color: #f4f2ec; font-size: 12px; font-weight: 600; position: relative; }
-.folder::before { content: ""; position: absolute; top: -8px; left: 0; width: 34px; height: 9px; border-radius: 5px 5px 0 0; background: #43443f; }
+.folder { display: grid; align-items: end; justify-items: center; width: 88px; height: 64px; padding-bottom: 8px; border-radius: 4px 10px 10px 10px; background: #0f5c63; color: #f4f2ec; font-size: 12px; font-weight: 600; position: relative; }
+.folder::before { content: ""; position: absolute; top: -8px; left: 0; width: 34px; height: 9px; border-radius: 5px 5px 0 0; background: #0f5c63; }
 .ill-open { flex-direction: column; align-items: stretch; gap: 10px; padding: 18px; }
 .ill-open div { display: flex; align-items: center; gap: 12px; padding: 13px; border-radius: 10px; background: var(--raise); }
 .ill-help { gap: 0; flex-direction: column; }
@@ -247,7 +248,7 @@ pre { overflow-x: auto; margin-block: 12px !important; padding: 14px 16px; backg
 .mug { width: 168px; height: auto; color: var(--warm); stroke-width: 1.6; margin-bottom: 20px; }
 .mug .draw { stroke-dasharray: 100; }
 .support-note p:not(.actions) { color: var(--soft); margin-top: 18px; font-size: 19px; line-height: 1.5; max-width: 28em; }
-.tip { grid-row: span 2; padding: clamp(22px, 3vw, 40px); border-radius: 20px; background: #252624; --dim: #b1b0aa; }
+.tip { grid-row: span 2; padding: clamp(22px, 3vw, 40px); border-radius: 20px; background: #12343a; --dim: #abc0bc; }
 .tip legend, .tip label[for], .addr-label { font-weight: 600; font-size: 15px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .chips label { position: relative; }
@@ -301,7 +302,7 @@ footer { border-top: 1px solid var(--line); }
 .motion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 32px; margin-bottom: 8px; }
 
 /* after a download starts */
-.toast { position: fixed; right: 20px; bottom: 20px; z-index: 12; width: min(360px, 100vw - 32px); padding: 18px 50px 18px 20px; border-radius: 16px; background: #252624; border: 1px solid var(--edge); font-size: 15px; }
+.toast { position: fixed; right: 20px; bottom: 20px; z-index: 12; width: min(360px, 100vw - 32px); padding: 18px 50px 18px 20px; border-radius: 16px; background: #12343a; border: 1px solid var(--edge); font-size: 15px; }
 .toast .quiet { color: var(--soft); }
 .toast button { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: 24px; }
 
@@ -387,3 +388,8 @@ html:not(.windows-pc) .win-facts,
   .windows-pc .hero-copy .actions { gap: 4px 14px; }
   .windows-pc .hero-copy .win-primary { padding-inline: 18px; }
 }
+
+/* Lighthouse: below the tour the page is deep teal; Tolly, the lamp-keeper drawing, closes it. */
+body { --bg: #0b2226; }
+.tour, dialog { --bg: #0d0e0e; }
+.tolly { display: block; width: clamp(104px, 10vw, 148px); height: auto; margin: 0 auto 18px; }

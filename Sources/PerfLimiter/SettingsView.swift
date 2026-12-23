@@ -9,6 +9,8 @@ struct SettingsView: View {
             if model.settingsVisible || model.alwaysDraw { tabs } else { Color.clear }
         }
         .frame(width: 820, height: 560)
+        .tint(Palette.link)
+        .background(LighthouseGround())
         .background(WindowVisibilityReader { v in if model.settingsVisible != v { model.settingsVisible = v } })
     }
 
@@ -27,6 +29,7 @@ struct SettingsView: View {
             AboutTab().tabItem { Label("How it works", systemImage: "info.circle") }.tag("about")
             SupportView(donation: model.donation).tabItem { Label("Support", systemImage: "mug.fill") }.tag("support")
         }
+        .scrollContentBackground(.hidden)   // the pages stand on the shared ground
         .animation(.easeInOut(duration: 0.2), value: model.settingsTab)
         .environmentObject(model)
     }
@@ -329,6 +332,13 @@ private struct AboutTab: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 14) {
+                    Tolly()
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Tolly keeps the lamp").font(.headline)
+                        Text("He is the face of these projects and only a picture here: PerfLimiter has no AI in it.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Text("What is real, what is approximate").font(.title3.weight(.semibold))
                 row("GPU", "REAL", Palette.free, "A firmware power target on the GPU (AGX “SetMaxGPUAbsolutePower”). The GPU changes its clock to stay at the target. Measured on this Mac: 20 W cap → 20.0 W, 5 W → 5.0 W.")
                 row("CPU – Low Power Mode", "REAL", Palette.free, "macOS's own Low Power Mode (pmset powermode 1) lowers CPU and GPU clocks system-wide. It is a single step, so it's used for lower levels.")
