@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.2] — 2026-12-22
+
 ### Changed
 - Settings no longer switch off as a whole without the helper. Login, menu bar, support button and display settings always work. Only controls that
   need the helper are off, and the page says why: not installed, not answering, or not understood by this app.
@@ -21,6 +23,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Not tested
 - A second display and a real sleep. Both were checked with simulated screens and simulated fans only.
+- Other Macs and macOS versions. Checked on a MacBook Pro M4 Max with macOS 27.3.
 
 ### Website
 - The Mac home page and guide now link to PerfLimiter for Windows, which has its own repository and website. Windows visitors see that download first. macOS downloads and the 3D tour stay unchanged.

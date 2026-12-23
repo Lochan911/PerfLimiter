@@ -29,9 +29,10 @@ From the command line: `plctl gpu-memory 40`, `plctl gpu-memory auto`, `plctl gp
 
 ## Does my model fit?
 
-The page estimates the memory a model needs: the weights, the memory of the conversation, and 1 GB of working space. You can
-also choose a `.gguf` file or a model folder; it is only measured, never opened. The figures are estimates. Being 10 to
-20 % off is normal, and the conversation part differs a lot between models.
+The page estimates the memory a model needs: the weights, the memory of the conversation, and about 1 GB of working space. The
+answer is a range, because a conversation differs a lot between models, and it says *Likely fits*, *Tight* or *Likely too big*.
+If you know the model's own numbers (layers, key-value heads, width of a head), open **I know the numbers of my model**. You can
+also choose a `.gguf` file or a model folder; it is only measured, never opened. The table shows the middle of the range.
 
 | Model | 4-bit | 8-bit |
 |---|---|---|

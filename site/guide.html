@@ -251,7 +251,7 @@
           <li>Custom requires a temperature reading below 85 °C and no serious or critical thermal pressure. If any fan refuses, all return to macOS.</li>
           <li>With any fan below its maximum, macOS takes over after two consecutive readings of at least 95 °C or when it reports serious thermal pressure.</li>
           <li><strong>With every fan at maximum,</strong> heat alone leaves them at full speed. Critical thermal pressure or two missed temperature readings in a row always return the fans to macOS.</li>
-          <li>Choose <strong>Auto</strong> to release the fans. Quitting, crashing and sleep also return control. A fixed speed can resume after <a href="#sleep">wake</a>, but never automatically after a restart.</li>
+          <li>Choose <strong>Auto</strong> to release the fans. Quitting, crashing and sleep also return control. From version 2.4.2 on, a fixed speed doesn’t come back after <a href="#sleep">sleep</a> until you choose Custom again. Older versions could set it again after waking. It never returns automatically after a restart.</li>
         </ul>
         <p class="small">On the test Mac, taking control took around 10 seconds and a speed change took 2–3 seconds. Sleep and high-temperature behavior were tested in simulation.</p>
       </article>
@@ -577,7 +577,7 @@
       </details>
       <details id="sleep">
         <summary>Do the limits survive sleep and restart?</summary>
-        <div class="a"><p><strong>After restart</strong>, the limits stay off unless you enable <strong>Settings → General → Resume limits after a normal restart</strong>. Limits stay off after you stop them, quit the app, experience a crash or leave a restore unfinished. GPU memory has a separate option to reapply your custom value when the app opens.</p><p><strong>Before sleep</strong>, the helper resumes paused apps and returns fan control to macOS. After waking, a fixed speed can return only after the app checks in and the temperature rules pass. Check the menu after waking because sleep, wake and restart behavior still need testing on physical hardware.</p></div>
+        <div class="a"><p><strong>After restart</strong>, the limits stay off unless you enable <strong>Settings → General → Resume limits after a normal restart</strong>. Limits stay off after you stop them, quit the app, experience a crash or leave a restore unfinished. GPU memory has a separate option to reapply your custom value when the app opens.</p><p><strong>Before sleep</strong>, the helper resumes paused apps and returns fan control to macOS. From version 2.4.2 on, the fans stay with macOS after waking until you choose Custom again. Older versions could set the fixed speed again once the app had checked in and the temperature rules passed. Check the menu after waking because sleep, wake and restart behavior still need testing on physical hardware.</p></div>
       </details>
       <details>
         <summary>What has not been tested?</summary>
