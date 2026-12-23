@@ -7,7 +7,7 @@ public enum PL {
     public static let machService = "com.perflimiter.helper"
     public static let appBundleID = "com.perflimiter.app"
     public static let ctlIdentifier = "com.perflimiter.plctl"
-    public static let helperVersion = "2.4.2"
+    public static let helperVersion = "2.5.0"
     public static let helperPath = "/Library/PrivilegedHelperTools/com.perflimiter.helper"
     public static let daemonPlistPath = "/Library/LaunchDaemons/com.perflimiter.helper.plist"
     public static let stateDir = "/Library/Application Support/PerfLimiter"

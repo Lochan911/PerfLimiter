@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.5.0] — 2026-12-22
+
 ### Changed
 - **Overclock** is now called **Sustained performance**, because that is what it does: it helps a Mac hold its speed in long, heavy work. Apple keeps
   control of clocks and voltage, and short tasks don't get faster. Settings, `plctl overclock` and old links keep working. `plctl performance` is new.
@@ -16,6 +18,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 - `plctl status` said Low Power Mode was on when it was only set for the other power source.
+
+### Not tested
+- Sustained performance and Extra brightness were not switched on for real with this version. Their texts and rules were tested.
+- A real sleep, external or mirrored screens, other Macs and older macOS versions. Checked on a MacBook Pro M4 Max with macOS 27.3.
 
 ## [2.4.2] — 2026-12-22
 
