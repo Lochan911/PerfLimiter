@@ -111,7 +111,7 @@ namespace PerfLimiter
             foreach (string l in Settings.Rules) if (Rule.Parse(l) is { } r) Rules.Add(r);
             timer = new Timer(_ => Tick(), null, Timeout.Infinite, Timeout.Infinite);
         }
-        internal void Start() { Schedule(1); if (Settings.Is("profile.keep") && Profile.Find(Settings["profile"]) is { } p && p != Profile.All[0]) SetProfile(p); }
+        internal void Start() { Schedule(1); if (Settings.Is("profile.keep") && Profile.Find(Settings["profile"]) is { } p && p != Profile.All[0] && SetProfile(p) is { } bad) Tell(p.Name, "Could not switch this profile on. " + bad, true); }
 
         // Once a second while somebody is looking. Every three seconds in the tray; every second again while a limit or an alert needs it.
         int Interval => visible || Rules.Any(r => r.Percent > 0) ? 1000 : 3000;
@@ -152,7 +152,7 @@ namespace PerfLimiter
                     { double mw = 0; foreach (var v in w) if (v.Key.IndexOf("Package", StringComparison.OrdinalIgnoreCase) >= 0 && v.Key.EndsWith("_PKG", StringComparison.OrdinalIgnoreCase)) mw += v.Value; if (mw is > 0 and < 2e6) r.CpuWatts = mw / 1000; }
                 }
                 if (!double.IsNaN(r.Zone)) { ZoneLow = double.IsNaN(ZoneLow) ? r.Zone : Math.Min(ZoneLow, r.Zone); ZoneHigh = double.IsNaN(ZoneHigh) ? r.Zone : Math.Max(ZoneHigh, r.Zone); }
-                Gpus.Update(load, dedicated, shared);
+                Gpus.Update(load, dedicated, shared, visible);
                 // Asking a battery wakes its controller: every five seconds is enough.
                 if (clock.ElapsedMilliseconds - batteryAt >= 5000 || Now.Battery == null && ticks < 2) { batteryAt = clock.ElapsedMilliseconds; r.Battery = Battery.Read(); } else r.Battery = Now.Battery;
                 Table.Update(busy, own); r.Processes = Table.Apps.Sum(a => a.Parts.Count);

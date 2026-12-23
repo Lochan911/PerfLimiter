@@ -64,6 +64,9 @@ namespace PerfLimiter.Tests
             const string json = "[{\"tag_name\":\"v9.9.9\"},{\"tag_name\":\"windows-0.2.0\",\"draft\":true},{\"tag_name\":\"windows-0.1.0-preview.1\"},{\"tag_name\":\"windows-0.2.0-preview.3\"},{\"tag_name\":\"windows-0.2.0-preview.2\"},{\"tag_name\":\"windows-1.0&x\"}]";
             Checks.Is(Updates.Newer("0.2.0-preview.1", json) == "0.2.0-preview.3", "update: newest Windows version; Mac versions, drafts and odd names are ignored"); Checks.Is(Updates.Newer("0.2.0", json) == null && Updates.Compare("0.10.0", "0.9.9") > 0, "update: a final version is newer than its previews");
 
+            try { Checks.Is(Updates.Newer("0.0.1") != null, "update: GitHub's real list is understood"); } catch (System.Net.WebException e) { Checks.Info("SKIPPED: GitHub's real list. " + e.Message); }
+            if (!Startup.On) { Startup.On = true; bool on = Startup.On; Startup.On = false; Checks.Is(on && !Startup.On, "start with Windows: on and off again"); }
+
             Checks.Is(Rule.Parse("30|2048|C:\\a = b\\x.exe") is { Percent: 30, AlertMb: 2048, Path: "C:\\a = b\\x.exe" }, "saved rule"); foreach (string bad in new[] { "", "x", "3|0|C:\\a.exe", "99|0|C:\\a.exe", "-5|0|C:\\a.exe", "50|-1|C:\\a.exe", "50|0|", "50|0|C:\\a|b.exe", "50|0|C:\\a\u0001.exe" }) Checks.Is(Rule.Parse(bad) == null, "damaged rule is ignored: \"" + bad + "\"");
             Data.Write("settings.txt", new[] { "theme=dark", "future=1", "app=40|0|C:\\x.exe", "app=broken", "=", "junk" }); var s = new Settings(); s.Set("updates", true); s = new Settings(); Checks.Is(s["theme"] == "dark" && s.Is("future") && s.Is("updates") && s.Rules.Count == 2, "settings survive, unknown ones are kept"); Data.Delete("settings.txt");
 

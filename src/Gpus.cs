@@ -123,9 +123,10 @@ namespace PerfLimiter
             return any ? (long)s : -1;
         }
 
-        internal void Update(Dictionary<string, double> load, List<KeyValuePair<string, double>> dedicated, List<KeyValuePair<string, double>> shared)
+        internal void Update(Dictionary<string, double> load, List<KeyValuePair<string, double>> dedicated, List<KeyValuePair<string, double>> shared, bool seen)
         {
-            var nv = Nv?.Read();
+            // In a laptop with two graphics chips, asking NVIDIA again and again keeps the big one awake and drains the battery. So only while somebody looks.
+            var nv = seen || !All.Any(g => g.Integrated) ? Nv?.Read() : null;
             foreach (var g in All)
             {
                 g.Load = load == null ? double.NaN : load.TryGetValue(g.Luid, out double v) ? v : 0;
