@@ -61,6 +61,7 @@ caption { text-align: left; color: var(--dim); font-size: 14.5px; padding-bottom
 .setup dt { font-weight: 600; margin-top: 12px; }
 .setup dd { color: var(--soft); font-size: 16px; }
 .oc-film { margin-top: 52px; }
+.oc-film .reel-foot { grid-template-columns: minmax(0, 1fr); }
 .oc-film > * + p.small { margin-top: 14px; }
 .shots { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; align-items: center; margin-top: 48px; }
 .shots img { border-radius: 12px; box-shadow: 0 18px 50px #16171633; }

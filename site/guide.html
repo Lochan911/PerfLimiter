@@ -205,20 +205,27 @@
     </div>
     <div class="oc-film">
     <figure class="reel" id="oc-film">
-      <picture><source media="(max-width: 700px) and (orientation: portrait)" srcset="./assets/overclock-mac-9x16-poster.webp" width="1080" height="1920"><img src="./assets/overclock-mac-16x9-poster.webp" width="1920" height="1080" loading="lazy" decoding="async" alt=""></picture>
+      <picture><source media="(max-width: 700px) and (orientation: portrait)" srcset="./assets/overclock-mac-9x16-poster.webp" width="720" height="1280"><img src="./assets/overclock-mac-16x9-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></picture>
       <video id="oc-player" controls playsinline preload="none" width="1920" height="1080" aria-label="Overclock, the film" aria-describedby="oc-film-note">
         <source media="(max-width: 700px) and (orientation: portrait)" src="./assets/overclock-mac-9x16.mp4" type="video/mp4"><source src="./assets/overclock-mac-16x9.mp4" type="video/mp4">
         <track kind="captions" src="./assets/overclock-mac-16x9.vtt" srclang="en" label="English">
         <a href="./assets/overclock-mac-16x9.mp4">Open the video file</a>
       </video>
-      <button class="reel-play" type="button" hidden><i><svg><use href="#i-play"/></svg></i><span>Watch Overclock<small>With sound</small></span></button>
+      <button class="reel-play" type="button" hidden><i><svg><use href="#i-play"/></svg></i><span>Watch Overclock<small>22 seconds, with sound</small></span></button>
     </figure>
     <p class="film-error" role="status" hidden>The video couldn’t play here. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a> or read the transcript below.</p>
     <div class="reel-foot">
-      <p class="hint" id="oc-film-note">An illustrated film with the app’s real panel. Its figures are readings from one Mac, not live ones. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a></p>
+      <p class="hint" id="oc-film-note">The panel is a real screenshot of version 2.4.2, its words set again more sharply. The room, fans and chip are a staged drawing. The numbers are one reading, not live values. In the app a warning comes first, and nothing changes before you confirm. Apple sets the top clock, and this switch doesn’t raise it. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a></p>
       <details class="transcript"><summary>Read the transcript</summary>
         <ol>
-          <!-- transcript --><li>PLACEHOLDER</li><!-- /transcript -->
+          <li>The film has no speech. This is what you see and read.</li>
+          <li>A dark room. A tall sheet of glass stands between two still metal fans. Words: “One switch.”</li>
+          <li>The camera flies to the glass. Only the word “Overclock” and its switch are lit. The switch clicks to the right and turns red. The whole panel lights up and reads: “High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz.”</li>
+          <li>Red light runs along copper lines in the floor to the fans. They spin up. Words: “Fans at max. Held at 5,814 RPM.”</li>
+          <li>A drawn chip lights up, first 16 blue fields for its CPU cores, then 40 violet fields for its GPU cores. Words: “CPU 4.51 of 4.51 GHz”, “GPU 97% at 1.58 GHz”. Small: “As shown in the panel. PerfLimiter 2.4.2, MacBook Pro, M4 Max.”</li>
+          <li>The panel stands lit between two spinning fans, dust streams past. Words: “The fastest state macOS allows. Fans at max. High Power Mode on.” Small: “PerfLimiter asks first.”</li>
+          <li>Then: “60 °C instead of 71 to 72. One M4 Max, one four-minute test, fans at full speed. Apple sets the top clock.”</li>
+          <li>End: “PerfLimiter. Free and open source. openiteration.github.io/PerfLimiter. The switch is called Sustained performance since version 2.5.0.”</li>
         </ol>
       </details>
     </div>

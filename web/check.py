@@ -72,7 +72,7 @@ for shape, want in (("16x9", (1920, 1080)), ("9x16", (1080, 1920))):
         name = f"assets/overclock-mac-{shape}{end}"; path = os.path.join(root, name)
         if not os.path.isfile(path): need(False, f"film: {name} is missing"); continue
         if end == ".vtt": need(open(path, encoding="utf-8").read().startswith("WEBVTT"), f"film: {name} has no captions")
-        else: need(size(path) == want, f"film: {name} is {size(path)}, not {want}")
+        else: fit = want if end == ".mp4" else (want[0] * 2 // 3, want[1] * 2 // 3); need(size(path) == fit, f"film: {name} is {size(path)}, not {fit}")
         for n in ("index.html", "guide.html"): need(end == ".vtt" or "./" + name in open(os.path.join(root, n), encoding="utf-8").read(), f"{n}: doesn't use {name}")
 
 # App budgets came with 2.4.0: both places that explain them say from which version on, because older downloads don't have them.
