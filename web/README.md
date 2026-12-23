@@ -22,6 +22,13 @@ python3 web/check.py         # links, old anchors, results, QR fingerprints, no 
 node web/serve.mjs           # http://127.0.0.1:8942/PerfLimiter/
 ```
 
+Before the site or a new version goes online:
+
+```sh
+python3 web/release.py       # is the offered DMG the tested one? Compares tag, commit, tests, names and checksums
+python3 web/release.test.py  # what that check must refuse, without a network
+```
+
 Browser tests need the tools once: `cd web && npm install && npx playwright install webkit`, plus Google Chrome.
 
 ```sh

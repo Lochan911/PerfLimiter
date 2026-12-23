@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Settings no longer switch off as a whole without the helper. Login, menu bar, support button and display settings always work. Only controls that
+  need the helper are off, and the page says why: not installed, not answering, or not understood by this app.
+- A helper update can wait: **Not now** hides the notice until the next helper version.
+- A fixed fan speed ends with sleep. The fans stay with macOS until you choose **Custom** again, as the settings page already said.
+  Before, the speed came back after waking. This part is in the helper and needs **Update Helper…**.
+
+### Fixed
+- Cancelling the helper update no longer hides that there is one.
+- With two screens, the menu panel takes its largest height from the screen it is on, also after a monitor was plugged in or out.
+
+### Not tested
+- A second display and a real sleep. Both were checked with simulated screens and simulated fans only.
+
 ### Website
 - The Mac home page and guide now link to PerfLimiter for Windows, which has its own repository and website. Windows visitors see that download first. macOS downloads and the 3D tour stay unchanged.
 
