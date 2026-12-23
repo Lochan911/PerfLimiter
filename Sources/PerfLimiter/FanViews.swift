@@ -96,7 +96,7 @@ struct FanSettingsSection: View {
         let fans = model.fans
         Section {
             if fans.isEmpty {
-                Text("This Mac reports no controllable fans.").foregroundStyle(.secondary)
+                Text("macOS looks after the temperature of this Mac by itself: it reports no fan that PerfLimiter could control.").foregroundStyle(.secondary)
             } else {
                 LabeledContent("Fan speed") { FanModePicker() }
                 if model.fanCustom, !model.fanPerFan, let range = model.fanCommonRange {

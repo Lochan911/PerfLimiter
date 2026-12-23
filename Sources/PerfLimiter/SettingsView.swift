@@ -36,6 +36,7 @@ private struct GeneralTab: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         Form {
+            HelperNotice()
             Section {
                 Toggle("Open PerfLimiter at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                 Picker("Menu bar shows", selection: $model.menuBarStyle) {
@@ -49,6 +50,8 @@ private struct GeneralTab: View {
             }
             Section {
                 Toggle("Resume limits after a normal restart", isOn: Binding(get: { model.config.resumeAfterRestart == true }, set: { v in model.update { $0.resumeAfterRestart = v } }))
+                    .disabled(!model.helperReachable)
+                if !model.helperReachable { Text("This one is kept by the helper, so it can only be changed while the helper runs.").font(.caption).foregroundStyle(.secondary) }
                 Text("Off by default. Turning PerfLimiter off, quitting it, a crash, or a setting that could not be restored always blocks resuming. Quitting the app restores everything it changed; paused apps are resumed even if the helper itself dies.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { Text("Safety") }
@@ -66,7 +69,26 @@ private struct GeneralTab: View {
             ChangesSection()
         }
         .formStyle(.grouped)
-        .disabled(!model.helperReachable)
+    }
+}
+
+/// Why controls are switched off, in place, with the way to change that. Nothing here asks for a password.
+struct HelperNotice: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        let access = model.helperAccess
+        if access != .ready, !(access.canWait && model.helperUpdateLater) {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(access.title, systemImage: "lock.shield").font(.callout.weight(.semibold))
+                    Text(access.reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("Open Helper settings") { model.settingsTab = "helper" }
+                        if access.canWait { Button("Not now") { model.helperUpdateLater = true } }
+                    }.controlSize(.small)
+                }
+            }
+        }
     }
 }
 
@@ -119,6 +141,8 @@ private struct LimitsTab: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         Form {
+            HelperNotice()
+            Group {
             Section {
                 LabeledContent("GPU 100 % equals") {
                     HStack {
@@ -167,9 +191,10 @@ private struct LimitsTab: View {
             } header: { Text("CPU") }
 
             FanSettingsSection()
+            }
+            .disabled(!model.helperReachable)
         }
         .formStyle(.grouped)
-        .disabled(!model.helperReachable)
     }
 }
 
@@ -267,12 +292,12 @@ private struct HelperTab: View {
                 LabeledContent("Status") {
                     HStack(spacing: 6) {
                         Circle().fill(model.helperReachable ? Palette.free : (model.helperInstalled ? Palette.limited : .gray)).frame(width: 8, height: 8)
-                        Text(model.helperReachable ? "Running (v\(model.helperStatus?.version ?? "?"))" : model.helperInstalled ? "Installed, not responding" : "Not installed")
+                        Text(model.helperReachable ? "Running (v\(model.helperStatus?.version ?? "?"))\(model.helperOutdated ? ", update available" : "")" : model.helperAccess == .unreadable ? "Running, but it doesn’t fit this app" : model.helperInstalled ? "Installed, not responding" : "Not installed")
                     }
                 }
                 LabeledContent("Location") { Text(PL.helperPath).font(.caption).textSelection(.enabled) }
                 HStack {
-                    Button(model.helperInstalled ? "Reinstall Helper…" : "Install Helper…") { model.installHelper() }
+                    Button(model.helperInstalled ? (model.helperOutdated ? "Update Helper…" : "Reinstall Helper…") : "Install Helper…") { model.installHelper() }
                     Button("Uninstall…", role: .destructive) { model.uninstallHelper() }.disabled(!model.helperInstalled)
                     if model.installing { ProgressView().controlSize(.small) }
                 }

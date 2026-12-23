@@ -54,7 +54,12 @@ enum Snapshot {
         model.settingsTab = tab
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             MainActor.assumeIsolated {
-                render(SettingsView().environmentObject(model), name: "settings-\(tab)", in: dir)
+                // PERFLIMITER_SNAPSHOT_HELPER=none|silent|unreadable|update: draw the page in that state. Only the picture changes.
+                let state = ProcessInfo.processInfo.environment["PERFLIMITER_SNAPSHOT_HELPER"]
+                if let state {
+                    model.helperInstalled = state != "none"; model.helperUnreadable = state == "unreadable" ? 2 : 0; model.helperReachable = state == "update"; model.helperOutdated = state == "update"; model.helperUpdateLater = false
+                }
+                render(SettingsView().environmentObject(model), name: "settings-\(tab)" + (state.map { "-helper-" + $0 } ?? ""), in: dir)
                 renderTabs(Array(tabs.dropFirst()), model: model, dir: dir)
             }
         }

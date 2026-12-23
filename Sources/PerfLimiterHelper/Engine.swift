@@ -35,8 +35,6 @@ final class Engine {
     /// All fans as one decision, with the temperature rules (PerfLimiterCore/FanGroup.swift).
     private lazy var fanGroup = FanGroup(coordinator: core, adapters: fans, driver: Fans.driver, safety: Fans.safety,
                                          sensors: { [tempSensor] in FanSensors(celsius: tempSensor.maxCelsius(), pressure: Engine.thermalPressure()) })
-    /// A speed was held before sleep; it returns only after a client checks in again.
-    private var fanReapplyAfterWake = false
     /// The speeds last confirmed on the fans (nil = macOS manages them); only for the event text.
     private var fanSpeedsHeld: [Int]? = nil
     /// Off, Quit, sleep or shutdown waiting for the queue: a fan wait in progress gives up at once.
@@ -242,13 +240,8 @@ final class Engine {
     /// The app is alive: keep the authorization fresh.
     func heartbeat() {
         q.async { [self] in
-            guard core.mode == .managing else { fanReapplyAfterWake = false; return }
+            guard core.mode == .managing else { return }
             leaseUntil = max(leaseUntil, Date().addingTimeInterval(90))
-            // A client is alive after the wake: only now may a fixed fan speed come back.
-            if fanReapplyAfterWake {
-                fanReapplyAfterWake = false
-                if let t = token, core.isCurrent(t), st.config.wantsFixedFans { applyFansLocked(t, after: "after waking"); save() }
-            }
         }
     }
 
@@ -277,15 +270,18 @@ final class Engine {
             book.holdUntilNextHeartbeat(now: Self.uptime())
             // Off stays off across sleep: only a live session re-checks its own writes.
             // Fans first, whatever the mode: the hand-back from before sleep is confirmed. A fixed
-            // speed does not come back here. It waits for a client to check in (heartbeat) and
-            // for the temperature rules, so nothing is forced on a Mac that just woke up.
+            // speed ends with sleep, as after every other safety hand-back: it comes back only
+            // when a person chooses Custom again.
             let held = fanGroup.afterWake()
-            guard core.mode == .managing else { fanReapplyAfterWake = false; return }
+            if held || st.config.wantsFixedFans {
+                st.config.clearFanRequest(); fanSpeedsHeld = nil
+                event("The Mac slept, so the fans are back with macOS. Choose Custom again for a fixed speed.")
+                endIfNothingLeftLocked(); save()
+            }
+            guard core.mode == .managing else { return }
             // No client could check in while the Mac slept. Give the app half a minute to do
             // so before the authorization counts as expired.
             leaseUntil = max(leaseUntil, Date().addingTimeInterval(30))
-            fanReapplyAfterWake = held && st.config.wantsFixedFans
-            if fanReapplyAfterWake { event("Fans are with macOS after sleep; the fixed speed returns once PerfLimiter has checked in.") }
             gpu.wokeRecently = true
             reportOverrides(core.observe())
         }
@@ -343,7 +339,7 @@ final class Engine {
 
         // Fans last: the first time, macOS needs about 8 s to let go of them, and nothing
         // else should wait for that.
-        applyFansLocked(t, after: nil)
+        applyFansLocked(t)
     }
 
     /// High Power Mode where macOS offers it for this power source. Where it does not, or does not
@@ -361,13 +357,11 @@ final class Engine {
 
     /// A fixed speed on every fan (one for all, or one each), or none. Anything short of success switches the fan
     /// request off and says why, so it is never retried blindly and never looks applied.
-    private func applyFansLocked(_ t: SessionToken, after: String?) {
-        fanReapplyAfterWake = false
+    private func applyFansLocked(_ t: SessionToken) {
         switch fanGroup.apply(speeds: st.config.fanSpeeds(count: fans.count), token: t) {
         case .applied(let speeds):
             let text = Set(speeds).count == 1 ? "\(speeds[0])" : speeds.map(String.init).joined(separator: " / ")
-            if let after { event("Fixed fan speed \(text) RPM set again \(after).") }
-            else if speeds != fanSpeedsHeld { event("Fans held at \(text) RPM.") }
+            if speeds != fanSpeedsHeld { event("Fans held at \(text) RPM.") }
             fanSpeedsHeld = speeds
         case .released(let pending):
             if fanSpeedsHeld != nil, pending == 0 { event("Fans handed back to macOS.") }
@@ -396,7 +390,6 @@ final class Engine {
     private func releaseLocked(reason: String) -> RestoreReport {
         limiter.stop()                                  // temporary throttles go first, immediately; app budgets are their own control
         if fanGroup.ownsAny { Fans.driver.requestAutomaticAll() }   // fans start going back now; confirmed last
-        fanReapplyAfterWake = false
         // Giving everything back ends a fixed fan speed for good: it comes back only when a
         // person chooses it again, never from a stored setting.
         st.config.clearHeldRequests(); fanSpeedsHeld = nil
@@ -425,7 +418,6 @@ final class Engine {
     private func fanGuard() {
         guard let why = fanGroup.guardTick() else { return }
         st.config.clearFanRequest(); fanSpeedsHeld = nil
-        fanReapplyAfterWake = false
         event(why)
         endIfNothingLeftLocked()
         save()

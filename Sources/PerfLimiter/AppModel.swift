@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 import ServiceManagement
 import Combine
+import PerfLimiterCore
 import PerfLimiterShared
 
 /// What the menu-bar item shows. Kept apart from AppModel so the item is redrawn only when
@@ -42,12 +43,21 @@ final class AppModel: ObservableObject {
     let chip = ChipInfo.current
 
     // Helper
+    /// How tall the menu-bar panel may get. A first guess; the panel itself reports the real value of its screen.
+    @Published var panelRoom: CGFloat = (NSScreen.main?.visibleFrame.height ?? 900) - 12
     @Published var helperInstalled = HelperInstaller.isInstalled
     @Published var helperReachable = false
     @Published var helperStatus: HelperStatus?
     @Published var installing = false
     @Published var installMessage = ""
     @Published var helperOutdated = false
+    /// Statuses in a row that a living helper sent and this app could not read.
+    @Published var helperUnreadable = 0
+    /// "Not now" for one version of the helper. The next version asks again.
+    @Published var helperUpdateLater = UserDefaults.standard.string(forKey: "helperUpdateLater") == PL.helperVersion {
+        didSet { if !HelperClient.readOnly { UserDefaults.standard.set(helperUpdateLater ? PL.helperVersion : "", forKey: "helperUpdateLater") } }
+    }
+    var helperAccess: HelperAccess { .now(installed: helperInstalled, answering: helperReachable, unreadable: helperUnreadable, current: !helperOutdated) }
 
     // Editable configuration (mirrors the helper's once connected)
     @Published var config = LimitConfig()
@@ -379,7 +389,7 @@ final class AppModel: ObservableObject {
         helper.heartbeat { [weak self] ok in
             guard let self else { return }
             let was = self.helperReachable
-            self.helperReachable = ok
+            self.helperReachable = ok && self.helperUnreadable < 2
             if ok { self.apps.helperAnswered() }
             if ok && !was { self.refreshStatus() }
         }
@@ -399,7 +409,13 @@ final class AppModel: ObservableObject {
     func refreshStatus() {
         guard helperInstalled, !apps.example else { return }
         helper.status { [weak self] s in
-            guard let self, let s else { return }
+            guard let self else { return }
+            guard let s else {
+                if self.helperReachable || self.helperUnreadable > 0 { self.helperUnreadable = min(self.helperUnreadable + 1, 9) }
+                if self.helperUnreadable >= 2, self.helperReachable { self.helperReachable = false }
+                return
+            }
+            if self.helperUnreadable != 0 { self.helperUnreadable = 0 }
             if self.helperStatus != s { self.helperStatus = s }
             if !self.helperReachable { self.helperReachable = true }
             if self.checking { return }
@@ -612,7 +628,8 @@ final class AppModel: ObservableObject {
             self.installing = false
             self.installMessage = ok ? "Helper installed." : (out.contains("-128") ? "Cancelled." : "Install failed: \(out)")
             self.helperInstalled = HelperInstaller.isInstalled
-            self.helperOutdated = false
+            self.helperOutdated = self.helperInstalled && !HelperInstaller.bundledHelperVersionMatches      // still true after "Cancel"
+            self.helperUnreadable = 0
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.beat(); self.refreshStatus() }
         }
     }

@@ -10,11 +10,14 @@ import AppKit
 import PerfLimiterCore
 
 struct PanelFit: NSViewRepresentable {
-    func makeNSView(context: Context) -> Fitter { Fitter() }
-    func updateNSView(_ v: Fitter, context: Context) { v.schedule() }
+    /// Told how tall the panel may get on the screen it is really on. With two screens that need not be the one in use.
+    var onRoom: (CGFloat) -> Void = { _ in }
+    func makeNSView(context: Context) -> Fitter { let v = Fitter(); v.onRoom = onRoom; return v }
+    func updateNSView(_ v: Fitter, context: Context) { v.onRoom = onRoom; v.schedule() }
 
     final class Fitter: NSView {
         private var tokens: [NSObjectProtocol] = []
+        var onRoom: (CGFloat) -> Void = { _ in }
         private var waiting = false, recent: [TimeInterval] = []
         static private(set) var corrections = 0            // read by PanelCheck
 
@@ -25,9 +28,11 @@ struct PanelFit: NSViewRepresentable {
             tokens.forEach(NotificationCenter.default.removeObserver); tokens = []
             // Only the menu-bar panel. The same content is also shown in ordinary windows for measurements and pictures.
             guard let w = window, w.className.contains("MenuBarExtraWindow") else { return }
-            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification] {
+            for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didChangeOcclusionStateNotification, NSWindow.didChangeScreenNotification, NSWindow.didMoveNotification] {
                 tokens.append(NotificationCenter.default.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.schedule() } })
             }
+            // Another resolution, another arrangement, a monitor plugged in or out.
+            tokens.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.schedule() } })
             schedule()
         }
 
@@ -39,6 +44,7 @@ struct PanelFit: NSViewRepresentable {
         }
 
         private func fit() {
+            if let w = window, let r = PanelFrame.room(under: w.frame, on: w.screen?.visibleFrame) { onRoom(r) }
             guard let w = window, let f = PanelFrame.fitted(w.frame, to: bounds.height) else { return }
             // An animation needs one step per picture. If macOS ever insisted on another size, slow down instead of flickering, but never stop.
             let now = ProcessInfo.processInfo.systemUptime
