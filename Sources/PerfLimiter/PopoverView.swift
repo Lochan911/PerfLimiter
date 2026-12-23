@@ -316,7 +316,7 @@ struct StatusPill: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(overclock ? "Overclock" : limiting ? "Limited" : "Auto").font(.system(size: 10.5, weight: .semibold))
+            Text(overclock ? "Sustained" : limiting ? "Limited" : "Auto").font(.system(size: 10.5, weight: .semibold))
         }
         .padding(.horizontal, 8).padding(.vertical, 3)
         .background(Capsule().fill(color.opacity(0.15)))

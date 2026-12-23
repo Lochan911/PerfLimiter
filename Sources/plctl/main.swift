@@ -38,10 +38,10 @@ func wait<T>(_ body: (@escaping (T) -> Void) -> Void) -> T {
 
 func show(_ s: HelperStatus) {
     let c = s.config
-    print("Limits:    \(s.applied ? "ON" : c.wantsOverclock ? "OFF — Overclock is on" : c.wantsFixedFans || c.gpuMemoryMB != nil ? "OFF — held: \([c.wantsFixedFans ? "fans" : nil, c.gpuMemoryMB.map { "GPU memory \($0 / 1024) GB" }].compactMap { $0 }.joined(separator: ", "))" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
+    print("Limits:    \(s.applied ? "ON" : c.wantsOverclock ? "OFF — Sustained performance is on" : c.wantsFixedFans || c.gpuMemoryMB != nil ? "OFF — held: \([c.wantsFixedFans ? "fans" : nil, c.gpuMemoryMB.map { "GPU memory \($0 / 1024) GB" }].compactMap { $0 }.joined(separator: ", "))" : "OFF — macOS manages")\(s.safeMode ? "  (safe mode)" : "")")
     print("Requested: CPU \(c.effectiveCPU)%  GPU \(c.effectiveGPU)%\(c.linked ? "  (linked)" : "")  GPU 100% = \(Int(c.gpuReferenceWatts)) W")
     if let n = s.appBudgetCount, n > 0 { print("Apps:      \(n) app budget\(n == 1 ? "" : "s") set in PerfLimiter (plctl off ends \(n == 1 ? "it" : "them") too)") }
-    print("GPU cap:   \(s.gpuCapW.map { String(format: "%.1f W", $0) } ?? "none")   Low Power Mode: \(s.lowPowerMode ? "on" : "off")")
+    print("GPU cap:   \(s.gpuCapW.map { String(format: "%.1f W", $0) } ?? "none")   Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled ? "on" : s.lowPowerMode ? "off now, set for the other power source" : "off")")
     if !s.throttledProcesses.isEmpty { print("Throttled: \(s.throttledProcesses.joined(separator: ", "))") }
     for m in s.mechanisms {
         let tag = m.kind == .real ? "real" : m.kind == .approximate ? "approx" : "n/a"
@@ -158,9 +158,11 @@ case "burn":
         Thread { var x = 1.0; while Date() < end { for _ in 0..<200_000 { x = (x * 1.0000001).squareRoot() + 0.5 } }; if x < 0 { print(x) }; g.leave() }.start()
     }
     g.wait()
-case "overclock":
-    // High Power Mode (where macOS offers it) and full fan speed. Not a real overclock: Apple's own
-    // clock and power limits stay.
+case "overclock", "performance":
+    // "Sustained performance": High Power Mode where macOS offers it. Apple's own clock and power limits stay.
+    // `overclock` is the earlier name. It keeps its earlier defaults (fans and GPU memory included), so
+    // scripts go on doing the same; with `performance` the two extras are asked for by name.
+    let old = args[0] == "overclock", extraFans = old ? !args.contains("--no-fans") : args.contains("--fans"), extraMemory = old ? !args.contains("--no-gpu-memory") : args.contains("--gpu-memory")
     let what = args.count > 1 ? args[1] : "info"
     let fanMax = Fans.driver.all.map { Int($0.maxRPM.rounded(.down)) }, clocks = ChipClocks.maxMHz
     if what == "info" {
@@ -173,15 +175,15 @@ case "overclock":
                      clocks.performance, clocks.efficiency, clocks.gpu))
         break
     }
-    guard what == "on" || what == "off" else { print("usage: plctl overclock on [--no-fans] [--no-gpu-memory] [--minutes M] | off | info"); exit(1) }
+    guard what == "on" || what == "off" else { print("usage: plctl performance on [--fans] [--gpu-memory] [--minutes M] | off | info\n       plctl overclock on [--no-fans] [--no-gpu-memory] [--minutes M]   (earlier name, extras included)"); exit(1) }
     if what == "off" { show(HelperStatus.from(wait { helper().releaseAll(reply: $0) })!); break }
     let before = HelperStatus.from(wait { helper().status(reply: $0) })!
     guard before.overclockAvailable == true else { print("The installed helper is too old for this. Update it in PerfLimiter."); exit(5) }
-    print("Overclock runs the Mac as hard as macOS allows: hotter, louder, more power. It cannot raise Apple's top clocks. Stop with: plctl overclock off")
+    print("Sustained performance: for long, heavy work. More heat and power\(extraFans && !fanMax.isEmpty ? ", and loud fans" : ""). Apple's top clocks stay as they are. Stop with: plctl performance off")
     var c = before.config
     c.enabled = false; c.overclock = true; c.clearFanRequest(); c.automatic = nil
-    if !args.contains("--no-fans"), !fanMax.isEmpty { c.fanRPMs = fanMax }
-    if !args.contains("--no-gpu-memory"), c.gpuMemoryMB == nil, before.gpuMemoryLimitMB == 0 { c.gpuMemoryMB = before.gpuMemoryOfferMB }
+    if extraFans, !fanMax.isEmpty { c.fanRPMs = fanMax }
+    if extraMemory, c.gpuMemoryMB == nil, before.gpuMemoryLimitMB == 0 { c.gpuMemoryMB = before.gpuMemoryOfferMB }
     let gen: UInt64 = wait { helper().beginSession(minutes: value("--minutes") ?? 60, reply: $0) }
     guard gen != 0 else { print("The helper refused to start managing (see: plctl status)."); exit(4) }
     c.session = gen
@@ -420,7 +422,7 @@ default:
                           them; auto gives them back to macOS.
       gpu-memory GB|auto|info [--minutes M]
                           how much memory the GPU may use; info only shows what is possible.
-      overclock on|off|info
+      performance on|off|info   (overclock is the earlier name)
                           High Power Mode, full fans and more GPU memory; info only shows what this Mac offers.
       off                 stop managing and give everything back to macOS
       retry               try again to put back a setting that could not be restored

@@ -1,6 +1,8 @@
-# Overclock: what the switch does, and what it cannot do
+# Sustained performance: what the switch does, and what it cannot do
 
-**It is not a true overclock.** Apple Silicon's clock and voltage tables belong to Apple's signed firmware.
+This switch was called **Overclock** in earlier versions. `plctl overclock` still works as before.
+
+**It doesn’t overclock anything.** Apple Silicon's clock and voltage tables belong to Apple's signed firmware.
 We know of no app or macOS setting that raises them, and PerfLimiter does not try. The switch puts a Mac into the
 fastest state macOS allows and keeps it cooler, so it can hold its speed for longer under heavy load.
 
@@ -9,12 +11,12 @@ fastest state macOS allows and keeps it cooler, so it can hold its speed for lon
 | Step | On Macs that have it | Otherwise |
 |---|---|---|
 | Energy mode | macOS High Power Mode (`pmset powermode 2`), for power adapter and battery | Low Power Mode is switched off |
-| Fans (your choice in the warning) | Held at each fan's own maximum | Macs without a fan: nothing |
+| Fans (an extra, off until you choose it) | Held at each fan's own maximum | Macs without a fan: nothing |
 | PerfLimiter's own CPU and GPU limits, Optimize | Switched off | Switched off |
-| GPU memory limit (your choice in the warning) | Raised until Overclock ends, for example from 37.4 to 40 GB on a 48 GB Mac | Macs with little memory: not offered |
+| GPU memory limit (an extra, off until you choose it) | Raised until it ends, for example from 37.4 to 40 GB on a 48 GB Mac | Macs with little memory: not offered |
 
 PerfLimiter asks the Mac what it offers (`pmset -g cap`, the fan controller, the chip's own frequency table) instead
-of using a list of models. `plctl overclock info` prints the answer without changing anything.
+of using a list of models. `plctl performance info` prints the answer without changing anything.
 
 ## Which Macs have High Power Mode
 
@@ -39,9 +41,9 @@ almost the same. On an older macOS version the same Mac showed no meaningful dif
 ### Our own measurement: a small gain, a much cooler chip
 
 MacBook Pro, M4 Max (40-core GPU), macOS 27.3, on the power adapter. Synthetic full load on CPU and GPU together
-(`plbench both`), 4 minutes per run with 2.5 minutes of rest between them. Order: normal, Overclock, normal. Averages of minutes 2 to 4:
+(`plbench both`), 4 minutes per run with 2.5 minutes of rest between them. Order: normal, Sustained performance with full fans, normal. Averages of minutes 2 to 4:
 
-| | Normal (two runs) | Overclock |
+| | Normal (two runs) | Sustained performance, full fans |
 |---|---|---|
 | GPU speed (GFLOP/s) | 1949 and 1950 | 1991 (**about 2 % more**) |
 | CPU speed (Mops/s) | 5444 and 5399 | 5443 (no difference beyond the spread) |
@@ -49,7 +51,7 @@ MacBook Pro, M4 Max (40-core GPU), macOS 27.3, on the power adapter. Synthetic f
 | Chip power | 100 W and 100 W | 100 W |
 | Whole Mac power | 122 W and 122 W | 125 W |
 
-This Mac is already close to its best in normal mode for the first minutes. One Mac, one synthetic test, one Overclock run: games, AI models,
+This Mac is already close to its best in normal mode for the first minutes. One Mac, one synthetic test, one run with the switch on: games, AI models,
 longer jobs, a warm room or a Mac that cools worse can give another result. If you do not need every last percent or
 a cooler chip, you do not need this switch.
 
@@ -58,10 +60,10 @@ a cooler chip, you do not need this switch.
 Nothing in macOS changes how fast the memory runs; Apple fixes that. What can change is how much of it the GPU may use:
 the undocumented kernel setting `iogpu.wired_limit_mb`, where 0 means macOS decides. PerfLimiter always leaves at least
 8 GB (or 15 % where that is more) for macOS and apps, never replaces a value somebody else set, and puts 0 back when
-Overclock ends. It matters only for work that does not fit otherwise, such as very large AI models. If such a model really
+Sustained performance ends. It matters only for work that does not fit otherwise, such as very large AI models. If such a model really
 fills the memory, other apps can run short. Since 2.3 GPU memory is also a control of its own, with a size you choose; see [ai-models.md](ai-models.md).
-A size you chose there stays when Overclock starts and ends. Only programs started after the change see the new limit (checked: a new program saw 40960 MB instead
-of 38338), so open the AI app after switching Overclock on.
+A size you chose there stays when Sustained performance starts and ends. Only programs started after the change see the new limit (checked: a new program saw 40960 MB instead
+of 38338), so open the AI app after switching it on.
 
 ## Safety
 

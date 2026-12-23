@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Overclock** is now called **Sustained performance**, because that is what it does: it helps a Mac hold its speed in long, heavy work. Apple keeps
+  control of clocks and voltage, and short tasks don't get faster. Settings, `plctl overclock` and old links keep working. `plctl performance` is new.
+- Before it starts, it says whether Low Power Mode is switched off and whether your limits end.
+- Full fan speed and more GPU memory are extras that are off until you choose them. A choice you made earlier stays.
+- **Battery** explains Apple's own charge limit (80 to 100 %, macOS Tahoe 26.4 or later) and where to find it. PerfLimiter doesn't set it.
+- **Extra brightness** names the screen and the room macOS reports for it. It ends when PerfLimiter dims the display, and doesn't start while it does.
+
+### Fixed
+- `plctl status` said Low Power Mode was on when it was only set for the other power source.
+
 ## [2.4.2] — 2026-12-22
 
 ### Changed

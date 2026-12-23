@@ -35,6 +35,10 @@ final class ExtraBrightness: ObservableObject {
     private static var screen: NSScreen? { NSScreen.screens.first { displayID($0).map { CGDisplayIsBuiltin($0) != 0 } ?? false } }
     /// Which displays are connected, and at which size.
     private static var displays: [String] { NSScreen.screens.map { "\(displayID($0) ?? 0) \($0.frame)" }.sorted() }
+    /// The screen it works on and what macOS reports for it now.
+    static var displayText: String? {
+        screen.map { BoostRule.headroomText(display: $0.localizedName, potential: $0.maximumPotentialExtendedDynamicRangeColorComponentValue, now: $0.maximumExtendedDynamicRangeColorComponentValue) }
+    }
     /// Only XDR screens report more than twice the normal brightness as possible.
     static var supported: Bool { (screen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1) > 2 }
 
@@ -181,14 +185,15 @@ struct ExtraBrightnessRow: View {
                 .font(.system(size: 12, weight: .bold)).foregroundStyle(.red)
             WarningLine("sun.max.fill", "The whole screen uses the brightness macOS keeps for HDR video. In a dark room that is uncomfortable for your eyes.")
             WarningLine("thermometer.high", "The screen gets warmer and uses clearly more power. Apple does not plan for this all day long: use it for sunlight, not as a habit.")
+            if let d = ExtraBrightness.displayText { WarningLine("display", d) }
             WarningLine("photo", "HDR videos and very bright pictures lose detail in the highlights. Do not judge colours while it is on.")
-            WarningLine("arrow.uturn.backward", "It ends by itself when the Mac gets too hot, sleeps, changes displays, or has 20 % battery or less. Quitting PerfLimiter ends it too.")
+            WarningLine("arrow.uturn.backward", "It ends by itself when the Mac gets too hot, sleeps, changes displays, has 20 % battery or less, or when PerfLimiter dims the display. Quitting PerfLimiter ends it too. A brightness you set by hand stays.")
             Toggle("Set the normal brightness to maximum first", isOn: $maxFirst).toggleStyle(.checkbox).font(.system(size: 11.5))
                 .help("For the brightest picture. Your earlier brightness comes back when Extra brightness ends, unless you changed it in between.")
             HStack {
                 Button("Cancel") { boost.asking = false }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("I understand, turn it on") { boost.start() }.buttonStyle(.borderedProminent).tint(.red)
+                Button("Turn it on") { boost.start() }.buttonStyle(.borderedProminent).tint(.red)
             }
             .controlSize(.small).padding(.top, 2)
         }

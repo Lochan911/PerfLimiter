@@ -11,7 +11,7 @@
 | Less memory for one app | A warning. macOS gives other programs no safe way to cap an app's memory | **Memory · Alert only** |
 | Less GPU for one app | A reading where the driver reports it. A GPU limit always covers the whole Mac | **GPU activity · Estimate** |
 
-Each app is independent of **Limit performance**, of the fans, GPU memory and Overclock, and of every other app.
+Each app is independent of **Limit performance**, of the fans, GPU memory and Sustained performance, and of every other app.
 
 ## Units
 

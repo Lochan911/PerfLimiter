@@ -60,6 +60,7 @@ enum Snapshot {
                     model.helperInstalled = state != "none"; model.helperUnreadable = state == "unreadable" ? 2 : 0; model.helperReachable = state == "update"; model.helperOutdated = state == "update"; model.helperUpdateLater = false
                 }
                 render(SettingsView().environmentObject(model), name: "settings-\(tab)" + (state.map { "-helper-" + $0 } ?? ""), in: dir)
+                if tab == "battery" { render(BatteryTab().frame(width: 820, height: 1500).environmentObject(model), name: "settings-battery-whole", in: dir) }      // its lower half is below the fold
                 renderTabs(Array(tabs.dropFirst()), model: model, dir: dir)
             }
         }
