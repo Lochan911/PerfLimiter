@@ -1,0 +1,21 @@
+name: Windows preview
+on:
+  push:
+    branches: [windows]
+permissions:
+  contents: read
+concurrency:
+  group: windows-preview
+  cancel-in-progress: true
+jobs:
+  check:
+    name: Build and exercise Win32 controls
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile and test
+        shell: powershell
+        run: ./check.ps1
