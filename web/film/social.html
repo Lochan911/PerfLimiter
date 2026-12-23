@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Social image, 1200x630</title>
-<!-- The instrument and the app's own menu, drawn by the website's renderer. -->
+<!-- The instrument and the app's own panel, drawn by the website's renderer. -->
 <style>*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;position:relative;background:#0d0e0e;color:#f4f2ec;font-family:BlinkMacSystemFont,-apple-system,"SF Pro Display",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}body>*{position:absolute}
 canvas{left:0;top:0;width:1200px;height:630px}.s{inset:0;background:linear-gradient(90deg,#0d0e0ef2 30%,#0d0e0e00 56%)}
 .b{left:60px;top:50px;display:flex;align-items:center;gap:14px;font-size:30px;font-weight:620;letter-spacing:-.025em}.b img{width:44px}
@@ -10,10 +10,9 @@ p{left:60px;font-size:27px;line-height:1.35;letter-spacing:-.015em;color:#c0bfb9
 <p style="top:462px">Set GPU, CPU and fan limits from your Mac’s menu bar.</p><p style="top:556px;font-size:23px">Free and open source for Apple Silicon</p>
 <script type="module">
 import { createWorld } from '/site/assets/js/scene.js'; import * as line from '/site/assets/js/timeline.js';
-const w=await createWorld(document.querySelector('#c'),{base:'/site/assets/scene/',menu:'/site/assets/img/menu.webp'});w.resize(1200,630,2);
-// The chapter collection, with the fans in front.
-await w.pictures(['gpu','cpu','fans','local-ai','hand-back'].map((n)=>`/site/assets/shots/plate-${n}.webp`));
-const from=line.cameraAt(0,false),cam=line.blend(from,line.COLLECTION.wide,.86);cam.shift=[.265,.02];
-window.seek=()=>w.draw({cam,...line.mechanics(0),power:.4978,work:.7905,level:50,chosen:1,fan:.3,read:.72,write:.96,readAt:.2,writeAt:.3,px:0,py:0,cards:{open:1,at:2,go:0,id:-1}});
+const w=await createWorld(document.querySelector('#c'),{base:'/site/assets/scene/',menu:{src:'/site/assets/img/panel-overclock.webp',...line.SHEET}});w.resize(1200,630,2);
+// The first screen, a little closer.
+const cam=line.cameraAt(0,false,1200/630);
+window.seek=()=>w.draw({cam,...line.mechanics(0),power:1,work:1,level:100,chosen:0,fan:.3,read:.72,write:.96,readAt:.2,writeAt:.3,px:0,py:0});
 await document.images[0].decode();seek();window.up=true;
 </script></html>

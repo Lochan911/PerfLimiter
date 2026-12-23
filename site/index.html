@@ -33,12 +33,12 @@
 <meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The PerfLimiter menu standing in the open lid of a metal gauge, next to the question: How much speed can you keep?">
+<meta property="og:image:alt" content="The PerfLimiter panel with its red Overclock switch on, standing in front of an open metal gauge, next to the question: How much speed can you keep?">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How much speed can you keep?">
 <meta name="twitter:description" content="Free, open-source GPU power limiter and power monitor for Apple Silicon Macs.">
 <meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
-<meta name="twitter:image:alt" content="The PerfLimiter menu standing in the open lid of a metal gauge, next to the question: How much speed can you keep?">
+<meta name="twitter:image:alt" content="The PerfLimiter panel with its red Overclock switch on, standing in front of an open metal gauge, next to the question: How much speed can you keep?">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -76,6 +76,7 @@
     <a class="brand" href="./" aria-label="PerfLimiter home"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></a>
     <nav class="links" aria-label="Main">
       <a href="#chapters" data-index>Chapters</a>
+      <a href="#overclock">Overclock</a>
       <a href="#apps">Apps</a>
       <a href="#demo">Results</a>
       <a href="./guide.html">Guide</a>
@@ -87,6 +88,7 @@
       <summary aria-label="Menu"><span></span><span></span></summary>
       <nav aria-label="Menu">
         <a href="https://openiteration.github.io/PerfLimiter-Windows/">PerfLimiter for Windows</a>
+        <a href="#overclock" data-watch>Watch Overclock</a>
         <a href="#chapters" data-index>Chapters</a>
         <a href="#apps">Apps</a>
         <a href="#demo">Results</a>
@@ -96,7 +98,6 @@
         <a href="#local-ai">04 · Local AI</a>
         <a href="#hand-back">05 · Restore</a>
         <a href="#film">24-second film</a>
-        <a href="#overclock">Sustained performance</a>
         <a href="#compatibility">What works on your Mac?</a>
         <a href="#install">Install</a>
         <a href="./guide.html">User guide</a>
@@ -117,7 +118,7 @@
       <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/top-tall.avif" width="780" height="1688">
       <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/top-tall.webp" width="780" height="1688">
       <source type="image/avif" srcset="./assets/shots/top-1400.avif 1400w, ./assets/shots/top.avif 2400w" sizes="200vh">
-      <img src="./assets/shots/top.webp" width="2400" height="1200" alt="The PerfLimiter menu standing in the open lid of a round metal gauge. Limit performance is on and the GPU is at 50%, capped at 35 W. In front of it are a dial, a timing wheel, two fans, a stack of glass and a switch." fetchpriority="high">
+      <img src="./assets/shots/top.webp" width="2400" height="1200" alt="PerfLimiter’s menu on a sheet of glass in front of an open metal gauge. The red Overclock switch is on: High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz. Below it, graphs show the CPU at 59% and 27 W and the GPU at 97% and 33 W." fetchpriority="high">
     </picture></div>
   <canvas id="scene" aria-hidden="true"></canvas>
   <p class="tag tag-power" aria-hidden="true" hidden>GPU power</p><p class="tag tag-work" aria-hidden="true" hidden>Throughput</p>
@@ -142,13 +143,16 @@
     <div class="actions">
       <a class="btn btn-warm btn-lg win-primary" href="https://openiteration.github.io/PerfLimiter-Windows/#download">Download for Windows</a>
       <a class="btn btn-primary btn-lg" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg class="arrow"><use href="#i-down"/></svg>Download for macOS</a>
-      <a class="watch" href="#film" data-play><i><svg><use href="#i-play"/></svg></i>Watch the 24-second film</a>
+      <a class="watch" href="#overclock" data-watch><i><svg><use href="#i-play"/></svg></i>Watch Overclock</a>
     </div>
     <p class="facts">Free and open source · Apple Silicon · macOS&nbsp;14+<span id="release-meta"></span></p>
     <p class="note">Control requires an admin helper. This release isn’t notarized by Apple. <a href="#install">Install steps</a></p>
+    <p class="note panel-note">Panel: version 2.4.2 on one M4 Max. Since 2.5.0 the switch is called Sustained performance.</p>
     <p class="win-facts">Free and open source · Windows 10/11 · x64</p>
     <p class="note win-facts">Unsigned preview with its own site. The tour below shows the Mac app.</p>
-    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">See the 35 W test</a> <a href="#apps">Manage one app</a> <a class="win-link" href="https://openiteration.github.io/PerfLimiter-Windows/">Windows preview</a> <a class="win-film" href="#film">Watch the film</a></p>
+    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">35 W test</a> <a href="#apps">Manage one app</a> <a href="#film" data-play>24-second film</a> <a class="win-link" href="https://openiteration.github.io/PerfLimiter-Windows/">Windows preview</a> <a class="win-film" href="#film">Watch the film</a></p>
+    <figure class="sheet"><figcaption>Version 2.4.2 on one M4 Max. Since 2.5.0 the switch is called Sustained performance.</figcaption>
+      <picture><source type="image/avif" srcset="./assets/img/panel-overclock.avif"><img src="./assets/img/panel-overclock.webp" width="717" height="769" alt="The PerfLimiter menu with the red Overclock switch on: High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz. Below it, graphs show the CPU at 59% and 27 W and the GPU at 97% and 33 W."></picture></figure>
   </div>
   <p class="cue" aria-hidden="true"><i></i>Scroll to explore</p>
   <nav class="pick" id="chapters" aria-labelledby="pick-h">
@@ -314,6 +318,62 @@
   </div>
 </section>
 </div>
+
+<section id="overclock" class="oc" aria-labelledby="oc-title">
+  <div class="wrap">
+    <div class="oc-head">
+      <div>
+        <p class="kicker hot"><i class="switch" aria-hidden="true"></i>Overclock</p>
+        <h2 id="oc-title">Full speed ahead.</h2>
+      </div>
+      <p class="oc-lead">The fastest state macOS allows, from one red switch. High Power Mode on, fans at their maximum, more GPU memory for your AI models.</p>
+    </div>
+    <p class="reel-warn" id="oc-film-warn"><strong>Before you watch:</strong> the film has fast moving red light. It never starts by itself.</p>
+    <figure class="reel" id="oc-film">
+      <picture><source media="(max-width: 700px) and (orientation: portrait)" srcset="./assets/overclock-mac-9x16-poster.webp" width="720" height="1280"><img src="./assets/overclock-mac-16x9-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></picture>
+      <video id="oc-player" controls playsinline preload="none" width="1920" height="1080" aria-label="Overclock, the film" aria-describedby="oc-film-warn oc-film-note">
+        <source media="(max-width: 700px) and (orientation: portrait)" src="./assets/overclock-mac-9x16.mp4" type="video/mp4"><source src="./assets/overclock-mac-16x9.mp4" type="video/mp4">
+        <track kind="captions" src="./assets/overclock-mac-16x9.vtt" srclang="en" label="English">
+        <a href="./assets/overclock-mac-16x9.mp4">Open the video file</a>
+      </video>
+      <button class="reel-play" type="button" aria-describedby="oc-film-warn" hidden><i><svg><use href="#i-play"/></svg></i><span>Watch Overclock<small>22 seconds, with sound</small></span></button>
+    </figure>
+    <p class="film-error" role="status" hidden>The video couldn’t play here. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a> or read the transcript below.</p>
+    <div class="reel-foot">
+      <p class="hint" id="oc-film-note">The panel is a real screenshot of version 2.4.2, its words set again more sharply. The room, fans and chip are a staged drawing. The numbers are one reading, not live values. In the app a warning comes first, and nothing changes before you confirm. Apple sets the top clock, and this switch doesn’t raise it. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a></p>
+      <details class="transcript"><summary>Read the transcript</summary>
+        <ol>
+          <li>The film has no speech. This is what you see and read.</li>
+          <li>A dark room. A tall sheet of glass stands between two still metal fans. Words: “One switch.”</li>
+          <li>The camera flies to the glass. Only the word “Overclock” and its switch are lit. The switch clicks to the right and turns red. The whole panel lights up and reads: “High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz.”</li>
+          <li>Red light runs along copper lines in the floor to the fans. They spin up. Words: “Fans at max. Held at 5,814 RPM.”</li>
+          <li>A drawn chip lights up, first 16 blue fields for its CPU cores, then 40 violet fields for its GPU cores. Words: “CPU 4.51 of 4.51 GHz”, “GPU 97% at 1.58 GHz”. Small: “As shown in the panel. PerfLimiter 2.4.2, MacBook Pro, M4 Max.”</li>
+          <li>The panel stands lit between two spinning fans, dust streams past. Words: “The fastest state macOS allows. Fans at max. High Power Mode on.” Small: “PerfLimiter asks first.”</li>
+          <li>Then: “60 °C instead of 71 to 72. One M4 Max, one four-minute test, fans at full speed. Apple sets the top clock.”</li>
+          <li>End: “PerfLimiter. Free and open source. openiteration.github.io/PerfLimiter. The switch is called Sustained performance since version 2.5.0.”</li>
+        </ol>
+      </details>
+    </div>
+    <dl class="oc-nums">
+      <div><dt>Chip temperature</dt><dd><strong>60 °C</strong> instead of 71–72 °C</dd></div>
+      <div><dt>GPU throughput</dt><dd><strong>+2%</strong> 1,991 instead of 1,950 GFLOP/s</dd></div>
+      <div><dt>Fans held at</dt><dd><strong>5,814</strong> RPM, as the panel shows</dd></div>
+      <div><dt>GPU may use</dt><dd><strong>40 GB</strong> of memory, as the panel shows</dd></div>
+    </dl>
+    <p class="hint">Temperature and throughput: one four-minute CPU and GPU stress test on one M4 Max, on AC power with the fans at full speed, between two normal runs. CPU speed didn’t change. Your Mac and work will differ.</p>
+    <div class="oc-how">
+      <figure><img src="./assets/img/panel-fans.webp" width="654" height="286" loading="lazy" decoding="async" alt="Fans: Custom, 5,777 RPM, fixed speed is being held, now 5,728 and 5,814 rpm. GPU memory: Custom, 40 GB, 8 GB stay for macOS and apps."><figcaption>From the same panel, version 2.4.2 on one M4 Max.</figcaption></figure>
+      <dl>
+        <div><dt>High Power Mode on</dt><dd>Where your Mac has it. PerfLimiter’s own CPU and GPU limits step aside.</dd></div>
+        <div><dt>Fans at max</dt><dd>If your Mac’s fans can be controlled. A long job runs cooler, and you’ll hear them.</dd></div>
+        <div><dt>More GPU memory</dt><dd>Room for larger AI models. Open the AI app after you switch it on.</dd></div>
+        <div><dt>You stay in charge</dt><dd>It asks before it starts, ends at critical heat and stays off after a restart.</dd></div>
+      </dl>
+    </div>
+    <p class="hint oc-note">Since version 2.5.0 the switch is called Sustained performance, and full fan speed and more GPU memory are boxes you tick.</p>
+    <p class="linkrow"><a href="./guide.html#overclock">How it works</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/overclock.md">The full test</a><a href="./assets/overclock.mp4">The first film, 20 seconds</a></p>
+  </div>
+</section>
 
 <section class="apps" id="apps" aria-labelledby="apps-title">
   <div class="wrap">
@@ -509,28 +569,6 @@
       </details>
     </div>
   </div>
-  </div>
-</section>
-
-<section id="overclock" class="oc" aria-labelledby="oc-title">
-  <div class="wrap oc-grid">
-    <figure>
-      <p class="hint">This older film says “Overclock”, the switch’s name up to version 2.4.2. It never raised a clock or a voltage.</p>
-      <video id="oc-player" controls playsinline preload="none" poster="./assets/film-cover.jpg" width="720" height="1280" aria-label="Overclock film, 20 seconds, with music"><source src="./assets/overclock.mp4" type="video/mp4"></video>
-      <figcaption>20 seconds, with music. <a href="./assets/overclock.mp4">Open the video file</a></figcaption>
-    </figure>
-    <div>
-      <h2 id="oc-title">What Sustained performance changes.</h2>
-      <p class="oc-lead">For long, heavy jobs. One switch, called Overclock up to version 2.4.2, lifts PerfLimiter’s own limits and turns on High Power Mode where your Mac has it. You can add full fan speed. Clocks and voltage stay under Apple’s control, and short tasks don’t get faster.</p>
-      <dl class="oc-nums">
-        <div><dt>Chip temperature</dt><dd><strong>60 °C</strong> instead of 71–72 °C</dd></div>
-        <div><dt>GPU throughput</dt><dd><strong>+2%</strong> 1,991 instead of 1,950 GFLOP/s</dd></div>
-        <div><dt>Whole-Mac power</dt><dd><strong>125 W</strong> instead of 122 W</dd></div>
-      </dl>
-      <p class="hint">One four-minute CPU and GPU stress test on an M4 Max, on AC power with the fans at full speed, between two normal runs. CPU speed didn’t change. Your Mac and work will differ.</p>
-      <p class="oc-note">Expect loud fans if you add full speed. PerfLimiter asks before it starts, stops at critical heat and stays off after a restart.</p>
-      <p class="linkrow"><a href="./guide.html#overclock">How Sustained performance works</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/overclock.md">The full test</a></p>
-    </div>
   </div>
 </section>
 

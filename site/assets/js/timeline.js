@@ -135,11 +135,15 @@ export function spin(was, dt, setting, pace = 0) {
 /* How fast the page moves, in windows a second. A jump by a link, a new size or Back is not a movement: byHand says that a wheel, finger or key was just used. */
 export const paceOf = (pixels, height, dt, byHand) => { const d = Math.abs(pixels) / Math.max(1, height); return !(dt > 0) || d < 0.0008 || (d > 0.6 && !byHand) ? 0 : Math.min(4, d / dt); };
 
+/* The owner's own panel, as a sheet of glass. Places are [x, y, z, width] on the lid in centimetres, z towards the visitor. On a wide first screen it stands in front of the lid and faces the visitor;
+   with the first turn of the wheel it goes back to its rest in the lid. A tall window has the same picture under its words instead, so there it stays in the lid. */
+export const SHEET = { size: [717, 769], rest: [0, -7.75, 0, 9.9], out: [0.45, -5.75, 3.6, 11.2], turn: [3, -17, -3.4] };
+
 /* Everything the renderer needs apart from measured values, which the page adds. */
-export function mechanics(p) {
+export function mechanics(p, isTall = false) {
   const close = smooth(0.95, 0.97, p);
   return {
-    lid: rad(lerp(lerp(101, 108, smooth(0, 0.035, p)), 0, close)), menu: 1 - smooth(0.95, 0.962, p), dial: dialAngle(dialAt(p)), shutter: shutterAt(p) * SHUT,
+    lid: rad(lerp(lerp(101, 108, smooth(0, 0.035, p)), 0, close)), menu: 1 - smooth(0.95, 0.962, p), sheet: isTall ? 0 : 1 - smooth(0, 0.036, p), dial: dialAngle(dialAt(p)), shutter: shutterAt(p) * SHUT,
     lever: rad(lerp(24, -24, smooth(0.887, 0.903, p))), room: smooth(0.05, 0.12, p) * (1 - smooth(0.37, 0.42, p)) * 0.85 + 0.15, path: 1,
     // The dial's three layers: parted while the lens goes through, shut before the first reading.
     section: smooth(0.004, 0.04, p) * (1 - smooth(0.082, 0.1, p)), stack: smooth(0.012, 0.058, p) * (1 - smooth(0.106, 0.133, p)), haze: smooth(0.078, 0.104, p) * (1 - smooth(0.112, 0.136, p)),

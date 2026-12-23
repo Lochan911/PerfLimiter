@@ -190,19 +190,48 @@ pre { overflow-x: auto; margin-block: 12px !important; padding: 14px 16px; backg
 .transcript ol { list-style: none; display: grid; gap: 12px; color: var(--soft); max-width: 80ch; }
 .transcript b { color: var(--text); margin-right: 6px; font: 500 15px/1.5 var(--mono); letter-spacing: -.03em; }
 
-/* Sustained performance (was Overclock) */
-.oc figure .hint{margin:0 0 14px}
-.oc { border-top: 1px solid var(--line); }
-.oc-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 5vw; align-items: center; }
-.oc-grid figure { max-width: 380px; }
-.oc-lead { margin-top: 22px; font-size: 19px; line-height: 1.5; color: var(--soft); max-width: 34em; }
-.oc-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 36px 0 24px; }
+/* a film with its own poster: reel.js */
+.reel { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px; background: #000; aspect-ratio: 16 / 9; max-width: calc((100svh - 140px) * 16 / 9); margin-inline: auto; }   /* never taller than the window */
+.reel picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel video { position: absolute; inset: 0; width: 100%; height: 100%; }   /* clear until it plays, so the picture shows through */
+.reel.on video { background: #000; }
+.reel-play { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 18px; padding: clamp(18px, 3vw, 44px); border: 0; background: linear-gradient(#0000 50%, #0d0e0e 86%); color: #f4f2ec; text-align: left; font-weight: 600; font-size: clamp(20px, 1.9vw, 27px); line-height: 1.2; letter-spacing: -.02em; }
+.reel-warn { scroll-margin-top: 6px; margin-bottom: 12px; font-size: 16px; line-height: 1.45; color: var(--text); }
+.reel-play[hidden] { display: none; }
+.reel-play i { flex: none; display: grid; place-items: center; width: clamp(64px, 7vw, 100px); height: clamp(64px, 7vw, 100px); border-radius: 50%; background: var(--go, #f4f2ec); color: var(--on-go, #0d0e0e); transition: transform .2s var(--ease); }
+.reel-play:hover i { transform: scale(1.06); }
+.reel-play:focus-visible { outline-offset: -6px; }
+.reel-play svg { width: 36%; height: 36%; }
+.reel-play span { padding-bottom: clamp(6px, 1.2vw, 20px); }
+.reel-play small { display: block; font-size: 15px; font-weight: 450; letter-spacing: 0; margin-top: 3px; }
+.reel-foot { display: grid; grid-template-columns: 5fr 7fr; gap: 8px 5vw; align-items: start; margin-top: 16px; }
+.reel-foot .hint { color: var(--soft); font-size: 15.5px; }
+.reel-foot .transcript { margin-top: 0; border-top: 0; } .reel-foot .transcript summary { padding-top: 0; font-size: 16px; }
+@media (max-width: 700px) and (orientation: portrait) { .reel { aspect-ratio: 9 / 16; max-width: calc((100svh - 140px) * 9 / 16); } }
+@media (max-width: 940px) { .reel-foot { grid-template-columns: minmax(0, 1fr); } }
+
+/* Overclock, called Sustained performance since 2.5.0 */
+.oc { --hot: #ff6a55; position: relative; overflow: hidden; background: radial-gradient(70% 640px at 50% 420px, #6b1a1059, #0d0e0e00), var(--bg); }
+.reel { --go: #d5402f; --on-go: #fff; }
+.oc .reel { box-shadow: 0 0 0 1px #f4f2ec24, 0 0 120px -20px #c2321f80; }
+.kicker.hot { display: flex; align-items: center; gap: 14px; color: var(--hot); }
+.switch { width: 46px; height: 26px; border-radius: 99px; background: #c93a2a; box-shadow: 0 0 22px #ff523c8c; }
+.switch::after { content: ""; display: block; width: 22px; height: 22px; margin: 2px 2px 2px auto; border-radius: 50%; background: #f1efea; }
+.oc-head { display: grid; grid-template-columns: 7fr 5fr; gap: 24px 5vw; align-items: end; margin-bottom: clamp(28px, 4vw, 56px); }
+.oc-head h2 { margin-top: 18px; font-size: clamp(2.5rem, 6vw, 6.2rem); letter-spacing: -.05em; line-height: .96; }
+.oc-lead { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.45; color: var(--soft); }
+.oc-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin: clamp(40px, 5vw, 72px) 0 22px; }
+.oc-nums > div { border-top: 1px solid var(--edge); padding-top: 14px; }
 .oc-nums dt { font-size: 15px; }
-.oc-nums dd { font-size: 14.5px; line-height: 1.4; color: var(--soft); }
-.oc-nums strong { display: block; font: 560 clamp(30px, 3vw, 44px)/1.25 var(--mono); letter-spacing: -.07em; color: var(--text); }
-.oc .hint { max-width: 44em; }
-.oc-note { margin-top: 14px; max-width: 42em; }
-.oc video { width: 100%; aspect-ratio: 9 / 16; border-radius: 6px; background: #000; }
+.oc-nums dd { font-size: 15px; line-height: 1.4; color: var(--soft); }
+.oc-nums strong { display: block; font: 560 clamp(34px, 4vw, 60px)/1.2 var(--mono); letter-spacing: -.07em; color: var(--text); white-space: nowrap; }
+.oc .hint { max-width: 62em; }
+.oc-how { display: grid; grid-template-columns: 5fr 7fr; gap: 36px 5vw; align-items: center; margin-top: clamp(48px, 6vw, 88px); }
+.oc-how img { width: 100%; border-radius: 14px; box-shadow: 0 0 0 1px #f4f2ec33, 0 30px 60px -24px #000; }
+.oc-how dl { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; }
+.oc-how dt { font-weight: 620; font-size: 18px; }
+.oc-how dd { color: var(--soft); margin-top: 5px; }
+.oc-note { margin-top: clamp(36px, 4vw, 56px); }
 
 /* the app's own windows */
 .see { display: grid; grid-template-columns: 4fr 7fr; gap: 6vw; align-items: center; }
@@ -319,9 +348,10 @@ dialog::backdrop { background: #0d0e0ef2; }
   .bar { gap: 8px; }
   .bar > .btn { margin-left: auto; }
   .menu { display: block; margin-right: -12px; }
-  .lab, .see, .see.flip, .support-grid, .faq, .latest, .film-foot, .oc-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .lab, .see, .see.flip, .support-grid, .faq, .latest, .film-foot, .oc-head, .oc-how { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .see.flip > figure { order: 0; }
-  .oc-grid figure { max-width: 300px; }
+  .oc-how figure { max-width: 520px; }
+  .oc-nums { grid-template-columns: 1fr 1fr; }
   .faq .linkrow { grid-column: 1; }
   .support-grid { grid-template-rows: none; }
   .tip { grid-row: auto; }
@@ -342,7 +372,8 @@ dialog::backdrop { background: #0d0e0ef2; }
   table { font-size: 14.5px; }
   th, td { padding: 12px 6px; }
   .tip { margin-inline: -8px; }
-  .oc-nums { grid-template-columns: 1fr; gap: 16px; }
+  .oc-nums { gap: 24px 18px; }
+  .oc-how dl { grid-template-columns: 1fr; gap: 20px; }
   .steps li { display: block; }
   .steps h3 { margin-top: 18px; }
   .pay { grid-template-columns: 1fr; }
@@ -368,7 +399,8 @@ dialog::backdrop { background: #0d0e0ef2; }
 .win-primary { display: none; }
 .windows-pc .site-head .bar > [data-download],
 .windows-pc .hero-copy .result-link .win-link,
-.windows-pc .hero-copy .actions [data-play] { display: none; }
+.windows-pc .hero-copy .result-link [data-play],
+.windows-pc .hero-copy .actions [data-watch] { display: none; }
 .windows-pc .win-primary { display: inline-flex; }
 .windows-pc .hero-copy .actions [data-download] {
   font-size: 16px; font-weight: 500; color: var(--text); min-height: 44px;

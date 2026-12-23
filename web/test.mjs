@@ -156,6 +156,24 @@ for (const [name, type, opts] of [['chrome', chromium, { channel: 'chrome' }], [
       is(!t.seen.errors.length, 'film has no errors', t.seen.errors.join()); await t.done();
       const b = await open('', { allowErrors: true, routes: (c) => c.route('**/*.mp4', (x) => x.abort()) }); await ready(b); await b.p.click('[data-play]'); await b.p.locator('#film-error').waitFor({ state: 'visible' }); is(true, 'message when the film cannot load'); await b.done();
     },
+    async overclock() {
+      for (const [url, view, file] of [['', [1280, 720], '16x9'], ['', [390, 800], '9x16'], ['guide.html', [1280, 720], '16x9']]) {
+        const label = `Overclock film ${url || 'home'} ${file}`, t = await open(url, { ctx: { viewport: { width: view[0], height: view[1] } } }), films = []; t.p.on('request', (r) => { if (r.url().endsWith('.mp4')) films.push(r.url().split('/').pop()); });
+        await t.p.locator('#oc-film').scrollIntoViewIfNeeded(); await t.p.waitForTimeout(300);
+        is(!films.length && await t.p.evaluate(() => { const v = document.querySelector('#oc-player'); return v.paused && v.preload === 'none' && !v.autoplay && v.readyState === 0; }), `${label}: nothing loads or plays by itself`, films.join());
+        if (url) await t.p.click('#oc-film .reel-play'); else if (view[0] > 1000) { await t.p.evaluate(() => scrollTo(0, 0)); await t.p.click('.hero [data-watch]'); } else { await t.p.click('.menu summary'); await t.p.click('.menu [data-watch]'); }
+        if (!url) {   // The links lead to the film and never start it: the note about its light comes first.
+          await t.p.waitForFunction(() => document.activeElement?.matches('#oc-film .reel-play'), null, { timeout: 5000 }); await t.p.waitForTimeout(900);
+          const at = await t.p.evaluate(() => { const w = document.querySelector('#oc-film-warn').getBoundingClientRect(), i = document.querySelector('#oc-film .reel-play i').getBoundingClientRect(), head = document.querySelector('header').getBoundingClientRect().bottom; return [w.top >= head - 1, i.bottom <= innerHeight, document.querySelector('#oc-player').paused]; });
+          is(at.every(Boolean) && !films.length, `${label}: the link shows the note and the play button and starts nothing`, at.join()); await t.p.keyboard.press('Enter');
+        }
+        await t.p.waitForFunction(() => document.querySelector('#oc-player').currentTime > 0.3, null, { timeout: 15000 });
+        const r = await t.p.evaluate(async () => { const v = document.querySelector('#oc-player'), b = v.getBoundingClientRect(), track = v.textTracks[0]; track.mode = 'showing'; await new Promise((ok) => setTimeout(ok, 500)); const out = { w: v.videoWidth, h: v.videoHeight, controls: v.controls, sound: !v.muted, button: document.querySelector('#oc-film .reel-play').hidden, cues: track.cues?.length ?? 0, seen: b.top < innerHeight / 2 && b.bottom > innerHeight / 2, menu: document.querySelector('.menu').open }; v.pause(); return out; });
+        is(new Set(films).size === 1 && films[0] === `overclock-mac-${file}.mp4` && r.w === (file === '16x9' ? 1920 : 1080), `${label}: only the fitting version loads`, films.join() + JSON.stringify(r));
+        is(r.controls && r.sound && r.button && r.cues > 0 && r.seen && !r.menu, `${label}: controls, sound, captions, in view`, JSON.stringify(r)); is(!t.seen.errors.length, `${label}: no errors`, t.seen.errors.join()); await t.done();
+      }
+      const b = await open('', { allowErrors: true, routes: (c) => c.route('**/*.mp4', (x) => x.abort()) }); await b.p.click('.hero [data-watch]'); await b.p.click('#oc-film .reel-play'); await b.p.locator('#overclock .film-error').waitFor({ state: 'visible' }); is(true, 'Overclock film: message when it cannot load'); await b.done();
+    },
     async support() {
       const usable = wallets.wallets.filter((w) => !w.disabled);
       let t = await open('', { ctx: { viewport: { width: 360, height: 800 }, reducedMotion: 'reduce' }, init: () => { window.clip = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.clip = x; }, readText: async () => window.clip } }); } });

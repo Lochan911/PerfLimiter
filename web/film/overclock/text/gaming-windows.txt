@@ -1,0 +1,13 @@
+PerfLimiter for Windows: the Gaming profile
+Film without speech, 14.4 seconds. This is what you see and read.
+
+A dark room. The Performance page of PerfLimiter for Windows stands there as a sheet of glass. Words: "One profile."
+The camera flies to the tile "Gaming: Quick to full speed". A click, and its frame lights up in amber.
+Light runs along copper lines in the floor to a drawn chip, and its fields light up. Words: "Gaming. Quick to full speed. While plugged in, asks the processor to raise its speed sooner and hold it longer."
+The tile stands at the end of a row of lit arches. Words: "The maker's limits stay in force. This isn't overclocking."
+End: "PerfLimiter for Windows. Free and open source. openiteration.github.io/PerfLimiter-Windows. Unsigned preview, tested on virtual machines so far."
+
+Good to know
+- The page and the tile are the app's own picture from an automated test on a virtual Windows 11 machine, enlarged. In that picture the profile Quiet was chosen. The lit frame around Gaming was added in the film.
+- The room and the chip are drawn. The number of fields on the chip has no meaning.
+- The app controls no fans. How much Gaming helps depends on the PC.
