@@ -64,7 +64,7 @@ namespace PerfLimiter.Tests
             const string json = "[{\"tag_name\":\"v9.9.9\"},{\"tag_name\":\"windows-0.2.0\",\"draft\":true},{\"tag_name\":\"windows-0.1.0-preview.1\"},{\"tag_name\":\"windows-0.2.0-preview.3\"},{\"tag_name\":\"windows-0.2.0-preview.2\"},{\"tag_name\":\"windows-1.0&x\"}]";
             Checks.Is(Updates.Newer("0.2.0-preview.1", json) == "0.2.0-preview.3", "update: newest Windows version; Mac versions, drafts and odd names are ignored"); Checks.Is(Updates.Newer("0.2.0", json) == null && Updates.Compare("0.10.0", "0.9.9") > 0, "update: a final version is newer than its previews");
 
-            Checks.Is(Rule.Parse("30|2048|C:\\a|b\\x.exe") is { Percent: 30, AlertMb: 2048, Path: "C:\\a|b\\x.exe" }, "saved rule"); foreach (string bad in new[] { "", "x", "3|0|C:\\a.exe", "99|0|C:\\a.exe", "-5|0|C:\\a.exe", "50|-1|C:\\a.exe", "50|0|" }) Checks.Is(Rule.Parse(bad) == null, "damaged rule is ignored: \"" + bad + "\"");
+            Checks.Is(Rule.Parse("30|2048|C:\\a = b\\x.exe") is { Percent: 30, AlertMb: 2048, Path: "C:\\a = b\\x.exe" }, "saved rule"); foreach (string bad in new[] { "", "x", "3|0|C:\\a.exe", "99|0|C:\\a.exe", "-5|0|C:\\a.exe", "50|-1|C:\\a.exe", "50|0|", "50|0|C:\\a|b.exe", "50|0|C:\\a\u0001.exe" }) Checks.Is(Rule.Parse(bad) == null, "damaged rule is ignored: \"" + bad + "\"");
             Data.Write("settings.txt", new[] { "theme=dark", "future=1", "app=40|0|C:\\x.exe", "app=broken", "=", "junk" }); var s = new Settings(); s.Set("updates", true); s = new Settings(); Checks.Is(s["theme"] == "dark" && s.Is("future") && s.Is("updates") && s.Rules.Count == 2, "settings survive, unknown ones are kept"); Data.Delete("settings.txt");
 
             var h = new History(); for (int i = 0; i < 4000; i++) h.Add(i, i % 100 == 0 ? double.NaN : 50); Checks.Is(h.Get(false).Length is > 120 and < 130 && h.Get(true).Length is > 355 and < 365, "history: two minutes in detail, one hour in steps", h.Get(false).Length + "/" + h.Get(true).Length);
@@ -150,7 +150,7 @@ namespace PerfLimiter.Tests
             long Private() { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); me.Refresh(); return me.PrivateMemorySize64; }
             long m = Private(); int h = me.HandleCount; var w = Stopwatch.StartNew(); var c = me.TotalProcessorTime; for (int i = 0; i < 600; i++) e.Sample(); double each = w.Elapsed.TotalMilliseconds / 600; me.Refresh(); double cpu = (me.TotalProcessorTime - c).TotalMilliseconds / 600; long grown = Private() - m; me.Refresh(); int more = me.HandleCount - h;
             Checks.Info($"one reading takes {each:0.0} ms, {cpu:0.0} ms of processor time"); Checks.Is(grown < 6 << 20 && more < 20, "600 readings leave no memory or handles behind", $"{grown / 1024} KB, {more} handles");
-            Checks.Info("\n" + Report.Text(e)); Checks.Is(!Report.Text(e).Contains(Environment.UserName) && !Report.Text(e).Contains(Environment.MachineName), "the report names neither the person nor the PC");
+            Thread.Sleep(1000); e.Sample(); Checks.Is(!double.IsNaN(e.Now.Cpu), "processor use after a second"); Checks.Info("\n" + Report.Text(e)); Checks.Is(!Report.Text(e).Contains(Environment.UserName) && !Report.Text(e).Contains(Environment.MachineName), "the report names neither the person nor the PC");
         }
     }
 }

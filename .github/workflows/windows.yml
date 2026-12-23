@@ -21,6 +21,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Close the first-sign-in page that covers the desktop of this throwaway machine
+        if: matrix.os == 'windows-11-arm'
+        shell: pwsh
+        run: |
+          Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
+          Get-Process WWAHost, WebExperienceHostApp, UserOOBEBroker, CloudExperienceHostBroker, msoobe, OOBENetworkCaptivePortal -ErrorAction SilentlyContinue | Stop-Process -Force
       - name: Build, test and package
         shell: pwsh
         run: ./check.ps1 -Package

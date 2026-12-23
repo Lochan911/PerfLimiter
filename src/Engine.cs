@@ -62,7 +62,7 @@ namespace PerfLimiter
         internal static Rule Parse(string line)
         {
             var p = line.Split(new[] { '|' }, 3);
-            return p.Length == 3 && int.TryParse(p[0], out int c) && long.TryParse(p[1], out long m) && p[2].Length > 3 && (c == 0 || c is >= 5 and <= 95) && m is >= 0 and < 1 << 24
+            return p.Length == 3 && int.TryParse(p[0], out int c) && long.TryParse(p[1], out long m) && p[2].Length > 3 && (c == 0 || c is >= 5 and <= 95) && m is >= 0 and < 1 << 24 && p[2].IndexOfAny(System.IO.Path.GetInvalidPathChars()) < 0
                 ? new Rule { Percent = c, AlertMb = m, Path = p[2], Name = System.IO.Path.GetFileNameWithoutExtension(p[2]), Keep = true } : null;
         }
     }

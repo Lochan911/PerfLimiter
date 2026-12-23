@@ -54,10 +54,10 @@ namespace PerfLimiter
             if (r.Battery != null) Add("Charge limit", Support.Missing, "Windows has no public setting for it. Many makers offer one in their own tool: " + ChargeTool() + ".");
             return list;
         }
-        static string Maker { get { using var k = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"); return (k?.GetValue("SystemManufacturer") as string ?? "").ToLowerInvariant(); } }
+        static string Maker { get { using var k = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"); return (k?.GetValue("SystemManufacturer") + " " + k?.GetValue("SystemProductName")).ToLowerInvariant(); } }
         static string Tool(string other) => Maker switch { var m when m.Contains("lenovo") => "Lenovo Vantage", var m when m.Contains("asus") => "MyASUS or Armoury Crate", var m when m.Contains("dell") || m.Contains("alienware") => "Dell Power Manager, MyDell or Alienware Command Center",
             var m when m.Contains("hp") || m.Contains("hewlett") => "HP’s BIOS setup or OMEN Gaming Hub", var m when m.Contains("micro-star") || m.Contains("msi") => "MSI Center", var m when m.Contains("acer") => "Acer Care Center or NitroSense", var m when m.Contains("samsung") => "Samsung Settings",
-            var m when m.Contains("microsoft") => "the Surface app", var m when m.Contains("razer") => "Razer Synapse", var m when m.Contains("lg ") => "LG Control Center", _ => other };
+            var m when m.Contains("surface") => "the Surface app", var m when m.Contains("razer") => "Razer Synapse", var m when m.Contains("lg ") => "LG Control Center", _ => other };
         static string FanTool() => Tool("the one for your mainboard or laptop, or the BIOS setup"); static string ChargeTool() => Tool("the one for your laptop, or the BIOS setup");
 
         internal static string Text(Engine e)

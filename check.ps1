@@ -43,8 +43,21 @@ Is (Wait-For { (Plan) -ne $before }) 'uses the saved profile at the start'
 $app.Kill(); Is (Wait-For { (Plan) -eq $before }) 'killed: Windows settings are back'
 $app = Start-Process $exe -PassThru
 $null = Wait-For { (Plan) -ne $before }; $null = Wait-For { $app.Refresh(); $app.MainWindowHandle -ne 0 }
-Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r); }'
-$r = [IntPtr]::Zero; $null = [W]::SendMessageTimeout($app.MainWindowHandle, 0x11, [IntPtr]::Zero, [IntPtr]1, 2, 5000, [ref]$r); $null = [W]::SendMessageTimeout($app.MainWindowHandle, 0x16, [IntPtr]1, [IntPtr]1, 2, 8000, [ref]$r)
+Add-Type @'
+using System; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class W {
+  delegate bool Each(IntPtr h, IntPtr p);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr p);
+  [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int id);
+  [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+  // What Windows does at a sign-out: it asks every window of the program, also the hidden ones, and then tells them.
+  public static int End(int pid) {
+    var all = new List<IntPtr>(); EnumWindows((h, p) => { int id; GetWindowThreadProcessId(h, out id); if (id == pid) all.Add(h); return true; }, IntPtr.Zero); IntPtr r;
+    foreach (var h in all) SendMessageTimeout(h, 0x11, IntPtr.Zero, new IntPtr(1), 2, 8000, out r);
+    foreach (var h in all) SendMessageTimeout(h, 0x16, new IntPtr(1), new IntPtr(1), 2, 8000, out r);
+    return all.Count; } }
+'@
+$null = [W]::End($app.Id)
 Is ((Wait-For { (Plan) -eq $before }) -and $app.WaitForExit(6000)) 'end of the Windows session: settings are back and it has ended'
 if (!$app.HasExited) { $app.Kill() }
 $null = (Start-Process $exe "--report out\report-$env:COMPUTERNAME.txt" -PassThru).WaitForExit(20000)
@@ -65,9 +78,10 @@ if ($Package) {
   $app = Start-Process $target '--tray' -PassThru; Is (Wait-For { (Plan) -ne $before }) 'the installed copy works'
   $p = Start-Process $setup $quiet -PassThru -Wait; Is ($p.ExitCode -eq 0 -and $app.HasExited -and (Plan) -eq $before) 'an update ends the running copy in order first' $p.ExitCode
   $app = Start-Process $target '--tray' -PassThru; $null = Wait-For { (Plan) -ne $before }
-  New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' PerfLimiter -Value "`"$target`" --tray" -Force | Out-Null
+  $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; if (!(Test-Path $run)) { New-Item $run | Out-Null }
+  New-ItemProperty $run PerfLimiter -Value "`"$target`" --tray" -Force | Out-Null
   $p = Start-Process (Join-Path (Split-Path $target) 'unins000.exe') $quiet -PassThru -Wait; $null = Wait-For { !(Test-Path $target) }
-  Is (!(Test-Path $target) -and (Plan) -eq $before -and !(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').PerfLimiter) 'uninstalling puts Windows back and leaves no program or start entry'
+  Is (!(Test-Path $target) -and (Plan) -eq $before -and !(Get-ItemProperty $run).PerfLimiter) 'uninstalling puts Windows back and leaves no program or start entry'
   foreach ($f in Get-ChildItem $dist -File) {
     $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText("$($f.FullName).sha256", "$hash  $($f.Name)`n")

@@ -170,7 +170,7 @@ namespace PerfLimiter
         string NameOf(string path)
         {
             if (names.TryGetValue(path, out string n)) return n;
-            string file = System.IO.Path.GetFileNameWithoutExtension(path);
+            string file = System.IO.Path.GetFileNameWithoutExtension(path); if (string.Equals(path, Processes.OwnPath, StringComparison.OrdinalIgnoreCase)) return names[path] = "PerfLimiter";
             try { if (path.Contains("\\") && FileVersionInfo.GetVersionInfo(path).FileDescription is { } d && d.Trim().Length is > 1 and < 60) file = d.Trim(); }
             catch (FileNotFoundException) { }
             return names[path] = file;

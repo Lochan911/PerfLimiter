@@ -63,7 +63,9 @@ namespace PerfLimiter
         internal static int Run()
         {
             var held = new List<RateJob>();
-            while (Console.In.ReadLine() is { } line)
+            // .NET starts this pipe with a byte order mark when the console or all of Windows uses UTF-8. This reader takes it off.
+            using var orders = new StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false), true);
+            while (orders.ReadLine() is { } line)
             {
                 if (line == "end") return 0;
                 bool ok = line == "hello";

@@ -130,7 +130,7 @@ namespace PerfLimiter.Ui
         UIElement Apps()
         {
             var rows = new ObservableCollection<AppRow>(); var list = new ListBox { ItemsSource = rows, BorderThickness = new Thickness(0), Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Stretch }; list.SetResourceReference(ItemsControl.ItemTemplateProperty, "AppRow"); list.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "AppItem"); ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled); VirtualizingPanel.SetVirtualizationMode(list, VirtualizationMode.Recycling); U.Named(list, "Running apps");
-            var find = U.Styled(new TextBox { Text = filter, Width = 210 }, "Field"); U.Named(find, "Search apps"); var hint = U.T("Search", 14, "Text2"); hint.Margin = new Thickness(11, 0, 0, 1); hint.IsHitTestVisible = false; var search = new Grid { Children = { find, hint } }; void Hint() => hint.Visibility = find.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible; Hint();
+            var find = U.Styled(new TextBox { Text = filter, Width = 210 }, "Field"); U.Named(find, "Search apps"); var hint = U.T("Search", 14, "Text2"); hint.Margin = new Thickness(11, 0, 0, 1); hint.IsHitTestVisible = false; var search = new Grid { Children = { find, hint }, VerticalAlignment = VerticalAlignment.Center }; void Hint() => hint.Visibility = find.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible; Hint();
             var detail = new ContentControl { Focusable = false }; int n = 0; Action<App> live = null;
             void Fill(bool order)
             {
@@ -175,12 +175,13 @@ namespace PerfLimiter.Ui
         // ---- performance
         UIElement Performance()
         {
-            var cards = new UniformGrid { Columns = 5 }; var about = U.T("", 13.5, "Text2"); var radios = new Dictionary<string, RadioButton>(); bool quiet = false;
+            var about = U.T("", 13.5, "Text2"); var radios = new Dictionary<string, RadioButton>(); bool quiet = false;
             foreach (var p in Profile.All)
             {
                 var b = U.Styled(new RadioButton { GroupName = "profile", Margin = new Thickness(p == Profile.All[0] ? 0 : 4, 0, p == Profile.All[4] ? 0 : 4, 0), Content = U.V(5, AtLeft(U.Icon(p.Glyph, 20, "AccentText")), U.T(p.Name, 14, "Text", true), U.T(p.Summary, 12.5, "Text2")) }, "Choice"); U.Named(b, p.Name + ". " + p.Summary);
-                var pick = p; b.Checked += (_, _) => { if (!quiet) Do(() => e.SetProfile(pick), null); }; radios[p.Id] = b; cards.Children.Add(b);
+                var pick = p; b.Checked += (_, _) => { if (!quiet) Do(() => e.SetProfile(pick), null); }; radios[p.Id] = b;
             }
+            var cards = U.Cols("*,*,*,*,*", 0, radios.Values.ToArray<UIElement>());
             double max = e.Custom ? e.Profile.CpuMax : 100; var number = U.T($"{max:0}%", 20, "AccentText", true); var slide = U.Slide("Maximum processor speed in percent", 20, 100, max, 1, v => { max = v; number.Text = $"{v:0}%"; }); bool off = e.Custom && e.Profile.Boost == 0; var boost = U.Toggle("Processor boost off", "No speeds above the base speed. Usually the biggest step to a cooler, quieter PC.", off, on => off = on);
             var apply = U.Btn("Apply", null, "BtnAccent"); apply.Click += (_, _) => { int m = (int)max; bool o = off; Do(() => e.SetCpu(m, o), null, apply); };
             var result = U.T("Runs all cores for about five seconds, with the setting and without it, and compares the work done.", 13, "Text2"); var test = U.Btn("Check the effect", null); test.Click += async (_, _) =>
@@ -216,12 +217,13 @@ namespace PerfLimiter.Ui
         }
 
         // ---- this PC
+        static UIElement Aside(TextBlock t) { t.Margin = new Thickness(16, 0, 0, 0); return t; }
         UIElement ThisPc()
         {
             var all = U.V(0); foreach (var c in Report.Checks(e))
             {
                 var (glyph, brush, word) = c.State == Support.Works ? ("\uE73E", "Good", "Control") : c.State == Support.ReadOnly ? ("\uE7B3", "AccentText", "Reading") : ("\uE711", "Text2", "Not available"); var i = U.Icon(glyph, 15, brush); i.VerticalAlignment = VerticalAlignment.Top; i.Margin = new Thickness(0, 3, 0, 0);
-                var row = U.Cols("26,*,Auto", 0, i, U.V(1, U.T(c.Area, 14, "Text", true), U.T(c.Text, 13, "Text2")), U.T(word, 12.5, brush)); row.Margin = new Thickness(0, 9, 0, 9); all.Children.Add(row);
+                var row = U.Cols("26,*,Auto", 0, i, U.V(1, U.T(c.Area, 14, "Text", true), U.T(c.Text, 13, "Text2")), Aside(U.T(word, 12.5, brush))); row.Margin = new Thickness(0, 9, 0, 9); all.Children.Add(row);
             }
             var copy = U.Btn("Copy report", () => { try { Clipboard.SetText(Report.Text(e)); Note("Copied. It contains no names, serial numbers or file paths.", false); } catch (COMException) { Note("Another program is using the clipboard. Try again.", true); } });
             return Scroll("This PC", copy, U.Card(U.V(2, U.T(Report.Windows, 15, "Text", true), U.T($"{Engine.CpuName}, {Environment.ProcessorCount} logical processors, {U.Gb(e.Now.MemoryTotal)} memory", 13.5, "Text2"))), U.Card(all));
