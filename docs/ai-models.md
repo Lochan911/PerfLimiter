@@ -11,7 +11,7 @@ at full speed only when it fits into that part completely. PerfLimiter lets you 
 - **Custom:** a size in GB. **Comfortable** leaves 8 GB (or 15 % where that is more) for macOS and apps. **Maximum** leaves
   4 GB (or 10 %). Above Comfortable the app warns, because other apps can run short once a model fills the memory.
 
-It is its own control, like the fans: it works with or without the limits and Overclock. Auto, Quit and a crash of the app
+It is its own control, like the fans: it works with or without the limits and Sustained performance. Auto, Quit and a crash of the app
 give macOS's own value back. **Set my size again whenever PerfLimiter opens** is off until you switch it on; macOS itself
 forgets the size at every restart.
 

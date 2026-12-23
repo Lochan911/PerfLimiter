@@ -273,8 +273,8 @@ final class Engine {
             // speed ends with sleep, as after every other safety hand-back: it comes back only
             // when a person chooses Custom again.
             let held = fanGroup.afterWake()
-            if held || st.config.wantsFixedFans {
-                st.config.clearFanRequest(); fanSpeedsHeld = nil
+            if st.config.endFixedFansAfterSleep(held: held) {
+                fanSpeedsHeld = nil
                 event("The Mac slept, so the fans are back with macOS. Choose Custom again for a fixed speed.")
                 endIfNothingLeftLocked(); save()
             }
@@ -334,7 +334,7 @@ final class Engine {
         } else {
             limiter.stop()                              // ends the Mac-wide limit; app budgets stay
         }
-        Log.write(c.wantsOverclock ? "Overclock: energy modes set [\(reason)]"
+        Log.write(c.wantsOverclock ? "Sustained performance: energy modes set [\(reason)]"
                   : c.enabled ? "Applied CPU \(cpu)% GPU \(gpuLevel)% [\(reason)]" : "Limits off, fans only [\(reason)]")
 
         // Fans last: the first time, macOS needs about 8 s to let go of them, and nothing
@@ -446,7 +446,7 @@ final class Engine {
             // The one point where Overclock gives up by itself: macOS says the Mac is critically hot.
             if st.config.wantsOverclock, Self.thermalPressure() == .critical {
                 releaseLocked(reason: "critical thermal pressure")
-                event("Overclock switched off: macOS reports critical thermal pressure. Everything is back with macOS.")
+                event("Sustained performance switched off: macOS reports critical thermal pressure. Everything is back with macOS.")
                 save()
                 return
             }

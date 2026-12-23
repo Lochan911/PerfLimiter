@@ -60,7 +60,7 @@ final class DeviceCheck: ObservableObject {
     func blocked(_ m: AppModel) -> String? {
         if !m.helperReachable { return "Install the helper first (Settings → Helper)." }
         if m.helperOutdated || m.helperStatus?.gpuMemoryLimitMB == nil && GPUMemory.limitMB != nil { return "Update the helper first (Settings → Helper)." }
-        if m.config.enabled || m.overclockOn || m.heldAlone || m.optimizeOn || m.extraBrightness.on { return "Switch everything off first: limits, Optimize, Overclock, Extra brightness, and Fans and GPU memory to Auto." }
+        if m.config.enabled || m.overclockOn || m.heldAlone || m.optimizeOn || m.extraBrightness.on { return "Switch everything off first: limits, Optimize, Sustained performance, Extra brightness, and Fans and GPU memory to Auto." }
         if m.apps.budgetCount > 0 { return "Release all app budgets first (Apps window): they would change the measurements. PerfLimiter does not do that behind your back." }
         if m.calibrating || m.applying { return "PerfLimiter is still busy with something else." }
         return nil
@@ -72,7 +72,7 @@ final class DeviceCheck: ObservableObject {
         // A busy Mac would spoil the measurements, and the checks would disturb the work.
         if m.sample.cpuUsage > 0.4 || m.sample.gpuUsage > 0.4 { message = "This Mac is busy right now. Let the work finish, then try again."; return }
         running = true; stopAsked = false; finishedAt = nil; message = ""; m.checking = true
-        items = [("sensors", "Sensors"), ("gpu", "GPU limit"), ("cpu", "CPU limit"), ("low", "Low Power Mode"), ("high", "High Power Mode (Overclock)"), ("fans", "Fan speed"),
+        items = [("sensors", "Sensors"), ("gpu", "GPU limit"), ("cpu", "CPU limit"), ("low", "Low Power Mode"), ("high", "High Power Mode (Sustained performance)"), ("fans", "Fan speed"),
                  ("memory", "GPU memory"), ("light", "Extra brightness"), ("back", "Everything given back")].map { Item(id: $0.0, title: $0.1) }
         let mine = m.config
         let before = (mode: m.helperStatus.map { [$0.lowPowerMode, $0.highPowerMode == true] }, memory: GPUMemory.limitMB, own: await Self.newProgramGPUMemory())
@@ -176,7 +176,7 @@ final class DeviceCheck: ObservableObject {
         // Asked from macOS itself, not from PerfLimiter's own record.
         let on = ProcessInfo.processInfo.isLowPowerModeEnabled
         set("low", on ? .works : s?.lowPowerMode == true ? .partly : .fails, on ? "macOS confirms that Low Power Mode is on." : s?.lowPowerMode == true ? "Set, but macOS does not report it as on." : "macOS did not switch it on.")
-        guard m.helperStatus?.highPowerSupported == true else { set("high", .missing, "macOS offers no High Power Mode here. Overclock then only switches Low Power Mode off."); _ = await send { _ in }; return }
+        guard m.helperStatus?.highPowerSupported == true else { set("high", .missing, "macOS offers no High Power Mode here. Sustained performance then only switches Low Power Mode off."); _ = await send { _ in }; return }
         set("high", .running)
         s = await send { $0.enabled = false; $0.overclock = true }
         await pause(1)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PerfLimiter user guide for Mac | Setup, controls and benchmarks</title>
-<meta name="description" content="Install PerfLimiter on your Apple silicon Mac. Learn how to set power limits, use Overclock, estimate GPU memory for local models and restore macOS defaults.">
+<meta name="description" content="Install PerfLimiter on your Apple silicon Mac. Learn how to set power limits, use Sustained performance, estimate GPU memory for local models and restore macOS defaults.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d0e0e">
@@ -77,7 +77,7 @@
         <a href="#controls">CPU and GPU limits</a>
         <a href="#apps">Manage one app</a>
         <a href="#fan-control">Fan control</a>
-        <a href="#overclock">Overclock</a>
+        <a href="#overclock">Sustained performance</a>
         <a href="#restore">Restore and uninstall</a>
         <a href="./#support">Buy me a beer</a>
         <a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a>
@@ -101,7 +101,7 @@
       <ol>
         <li><a href="#install">Installation</a></li>
         <li><a href="#compatibility">Compatibility</a></li>
-        <li><a href="#overclock">Overclock</a></li>
+        <li><a href="#overclock">Sustained performance</a></li>
         <li><a href="#controls">CPU &amp; GPU limits</a></li>
         <li><a href="#apps">Manage one app</a></li>
         <li><a href="#fan-control">Fan control</a></li>
@@ -173,15 +173,15 @@
 <section id="overclock" aria-labelledby="oc-title">
   <div class="wrap">
     <div class="section-head">
-      <h2 id="oc-title">What Overclock changes</h2>
-      <p>Overclock can help your Mac sustain its speed during a long job. Apple’s maximum clocks and voltages stay the same. The app shows the choices available on your Mac before you confirm.</p>
+      <h2 id="oc-title">What Sustained performance changes</h2>
+      <p>It can help your Mac hold its speed during a long job. Up to version 2.4.2 the switch is called Overclock. Clocks and voltage stay under Apple’s control, and short tasks don’t get faster. The app shows the choices available on your Mac before you confirm.</p>
     </div>
     <div class="split">
       <div>
         <h3>Power and cooling</h3>
         <p>PerfLimiter turns off its CPU and GPU limits and stops Optimize. It selects High Power Mode on supported Macs, or turns off Low Power Mode on other models.</p>
-        <p>Choose whether to run all fans at full speed or raise the GPU memory ceiling if your hardware supports it. A <a href="#ai-memory">custom memory limit</a> you already set stays in place.</p>
-        <p>Expect more fan noise and potentially higher power use. Critical thermal pressure ends Overclock. It stays off after a restart.</p>
+        <p>Full fan speed and a higher GPU memory ceiling are extras you choose, if your hardware supports them. Up to version 2.4.2 both are ticked at first. A <a href="#ai-memory">custom memory limit</a> you already set stays in place.</p>
+        <p>Expect potentially higher power use, and more fan noise if you add full speed. Critical thermal pressure ends it. It stays off after a restart.</p>
         <p class="small muted">In Terminal, run <code>plctl overclock info</code> to check the options without changing any settings.</p>
       </div>
       <div>
@@ -189,7 +189,7 @@
         <div class="table-wrap" role="region" aria-labelledby="oc-caption" tabindex="0">
           <table>
             <caption id="oc-caption">Combined CPU and GPU stress test</caption>
-            <thead><tr><th scope="col">Measurement</th><th class="num" scope="col">Normal</th><th class="num" scope="col">Overclock</th></tr></thead>
+            <thead><tr><th scope="col">Measurement</th><th class="num" scope="col">Normal</th><th class="num" scope="col">Sustained, full fans</th></tr></thead>
             <tbody>
               <tr><th scope="row">Chip temperature</th><td class="num">71 / 72 °C</td><td class="num">60 °C</td></tr>
               <tr><th scope="row">GPU (GFLOP/s)</th><td class="num">1,949 / 1,950</td><td class="num">1,991</td></tr>
@@ -198,14 +198,15 @@
             </tbody>
           </table>
         </div>
-        <p class="small muted">One Overclock run came between two normal runs, with 2½ minutes of rest between runs. Each lasted four minutes on AC power. Figures average minutes 2–4.</p>
+        <p class="small muted">One run with the switch on and the fans at full speed came between two normal runs, with 2½ minutes of rest between runs. Each lasted four minutes on AC power. Figures average minutes 2–4.</p>
         <p>The chip ran about 11 °C cooler and GPU throughput rose about 2%. CPU throughput stayed within normal variation. Workloads and Macs differ.</p>
         <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/overclock.md">Read the test method and limits</a>
       </div>
     </div>
     <figure class="oc-film">
+      <p class="small muted">This older film says “Overclock”, the switch’s name up to version 2.4.2. It never raised a clock or a voltage.</p>
       <video controls playsinline preload="none" poster="./assets/film-cover.jpg" width="720" height="1280" aria-label="Overclock film, 20 seconds, with music"><source src="./assets/overclock.mp4" type="video/mp4"></video>
-      <figcaption>A 20-second film about the Overclock test, with music. <a href="./assets/overclock.mp4">Open the video file</a>.</figcaption>
+      <figcaption>A 20-second film about this test, with music. <a href="./assets/overclock.mp4">Open the video file</a>.</figcaption>
     </figure>
   </div>
 </section>
@@ -350,7 +351,7 @@
       <article class="card" aria-labelledby="apps-both">
         <p><span class="tag tag-real">Independent</span></p>
         <h3 id="apps-both">With or without Mac-wide limits</h3>
-        <p>App budgets work with <strong>Limit performance</strong> off, and turning it off leaves them running. With both on, the Mac-wide slider covers the remaining apps and never raises an app’s own budget. Fans, GPU memory, Overclock and Optimize don’t change app budgets.</p>
+        <p>App budgets work with <strong>Limit performance</strong> off, and turning it off leaves them running. With both on, the Mac-wide slider covers the remaining apps and never raises an app’s own budget. Fans, GPU memory, Sustained performance and Optimize don’t change app budgets.</p>
         <p><strong>Quit &amp; restore</strong> and <code>plctl off</code> end every budget. A budget also ends when its time is up or the app quits. <strong>Save for later</strong> keeps the numbers, not a running budget.</p>
       </article>
     </div>
@@ -415,7 +416,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="meas-title">Power and throughput on the M4 Max</h2>
-      <p>These results average two runs per setting on one MacBook Pro with PerfLimiter 1.1.0. The <a href="#overclock">Overclock test</a> used a separate method.</p>
+      <p>These results average two runs per setting on one MacBook Pro with PerfLimiter 1.1.0. The <a href="#overclock">Sustained performance test</a> used a separate method.</p>
     </div>
     <div class="table-wrap" role="region" aria-labelledby="bench-caption" tabindex="0">
         <table id="bench-table">
@@ -537,7 +538,7 @@
         <summary>What risks should I consider?</summary>
         <div class="a">
           <p>Lower limits can slow tasks or cause stuttering. Full fan speed is loud and increases wear. A fixed speed set too low can leave your Mac hotter. macOS can still slow the chip to protect it. Read the <a href="#fan-control">fan safeguards</a>, including the full-speed exception.</p>
-          <p>Overclock and Extra brightness show warnings before activation. Both can increase power draw and heat. Several controls use undocumented interfaces that a future macOS update may remove. Hardware testing covers one M4 Max.</p>
+          <p>Sustained performance and Extra brightness show warnings before activation. Both can increase power draw and heat. Several controls use undocumented interfaces that a future macOS update may remove. Hardware testing covers one M4 Max.</p>
         </div>
       </details>
       <details>
@@ -581,7 +582,7 @@
       </details>
       <details>
         <summary>What has not been tested?</summary>
-        <div class="a"><p>Versions 2.0–2.3 were tested on one M4 Max MacBook Pro running macOS 27.3. Other Macs, sleep and wake, restart, external displays, the charge reminder notification, fan orientation and a model filling the higher GPU memory limit still need testing. The Optimize battery thresholds and hot-chip fan safeguards were checked in simulation.</p><p>In the separate <a href="#overclock">four-minute Overclock test</a>, the fans ran at full speed.</p><p>In a one-minute test of version 2.1.1 with windows closed and limits off, the app used about 4.7% of one CPU core in total. That included 0.2% for the app, 1.6% for the helper and 2.9% for Apple’s power sampler. Opening a panel or graph added about 1–3% of a core. Memory use fell from about 310 MB before 2.1.1 to about 45 MB.</p></div>
+        <div class="a"><p>Versions 2.0–2.3 were tested on one M4 Max MacBook Pro running macOS 27.3. Other Macs, sleep and wake, restart, external displays, the charge reminder notification, fan orientation and a model filling the higher GPU memory limit still need testing. The Optimize battery thresholds and hot-chip fan safeguards were checked in simulation.</p><p>In the separate <a href="#overclock">four-minute Sustained performance test</a>, the fans ran at full speed.</p><p>In a one-minute test of version 2.1.1 with windows closed and limits off, the app used about 4.7% of one CPU core in total. That included 0.2% for the app, 1.6% for the helper and 2.9% for Apple’s power sampler. Opening a panel or graph added about 1–3% of a core. Memory use fell from about 310 MB before 2.1.1 to about 45 MB.</p></div>
       </details>
       <details>
         <summary>Is it really free?</summary>

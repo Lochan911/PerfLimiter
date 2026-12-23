@@ -163,3 +163,16 @@ public enum GoalPlanner {
                             note: "Average whole-Mac power needed to get there. An estimate from current battery energy; real drain varies.")
     }
 }
+
+/// Apple's own Charge Limit. PerfLimiter only says where it is: there is no public way for an app to set it.
+/// Source: https://support.apple.com/en-us/102338 (read 22 December 2026).
+public enum AppleChargeLimit {
+    public static let helpURL = "https://support.apple.com/en-us/102338"
+    /// Apple silicon laptops with macOS Tahoe 26.4 or later.
+    public static func offered(major: Int, minor: Int) -> Bool { major > 26 || major == 26 && minor >= 4 }
+    public static func text(major: Int, minor: Int) -> String {
+        offered(major: major, minor: minor)
+            ? "macOS has its own charge limit on this Mac: Open Battery Settings, click the info button next to Charging and choose 80 to 100 %. macOS keeps it, also when PerfLimiter is closed. Lower than 80 % isn’t offered. The reminder below can tell you earlier, but it doesn’t stop charging."
+            : "Apple’s own charge limit (80 to 100 %) needs macOS Tahoe 26.4 or later. On this macOS you can use the reminder below and unplug yourself, and leave Optimized Battery Charging on."
+    }
+}

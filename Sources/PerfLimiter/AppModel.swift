@@ -234,7 +234,7 @@ final class AppModel: ObservableObject {
         extraBrightness.stopReason = { [weak self] in
             guard let self else { return nil }
             let f = self.battery.facts
-            return BoostRule.stopReason(thermal: ProcessInfo.processInfo.thermalState, onAC: self.battery.onAC || !f.hasBattery, batteryPercent: f.chargePercent)
+            return self.dimmingReason ?? BoostRule.stopReason(thermal: ProcessInfo.processInfo.thermalState, onAC: self.battery.onAC || !f.hasBattery, batteryPercent: f.chargePercent)
         }
         extraBrightness.log = { [weak self] in self?.logEvent(.mode, $0) }
         extraBrightness.recover()
@@ -429,7 +429,7 @@ final class AppModel: ObservableObject {
                 }
                 if self.syncedFromHelper, self.overclockOn, !s.config.wantsOverclock {
                     self.fansBeforeOverclock = (nil, nil); self.gpuMemoryBeforeOverclock = nil
-                    self.logEvent(.change, "Overclock ended: " + s.lastEvent)
+                    self.logEvent(.change, "Sustained performance ended: " + s.lastEvent)
                 }
                 if !self.syncedFromHelper || self.config != s.config { self.config = s.config }
                 // The helper switched off by itself (CLI, expired authorization): the display follows.
@@ -573,7 +573,7 @@ final class AppModel: ObservableObject {
             if let p = optimizePause { return "Optimize — \(p.lowercased())" }
             return "Optimize · \(optimizeDecision?.band.rawValue.capitalized ?? "starting")" + (owned.isEmpty ? " — nothing changed" : " — " + owned.map(\.title).joined(separator: ", "))
         }
-        if overclockOn { return "Overclock is on" + (owned.isEmpty ? "" : " — PerfLimiter holds: " + owned.map(\.title).joined(separator: ", ")) }
+        if overclockOn { return "Sustained performance is on" + (owned.isEmpty ? "" : " — PerfLimiter holds: " + owned.map(\.title).joined(separator: ", ")) }
         if st.applied { return owned.isEmpty ? "PerfLimiter is on — nothing changed yet" : "PerfLimiter manages: " + owned.map(\.title).joined(separator: ", ") }
         // Limits off, fans held by themselves.
         if !owned.isEmpty { return "PerfLimiter holds: " + owned.map(\.title).joined(separator: ", ") + " — CPU and GPU are managed by macOS" }
@@ -591,6 +591,8 @@ final class AppModel: ObservableObject {
     /// Applies or releases the brightness ceiling to match the switches. Only while PerfLimiter is on.
     func syncUserControls() {
         if HelperClient.readOnly { return }       // a picture-rendering run changes nothing
+        // Before dimming: Extra brightness ends first, so the brightness to go back to is the person's own.
+        if extraBrightness.on, let why = dimmingReason { extraBrightness.stop(why) }
         if config.enabled {
             if userToken == nil || !userCore.isCurrent(userToken!) { userToken = userCore.beginSession() }
             if let t = userToken {
@@ -605,6 +607,9 @@ final class AppModel: ObservableObject {
             }
         } else if userCore.mode == .managing { restoreUserControls(reason: "off") }
         userFields = userCore.status()
+    }
+    var dimmingReason: String? {
+        BoostRule.dimmingReason(limitsOn: config.enabled, ceilingOn: brightnessCeilingOn, optimizeOn: optimizeOn, optimizeDims: optimizeBrightness != nil)
     }
     func resumeBrightnessField() { userCore.resume(BuiltinBrightnessAdapter.key) }
     func restoreUserControls(reason: String) {

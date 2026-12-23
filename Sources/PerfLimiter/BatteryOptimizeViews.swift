@@ -36,7 +36,10 @@ struct BatteryTab: View {
                         if advice.showServiceLink, let u = URL(string: BatteryAdvice.serviceURL) { Link("Apple service", destination: u) }
                         if let u = URL(string: BatteryAdvice.cycleLookupURL) { Link("Apple's cycle counts", destination: u) }
                     }.controlSize(.small)
-                    Text("PerfLimiter only reads the battery. Charge limits are set by macOS itself, in System Settings → Battery → Charging. PerfLimiter does not guess replacement dates, cost or remaining life.")
+                    let os = ProcessInfo.processInfo.operatingSystemVersion
+                    Text(AppleChargeLimit.text(major: os.majorVersion, minor: os.minorVersion)).font(.caption).fixedSize(horizontal: false, vertical: true)
+                    if let u = URL(string: AppleChargeLimit.helpURL) { Link("Apple’s explanation of the charge limit", destination: u).font(.caption) }
+                    Text("PerfLimiter only reads the battery. It does not guess replacement dates, cost or remaining life.")
                         .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("What this means") }
                 ChargeReminderSection()

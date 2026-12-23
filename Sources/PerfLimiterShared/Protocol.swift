@@ -89,6 +89,13 @@ public struct LimitConfig: Codable, Sendable, Equatable {
         return fanRPM.map { Array(repeating: $0, count: count) }
     }
     public mutating func clearFanRequest() { fanRPM = nil; fanRPMs = nil }
+    /// After sleep the fans stay with macOS until a person chooses a speed again. Everything else that is
+    /// held stays asked for. True when there was a fixed speed to end.
+    public mutating func endFixedFansAfterSleep(held: Bool) -> Bool {
+        let had = held || wantsFixedFans
+        clearFanRequest()
+        return had
+    }
     /// PerfLimiter has something to hold: the CPU and GPU limits, a fixed fan speed, the GPU memory, or Overclock.
     public var wantsManaging: Bool { enabled || wantsFixedFans || wantsOverclock || gpuMemoryMB != nil }
 

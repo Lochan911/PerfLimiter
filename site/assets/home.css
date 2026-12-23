@@ -190,7 +190,8 @@ pre { overflow-x: auto; margin-block: 12px !important; padding: 14px 16px; backg
 .transcript ol { list-style: none; display: grid; gap: 12px; color: var(--soft); max-width: 80ch; }
 .transcript b { color: var(--text); margin-right: 6px; font: 500 15px/1.5 var(--mono); letter-spacing: -.03em; }
 
-/* Overclock */
+/* Sustained performance (was Overclock) */
+.oc figure .hint{margin:0 0 14px}
 .oc { border-top: 1px solid var(--line); }
 .oc-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 5vw; align-items: center; }
 .oc-grid figure { max-width: 380px; }
