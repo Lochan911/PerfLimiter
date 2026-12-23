@@ -29,3 +29,32 @@ jobs:
             out/*.zip
             out/*.sha256
             out/dashboard.png
+
+  publish:
+    name: Publish Windows prerelease
+    needs: check
+    if: github.repository == 'OpenIteration/PerfLimiter' && github.ref == 'refs/heads/windows' && github.event.head_commit.message == 'Publish Windows 0.1.0-preview.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: RELEASE.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: PerfLimiter-Windows-x64
+          path: dist
+      - name: Verify package and publish without changing the Mac latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum --check *.zip.sha256)
+          gh release create windows-0.1.0-preview.1 --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "PerfLimiter for Windows 0.1.0-preview.1 (unsigned x64)" \
+            --notes-file RELEASE.md dist/*.zip dist/*.zip.sha256
