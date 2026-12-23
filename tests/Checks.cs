@@ -15,6 +15,10 @@ namespace PerfLimiter
         static int Main(string[] args)
         {
             if (args.Length == 1 && args[0] == "--worker") { Thread.Sleep(30000); return 0; }
+            if (args.Length == 4 && args[0]=="--watch") return Limit.Watch(args);
+            if (args.Length == 1 && args[0]=="--busy") return Integration.Work();
+            if (args.Length == 2 && args[0]=="--owner") return Integration.Own(args[1]);
+            Integration.Run();
             Console.WriteLine(Environment.OSVersion + " / " + Environment.ProcessorCount + " logical CPUs");
             using (Process self = Process.GetCurrentProcess())
             using (Process child = Process.Start(new ProcessStartInfo(self.MainModule.FileName, "--worker") { UseShellExecute=false }))
