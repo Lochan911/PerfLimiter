@@ -21,6 +21,9 @@ namespace PerfLimiter.Tests
     internal static class Interface
     {
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int what, out Box r, int size);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
         [StructLayout(LayoutKind.Sequential)] struct Box { internal int L, T, R, B; }
         static readonly string Out = Path.GetFullPath("out/pictures");
 
@@ -53,14 +56,27 @@ namespace PerfLimiter.Tests
             d.Invoke(() => { w.WindowState = WindowState.Normal; w.Go("overview"); }); Thread.Sleep(1300); d.Invoke(() => Click(w, "Release everything")); Checks.Is(Checks.Until(() => !s.Engine.Changed && !PowerPlan.Changed), "Release everything");
 
             using var me = Process.GetCurrentProcess(); void Tour(int times) { for (int i = 0; i < times; i++) foreach (var p in MainWindow.Pages) d.Invoke(() => { w.Go(p.Id); w.UpdateLayout(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle); }
-            Tour(4); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); me.Refresh(); long m = me.PrivateMemorySize64; int h = me.HandleCount; Tour(25); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); me.Refresh(); long g = me.PrivateMemorySize64 - m; Checks.Is(g < 25 << 20 && me.HandleCount - h < 60, "150 page changes leave little behind", $"{g / 1024} KB, {me.HandleCount - h} handles");
+            (long, int) Now() { d.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); me.Refresh(); return (me.PrivateMemorySize64 >> 10, me.HandleCount); }
+            // The first round fills caches. A leak would go on growing in the second one.
+            Tour(4); var a = Now(); Tour(20); var b = Now(); Tour(20); var c = Now(); Checks.Is(c.Item1 - b.Item1 < 10 << 10 && c.Item2 - b.Item2 < 30, "240 page changes leave nothing behind", $"first half {b.Item1 - a.Item1} KB, {b.Item2 - a.Item2} handles; second half {c.Item1 - b.Item1} KB, {c.Item2 - b.Item2} handles");
 
             d.Invoke(() => w.Close()); Checks.Is(Checks.Until(() => d.Invoke(() => !s.App.Windows.OfType<MainWindow>().Any())) && !s.Engine.Visible, "closing the window leaves it in the tray"); wake.Set(); Checks.Is(Checks.Until(() => d.Invoke(() => s.App.Windows.OfType<MainWindow>().Any(x => x.IsVisible))), "a second start brings the window back"); Thread.Sleep(400);
         }
         static Box Bounds(Window w) { DwmGetWindowAttribute(new WindowInteropHelper(w).Handle, 9, out var b, 16); return b; }
+        // Something of Windows may lie over the app, such as an open Start menu. Such a picture would prove nothing.
+        static void InFront(Window w, System.Windows.Threading.Dispatcher d, string name)
+        {
+            IntPtr h = d.Invoke(() => new WindowInteropHelper(w).Handle); for (int i = 0; i < 6; i++)
+            {
+                if (GetForegroundWindow() == h) { if (i > 0) Thread.Sleep(500); return; }
+                if (i % 2 == 0 && w is MainWindow) { keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); Thread.Sleep(500); }
+                d.Invoke(() => { w.Activate(); SetForegroundWindow(h); }); Thread.Sleep(300);
+            }
+            Checks.Is(false, "picture " + name + ": the app is in front");
+        }
         static void Shoot(Window w, System.Windows.Threading.Dispatcher d, string name)
         {
-            var b = d.Invoke(() => { w.UpdateLayout(); return Bounds(w); }); Thread.Sleep(120); int x = b.R - b.L, y = b.B - b.T; if (x < 50 || y < 50) { Checks.Is(false, "picture " + name); return; }
+            var b = d.Invoke(() => { w.UpdateLayout(); return Bounds(w); }); InFront(w, d, name); Thread.Sleep(150); int x = b.R - b.L, y = b.B - b.T; if (x < 50 || y < 50) { Checks.Is(false, "picture " + name); return; }
             using var p = new Bitmap(x, y); using (var g = Graphics.FromImage(p)) try { g.CopyFromScreen(b.L, b.T, 0, 0, p.Size); } catch (System.ComponentModel.Win32Exception) { Checks.Info("no desktop to photograph"); return; }
             p.Save(Path.Combine(Out, name + ".png"), ImageFormat.Png); var colors = new HashSet<int>(); for (int i = 0; i < x; i += 9) for (int j = 0; j < y; j += 9) colors.Add(p.GetPixel(i, j).ToArgb()); if (colors.Count < 12) Checks.Is(false, "picture " + name + " is empty", colors.Count);
         }

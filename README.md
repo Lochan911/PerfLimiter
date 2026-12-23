@@ -1,33 +1,65 @@
 # PerfLimiter for Windows
 
-A free, portable Windows tray utility for checking resource use and setting a CPU cap on one desktop application group. This is **0.1.0-preview.1**, an unsigned first preview for x64 PCs. The [Mac version](https://github.com/OpenIteration/PerfLimiter/tree/main) is a separate product build. This branch stays independent of main.
+See what your PC is doing, limit one app or the whole processor, and put everything back with one click. Free, open source, one small file. It lives next to the clock.
 
-[Windows website](https://perflimiter-windows.silkentuna256.chatgpt.site/) · [Windows preview and SHA-256](https://github.com/OpenIteration/PerfLimiter/releases/tag/windows-0.1.0-preview.1) · [Report an issue](https://github.com/OpenIteration/PerfLimiter/issues/new)
+**Version 0.2.0-preview.1 is an unsigned preview.** It passed its automated tests on virtual machines with Windows 11, Windows Server 2025 and Windows Server 2022. It has not been tried on Windows 10 or on physical PCs yet. [What is tested and what isn’t](docs/COMPATIBILITY.md).
 
-## Try it
+[Download](https://github.com/OpenIteration/PerfLimiter/releases/tag/windows-0.2.0-preview.1) · [Website](https://perflimiter-windows.silkentuna256.chatgpt.site/) · [Report a problem](https://github.com/OpenIteration/PerfLimiter/issues/new)
 
-1. Use a 64-bit Intel or AMD PC with Windows 10 or 11 and .NET Framework 4.8 or later. No driver installation, service or administrator account is required.
-2. Download the ZIP and its .sha256 file from the Windows preview above. In PowerShell, run `Get-FileHash .\PerfLimiter-Windows-0.1.0-preview.1-x64.zip -Algorithm SHA256` and compare with the published value. This checks file integrity. The program has no publisher signature. SmartScreen may warn you. Leave Windows protections enabled. If you cannot verify or trust the download, do not run it.
-3. Extract the ZIP and open **PerfLimiter.exe**. Monitoring begins with limits off. The dashboard shows CPU, busiest GPU engine when available, RAM and power source. History stays in memory for up to one minute. A missing reading displays as N/A.
-4. Open a desktop app and press **Refresh**. Select its process by name and PID. The lower CPU and working set readings belong to that one process. To get a local memory warning, enter a threshold in MB and check **Memory alert**. Windows notification settings can suppress alerts.
-5. To limit CPU, choose 5–95% and select **Apply CPU limit**. Confirm the process. **Release limit** removes the cap. Minimize keeps PerfLimiter in the tray. Click the tray gauge to reopen it or right-click for release and quit. Closing the window releases the cap and quits. To uninstall, close it and remove the extracted folder.
+![The overview on Windows 11](docs/images/overview.png)
 
-## What the limit means
+This branch is the Windows app. The [Mac app](https://github.com/OpenIteration/PerfLimiter/tree/main) is a separate program with its own code, builds and releases. The two branches are never merged.
 
-Windows enforces a hard cap on a job object. The percentage refers to CPU capacity available to the group across processors. A single-threaded task may already be below the selected share. A parent job can further restrict available CPU. Short samples can differ from the setting. A lower limit can slow a task.
+## What it does
 
-Only one group can be limited at a time. A newly started child can inherit the group. Already running browser subprocesses and other existing siblings are outside this cap. CPU and RAM figures for the selected process do not include its children. Windows keeps job membership until process exit even after the rate is disabled. This can affect software with its own job policies. Start with a noncritical app. Avoid protected games and anti-cheat software.
+- **Watch:** CPU use and speed, graphics load and video memory, memory, battery. Temperature, power and fan speed where the PC reports them. Graphs for two minutes or one hour.
+- **Limit one app:** a share from 5 to 95% for all processes of the app together. It can apply every time the app runs.
+- **Limit the whole processor:** a maximum speed, and processor boost on or off. “Check the effect” measures the difference on your PC.
+- **Profiles:** Balanced, Gaming, Local AI, Quiet, Power saving.
+- **NVIDIA power limit:** between the card’s minimum and its normal limit, never above. So far tested only with a simulated card.
+- **Battery:** health, charging power and capacity, if the battery reports them.
+- **This PC:** a list of what works on this computer, and the reason if something doesn’t.
 
-PerfLimiter checks process identity and rejects itself, selected shell processes, critical processes, elevated targets and other users. System policy or an existing job may prevent assignment. A separate recovery process runs only while a cap is being prepared or in use. It tries to clear the rate if the app exits unexpectedly. It never ends the target. If both PerfLimiter processes stop together, or Windows refuses a reset, save your work and restart the affected application and its children. No power plan or startup settings are changed.
+It never overclocks, controls no fans, sets no charge limit and installs no driver. Those need parts that differ for every maker. The app names your maker’s own tool instead.
 
-GPU readings depend on Windows performance counters and the graphics driver. The Windows preview does not set GPU wattage, fan speed, clock speeds, charge limits or GPU memory. No telemetry, account, network access or automatic updater. Windows ARM64 and 32-bit systems are outside this preview.
+## Install
 
-## Build and test
+Windows 11, or Windows 10 version 1903 and later, 64-bit Intel or AMD. Nothing else is needed.
 
-On x64 Windows with .NET Framework 4.8 use Windows PowerShell to run `.\build.ps1` from the repository root. The portable executable is in `out`. The system C# compiler uses only framework and Windows components.
+- **Installer:** `PerfLimiter-Windows-0.2.0-preview.1-x64-Setup.exe` installs for you only and needs no administrator rights. Uninstall it in Windows Settings.
+- **Portable:** extract `PerfLimiter-Windows-0.2.0-preview.1-x64.zip` and open `PerfLimiter.exe`. To remove it, quit, then delete the file and the folder `%LOCALAPPDATA%\PerfLimiter`.
 
-Run `.\check.ps1` to compile both configurations, exercise rate controls and recovery on disposable child processes, measure CPU use before, during and after limiting, test monitor sampling and render the dashboard. The checks also launch and close the shipping executable, verify single-instance behavior, package the ZIP and calculate its checksum. The CPU fixture briefly uses all available cores on small machines. On an elevated CI runner, tests first confirm rejection of elevated targets, then pass their own worker handle to a test-only entry point. The production executable excludes this entry point.
+The files have no publisher signature, because a certificate costs money. SmartScreen may warn you. Leave your Windows protections on. Check the download in PowerShell and compare the result with the `.sha256` file next to it:
 
-Automated checks run on a hosted Windows Server 2025 machine. Physical Windows 10/11 PCs, multiple display scales, laptop sleep, individual graphics drivers and specific games still need testing. This release makes no battery-life or frame-rate promises.
+```powershell
+Get-FileHash .\PerfLimiter-Windows-0.2.0-preview.1-x64-Setup.exe
+```
 
-[Windows job objects](https://learn.microsoft.com/windows/win32/procthread/job-objects) · [CPU rate controls](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_cpu_rate_control_information) · [MIT license](LICENSE)
+## How it puts things back
+
+| What | How | When it ends |
+| --- | --- | --- |
+| Limit for one app | [Windows job object](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_cpu_rate_control_information) | Release, quit, or the app closes |
+| Profiles, whole processor | Windows power plan | Release or quit |
+| Keep awake (Local AI) | Windows power request | Release, quit, or a crash |
+| NVIDIA power limit | NVIDIA’s driver library, in a separate administrator process | Release, quit, or a crash |
+
+The original values are written to disk before the first change. While anything is changed, a second small process waits. If PerfLimiter crashes, it puts everything back. If both are gone, for example after a power cut, Windows runs the restore at your next sign-in. A setting that you or another program changed in the meantime is left alone.
+
+Windows keeps an app in its job until the app closes. After a release the job has no limit and no effect.
+
+## Privacy
+
+No account, no tracking. The only network request is the update check. It is off until you switch it on, asks GitHub for the public list of versions once a day, and downloads nothing. Settings are in `%LOCALAPPDATA%\PerfLimiter`.
+
+## Build
+
+You need Windows and the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later. There are no other dependencies.
+
+```powershell
+.\build.ps1            # out\PerfLimiter.exe
+.\check.ps1            # all tests: about a minute of load, and the power plan changes for some seconds
+.\check.ps1 -Package   # also the ZIP, the installer (Inno Setup 6) and the checksums. Installs and uninstalls PerfLimiter.
+```
+
+[How it is tested](docs/TESTING.md) · [Website source](site) · [MIT license](LICENSE)

@@ -25,8 +25,8 @@ jobs:
         if: matrix.os == 'windows-11-arm'
         shell: pwsh
         run: |
-          Get-Process | Where-Object MainWindowTitle | Format-Table Name, MainWindowTitle
           Get-Process WWAHost, WebExperienceHostApp, UserOOBEBroker, CloudExperienceHostBroker, msoobe, OOBENetworkCaptivePortal -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 4; Get-Process StartMenuExperienceHost, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force
       - name: Build, test and package
         shell: pwsh
         run: ./check.ps1 -Package

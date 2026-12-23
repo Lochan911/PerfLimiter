@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PerfLimiter for Windows | Monitor and limit your PC</title>
+<meta name="description" content="See what your PC is doing, limit an app or the whole processor, and put everything back with one click. Free and open source, for Windows 10 and 11.">
+<meta name="theme-color" content="#0d0e0e">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="canonical" href="https://perflimiter-windows.silkentuna256.chatgpt.site/">
+<meta property="og:title" content="PerfLimiter for Windows">
+<meta property="og:description" content="See what your PC is doing. Limit an app or the whole processor. Put everything back with one click.">
+<meta property="og:image" content="https://perflimiter-windows.silkentuna256.chatgpt.site/assets/img/overview.png">
+<meta property="og:url" content="https://perflimiter-windows.silkentuna256.chatgpt.site/">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<script src="./assets/js/mode.js"></script>
+<link rel="stylesheet" href="./assets/home.css">
+<link rel="stylesheet" href="./assets/tour.css">
+<link rel="stylesheet" href="./assets/pc.css">
+<link rel="modulepreload" href="./assets/js/lib.js">
+<link rel="modulepreload" href="./assets/js/timeline.js">
+<script type="module" src="./assets/js/pc.js"></script>
+<script type="module" src="./assets/js/tour.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a><a class="skip" href="#download">Skip to the Windows download</a>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10m-4.2-4L10 13.2 14.2 9M4 16.6h12"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M6 4.5h2.6v11H6zM11.4 4.5H14v11h-2.6z" fill="currentColor"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.6 4.2v11.6L15.8 10z" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12V3m-3.2 3L10 2.8 13.2 6M6 9H4.6v8h10.8V9H14"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 20 20"><path d="M4.4 15.2a7.4 7.4 0 1 1 11.2 0M10 11 7.2 7"/><circle cx="10" cy="11" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mug" viewBox="0 0 20 20"><path d="M4 7.6h9v9H4zM13 9.4h2.2a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H13M7 10.6v3.4m3-3.4v3.4M3.6 7.6a2.4 2.4 0 0 1 2-3.6 3.2 3.2 0 0 1 5.8 0 2.3 2.3 0 0 1 2 3.6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="m7.6 4.4 5.6 5.6-5.6 5.6"/></symbol>
+</svg>
+
+
+<header class="site-head">
+  <div class="wrap bar">
+    <a class="brand" href="./" aria-label="PerfLimiter for Windows home"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></a>
+    <nav class="links" aria-label="Main"><a href="#chapters" data-index>Chapters</a>
+      <a href="#demo">First steps</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/tree/windows">Source</a>
+      <a href="https://openiteration.github.io/PerfLimiter/?platform=mac" data-mac>For Mac</a></nav>
+    <a class="btn btn-primary btn-sm" href="#download">Download</a>
+    <details class="menu"><summary aria-label="Menu"><span></span><span></span></summary><nav aria-label="Menu"><a href="#chapters" data-index>Chapters</a>
+      <a href="#demo">First steps</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/OpenIteration/PerfLimiter/tree/windows">Source</a>
+      <a href="https://openiteration.github.io/PerfLimiter/?platform=mac" data-mac>For Mac</a></nav></details>
+  </div>
+</header>
+<main id="main">
+<div class="tour" id="tour">
+<div class="stage" id="stage">
+  <div class="poster"><picture><img src="./assets/shots/top.webp" alt="A mechanical gauge opens to reveal the PerfLimiter dashboard for Windows." width="2400" height="1200" fetchpriority="high"></picture></div>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <p class="tag tag-power" aria-hidden="true" hidden>GPU activity</p><p class="tag tag-work" aria-hidden="true" hidden>Second sample</p>
+  <p class="tag tag-read" aria-hidden="true" hidden>Working set</p><p class="tag tag-write" aria-hidden="true" hidden>Memory alert</p>
+</div>
+<div class="hud-track"><div class="hud" id="hud">
+  <nav class="rail" aria-label="Tour" id="rail">
+    <a class="round" data-step="-1" href="#top" aria-label="Previous chapter"><svg><use href="#i-next"/></svg></a>
+    <p class="here"><b id="here-n">01</b> <span id="here-t">GPU</span></p>
+    <a class="round" data-step="1" href="#cpu" aria-label="Next chapter"><svg><use href="#i-next"/></svg></a>
+    <a class="all" href="#chapters" data-index>Chapters</a>
+    <svg class="scale" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path class="full" d="M0 9H100"/><path class="gone" d="M0 9H0"/><path class="ticks" d="M10 9V3M38 9V3M52 9V3M70 9V3M86 9V3"/></svg>
+  </nav>
+  <button type="button" class="round pause" id="pause" aria-label="Pause motion" title="Pause motion"><svg><use href="#i-pause"/></svg></button>
+</div></div>
+
+
+<section class="ch hero" id="top" data-ch="top" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="kicker"><svg class="panes" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" stroke="none" d="M1 1h8v8H1zM11 1h8v8h-8zM1 11h8v8H1zM11 11h8v8h-8z"/></svg>PerfLimiter for Windows</p>
+    <h1 id="hero-title" tabindex="-1">Your PC.<br>Your limits.</h1>
+    <p class="lead">See what your PC is doing. Limit one app or the whole processor. One click puts everything back.</p>
+    <div class="actions"><a class="btn btn-primary btn-lg" href="https://github.com/OpenIteration/PerfLimiter/releases/download/windows-0.2.0-preview.1/PerfLimiter-Windows-0.2.0-preview.1-x64-Setup.exe" data-pc>Download for Windows</a>
+      <a class="tour-link" href="#chapters" data-index>Explore the tour</a></div>
+    <p class="facts">Free and open source · Windows 10/11 · x64</p>
+    <p class="note">Unsigned · 0.2.0-preview.1 · <a href="#download">Install and verify</a></p>
+    <p class="other" hidden><a href="https://openiteration.github.io/PerfLimiter/?platform=mac">On a Mac? Open the Mac site</a></p>
+  </div>
+  <p class="cue" aria-hidden="true"><i></i>Scroll to explore</p>
+  <nav class="pick" id="chapters" aria-labelledby="pick-h"><h2 id="pick-h">Explore the instrument</h2><ol><li><a href="#gpu" data-spot="gpu"><b>01</b><span>GPU<em>See your graphics.</em></span></a></li>
+<li><a href="#cpu" data-spot="cpu"><b>02</b><span>CPU<em>Limit the CPU.</em></span></a></li>
+<li><a href="#fans" data-spot="fans"><b>03</b><span>Fans<em>See what is possible.</em></span></a></li>
+<li><a href="#local-ai" data-spot="local-ai"><b>04</b><span>Local AI<em>Keep a long run going.</em></span></a></li>
+<li><a href="#hand-back" data-spot="hand-back"><b>05</b><span>Restore<em>Put it all back.</em></span></a></li>
+</ol></nav>
+</section>
+<section class="ch" id="gpu" data-ch="gpu" aria-labelledby="gpu-h">
+  
+  <div class="panel">
+    <div class="copy">
+      <p class="kicker"><b>01</b> GPU</p>
+      <h2 id="gpu-h" tabindex="-1">What are your graphics doing?</h2>
+      <p class="say" data-say>Sample GPU activity at 50%.</p>
+      <p class="body">Activity, video memory and, where the driver reports them, temperature, power and fan speed. For NVIDIA cards there is a power limit that never goes above the normal one. It has only been tested with a simulated card so far.</p>
+      <div class="try" data-try="gpu" hidden>
+  <div class="seg-btn" role="group" aria-label="Sample GPU activity"><button type="button" data-set="100" aria-pressed="false">100%</button><button type="button" data-set="50" aria-pressed="true">50%</button><button type="button" data-set="80" aria-pressed="false">80%</button><button type="button" data-set="30" aria-pressed="false">30%</button></div>
+  <p class="try-more"><button type="button" class="textlink" data-resume hidden>Resume tour</button></p></div>
+  <p class="toy">Illustration only · Your PC settings stay unchanged.</p>
+    </div>
+    <div class="versus" id="versus">
+  <div class="dividing" hidden><p class="side">50% sample</p><p class="side">100% sample</p>
+    <input type="range" id="divider" min="0" max="100" step="1" value="62" aria-label="Compare the sample with full activity">
+    <p class="hint">Drag the divider to compare sample readings.</p></div>
+  <button type="button" class="btn btn-quiet btn-sm" data-compare aria-expanded="false"><span>Compare with 100%</span></button>
+  <table class="columns" hidden><caption>Illustrative engine activity</caption><thead><tr><th>Engine</th><th>Full load</th><th data-col-name>50% sample</th></tr></thead>
+    <tbody><tr><th scope="row">GPU</th><td>100%</td><td data-col>50%</td></tr></tbody></table>
+</div>
+  </div>
+  <figure class="still" data-still="gpu">
+    <picture>
+      <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/gpu-50-tall.avif" width="780" height="1688">
+      <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/gpu-50-tall.webp" width="780" height="1688">
+      <source type="image/avif" srcset="./assets/shots/gpu-50-1400.avif 1400w, ./assets/shots/gpu-50.avif 2400w" sizes="200vh">
+      <img src="./assets/shots/gpu-50.webp" width="2400" height="1200" alt="Two bars showing sample GPU activity on a brass dial." loading="lazy" decoding="async">
+    </picture>
+  </figure>
+  </section>
+<section class="ch" id="cpu" data-ch="cpu" aria-labelledby="cpu-h">
+  
+  <div class="panel">
+    <div class="copy">
+      <p class="kicker"><b>02</b> CPU</p>
+      <h2 id="cpu-h" tabindex="-1">Give one app a CPU budget.</h2>
+      <p class="say" data-say>This app can use up to half of the processor.</p>
+      <p class="body">Pick an app and a share from 5 to 95%. All of its processes count together. Or limit the whole processor and switch its boost off. “Check the effect” then measures the difference on your PC.</p>
+      <div class="try" data-try="cpu" hidden>
+  <div class="seg-btn" role="group" aria-label="Example CPU cap"><button type="button" data-set="100" aria-pressed="false">Off</button><button type="button" data-set="50" aria-pressed="true">50%</button></div>
+  <p class="try-more"><button type="button" class="textlink" data-resume hidden>Resume tour</button></p></div>
+  <p class="toy">Illustration only · Your PC settings stay unchanged.</p>
+    </div>
+    
+  </div>
+  <figure class="still" data-still="cpu">
+    <picture>
+      <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/cpu-50-tall.avif" width="780" height="1688">
+      <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/cpu-50-tall.webp" width="780" height="1688">
+      <source type="image/avif" srcset="./assets/shots/cpu-50-1400.avif 1400w, ./assets/shots/cpu-50.avif 2400w" sizes="200vh">
+      <img src="./assets/shots/cpu-50.webp" width="2400" height="1200" alt="Rotating timing wheels illustrate a CPU budget." loading="lazy" decoding="async">
+    </picture>
+  </figure>
+  </section>
+<section class="ch" id="fans" data-ch="fans" aria-labelledby="fans-h">
+  
+  <div class="panel">
+    <div class="copy">
+      <p class="kicker"><b>03</b> Fans</p>
+      <h2 id="fans-h" tabindex="-1">Who runs the fans?</h2>
+      <p class="say" data-say>Your PC keeps control of its cooling.</p>
+      <p class="body">Windows has no general way to control fans, and a wrong write could harm cooling. So PerfLimiter names your maker’s own tool instead. The Quiet profile switches processor boost off, which makes less heat.</p>
+      
+    </div>
+    
+  </div>
+  <figure class="still" data-still="fans">
+    <picture>
+      <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/fans-tall.avif" width="780" height="1688">
+      <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/fans-tall.webp" width="780" height="1688">
+      <source type="image/avif" srcset="./assets/shots/fans-1400.avif 1400w, ./assets/shots/fans.avif 2400w" sizes="200vh">
+      <img src="./assets/shots/fans.webp" width="2400" height="1200" alt="A pair of silver fan rotors inside the instrument." loading="lazy" decoding="async">
+    </picture>
+  </figure>
+  </section>
+<section class="ch" id="local-ai" data-ch="local-ai" aria-labelledby="local-ai-h">
+  
+  <div class="panel">
+    <div class="copy">
+      <p class="kicker"><b>04</b> Local AI</p>
+      <h2 id="local-ai-h" tabindex="-1">Running a model overnight?</h2>
+      <p class="say" data-say>Memory use is below the alert threshold.</p>
+      <p class="body">The Local AI profile keeps the PC awake while the job runs. The app list shows how much video memory each program holds. Set a memory alert to hear about it before RAM runs out.</p>
+      <div class="try" data-try="llm" hidden>
+  <div class="seg-btn" role="group" aria-label="Example memory use"><button type="button" data-set="100" aria-pressed="false">At threshold</button><button type="button" data-set="30" aria-pressed="true">Below</button></div>
+  <p class="try-more"><button type="button" class="textlink" data-resume hidden>Resume tour</button></p></div>
+  <p class="toy">Illustration only · Your PC settings stay unchanged.</p>
+    </div>
+    
+  </div>
+  <figure class="still" data-still="local-ai">
+    <picture>
+      <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/local-ai-tall.avif" width="780" height="1688">
+      <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/local-ai-tall.webp" width="780" height="1688">
+      <source type="image/avif" srcset="./assets/shots/local-ai-1400.avif 1400w, ./assets/shots/local-ai.avif 2400w" sizes="200vh">
+      <img src="./assets/shots/local-ai.webp" width="2400" height="1200" alt="A stack of glass plates illustrates process memory and an alert threshold." loading="lazy" decoding="async">
+    </picture>
+  </figure>
+  </section>
+<section class="ch ch-back" id="hand-back" data-ch="hand-back" aria-labelledby="hand-back-h">
+  <div class="leg">
+  <div class="panel">
+    <div class="copy">
+      <p class="kicker"><b>05</b> Restore</p>
+      <h2 id="hand-back-h" tabindex="-1">Everything goes back.</h2>
+      <p class="say" data-say>One click on Release everything.</p>
+      <p class="body">Quitting puts your Windows settings back too. If PerfLimiter crashes, a recovery process does it. After a power cut, it happens at your next sign-in.</p>
+      
+    </div>
+    
+  </div>
+  <figure class="still" data-still="hand-back">
+    <picture>
+      <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/hand-back-tall.avif" width="780" height="1688">
+      <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/hand-back-tall.webp" width="780" height="1688">
+      <source type="image/avif" srcset="./assets/shots/hand-back-1400.avif 1400w, ./assets/shots/hand-back.avif 2400w" sizes="200vh">
+      <img src="./assets/shots/hand-back.webp" width="2400" height="1200" alt="A brass-tipped switch on a steel plate." loading="lazy" decoding="async">
+    </picture>
+  </figure>
+  </div>
+
+  <div class="desk-leg paper">
+    <div class="desktop">
+      <div class="menubar" aria-hidden="true"><span class="mb-app">Windows</span><span class="gauge" id="gauge"><svg><use href="#i-gauge"/></svg></span><span class="mb-clock">9:41</span></div>
+      <div class="desk-copy">
+        <h3>Back in the tray.</h3>
+        <p>Close the window and PerfLimiter stays next to the clock. A click on the icon opens this small panel. An amber dot shows that something is changed.</p>
+        <p class="actions"><a class="btn btn-primary" href="#download">Get the Windows preview</a></p>
+      </div>
+      <figure class="popover" id="popover"><img src="./assets/img/panel.png" alt="The PerfLimiter tray panel on Windows 11: live CPU, graphics and memory graphs, five profiles and a button that releases everything." width="PW" height="PH" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+</div>
+<section id="demo" class="how wrap">
+  <div class="how-intro"><p class="kicker">First steps</p><h2>Try it on one app.</h2><p>Start with something unimportant. Keep the work the same while you compare.</p></div>
+  <ol class="steps">
+    <li><h3>Pick an app</h3><p>Open <strong>Apps</strong> and select one. All processes of the app are listed as one.</p></li>
+    <li><h3>Choose a share</h3><p>Move the slider and press <strong>Limit CPU</strong>. An app that already needs less will look unchanged. A lower limit can make it slower.</p></li>
+    <li><h3>Put it back</h3><p>Press <strong>Release</strong> for this app or <strong>Release everything</strong> on the overview. The app keeps running.</p></li>
+  </ol>
+</section>
+<section class="shots wrap" aria-labelledby="shots-h">
+  <h2 id="shots-h">The real thing on Windows 11.</h2>
+  <figure><img src="./assets/img/apps.png" alt="The Apps page. An example task is limited to 10 percent of the processor." width="SW" height="SH" loading="lazy"><figcaption>One app at 10%. “Example task” is a test program.</figcaption></figure>
+  <figure><img src="./assets/img/performance.png" alt="The Performance page with the profiles Balanced, Gaming, Local AI, Quiet and Power saving, and a limit for the whole processor." width="SW" height="SH" loading="lazy"><figcaption>Five profiles, or your own limit.</figcaption></figure>
+  <figure><img src="./assets/img/pc.png" alt="The This PC page lists what can be read and controlled on this computer, and why something is not available." width="SW" height="SH" loading="lazy"><figcaption>What works on your PC, and why something doesn’t.</figcaption></figure>
+  <p class="shots-note">Pictures from the automated tests on a virtual Windows 11 machine. It has no graphics card and no battery, so those readings are empty.</p>
+</section>
+<section class="download-pc paper" id="download" aria-labelledby="download-title">
+  <div class="wrap download-grid">
+    <div>
+      <p class="kicker" id="pc-version">Windows · 0.2.0-preview.1</p>
+      <h2 id="download-title">Get PerfLimiter<br>for Windows.</h2>
+      <p class="platform">Windows 11, or Windows 10 version 1903 and later<br>64-bit Intel or AMD. Nothing else to install.</p>
+      <p class="actions"><a class="btn btn-primary btn-lg" href="https://github.com/OpenIteration/PerfLimiter/releases/download/windows-0.2.0-preview.1/PerfLimiter-Windows-0.2.0-preview.1-x64-Setup.exe" data-pc>Download the installer</a>
+        <a class="btn btn-quiet btn-lg" href="https://github.com/OpenIteration/PerfLimiter/releases/download/windows-0.2.0-preview.1/PerfLimiter-Windows-0.2.0-preview.1-x64.zip">Portable ZIP</a></p>
+      <p class="download-links"><a href="https://github.com/OpenIteration/PerfLimiter/releases/tag/windows-0.2.0-preview.1">Release notes</a> <a href="https://openiteration.github.io/PerfLimiter/?platform=mac">Mac edition</a></p>
+    </div>
+    <div class="install">
+      <h3>Before you open the app</h3>
+      <p>This preview isn’t signed with a paid certificate, so Windows may warn you about an unknown publisher. Leave your security protections on and only run software you trust.</p>
+      <p>To check a download, run <code>Get-FileHash</code> on it in PowerShell and compare the result.</p>
+      <p class="which">Installer <a href="https://github.com/OpenIteration/PerfLimiter/releases/download/windows-0.2.0-preview.1/PerfLimiter-Windows-0.2.0-preview.1-x64-Setup.exe.sha256">SHA-256</a></p>
+      <div class="checksum"><code>HASHSETUP</code><button type="button" class="copy-hash" hidden>Copy hash</button></div>
+      <p class="which">Portable ZIP <a href="https://github.com/OpenIteration/PerfLimiter/releases/download/windows-0.2.0-preview.1/PerfLimiter-Windows-0.2.0-preview.1-x64.zip.sha256">SHA-256</a></p>
+      <div class="checksum"><code>HASHZIP</code><button type="button" class="copy-hash" hidden>Copy hash</button></div>
+      <p>The installer needs no administrator rights. For the ZIP, extract it and open <strong>PerfLimiter.exe</strong>.</p>
+      <p class="tested"><a href="https://github.com/OpenIteration/PerfLimiter/actions/runs/RUNID">Automated checks</a> passed on virtual machines with Windows 11, Server 2025 and Server 2022. Windows 10 and physical PCs still need testing. <a href="https://github.com/OpenIteration/PerfLimiter/blob/windows/docs/COMPATIBILITY.md">What is tested</a>.</p>
+    </div>
+  </div>
+</section>
+<section class="wrap faq" id="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Questions about the preview</h2>
+  <details><summary>Which apps can I limit?</summary><p>Your own desktop apps. Parts of Windows, protected apps and apps that run as administrator are left out. If Windows refuses some processes of an app, PerfLimiter shows how many are covered.</p></details>
+  <details><summary>Can I control the fans or the battery charge limit?</summary><p>No. Every maker does this in its own, mostly undocumented way. PerfLimiter shows which tool your maker offers. It never overclocks and never changes the maker’s temperature limits.</p></details>
+  <details><summary>Why is there no CPU temperature on my PC?</summary><p>Windows gives programs no processor temperature without a special driver. PerfLimiter installs none. Some PCs report a thermal zone of the mainboard. It is shown under that name.</p></details>
+  <details><summary>Does it make my PC faster?</summary><p>Limits make things slower on purpose, for less heat, less noise or room for other work. Gaming asks the processor to raise its speed sooner. The maker’s limits stay in force, and the gain depends on your PC.</p></details>
+  <details><summary>What happens when I quit?</summary><p>Every limit ends and your Windows settings go back. If you changed one of them yourself in the meantime, your choice stays.</p></details>
+  <details><summary>Does it send anything?</summary><p>No accounts, no tracking. The update check is off until you switch it on. It then asks GitHub for the list of versions once a day and downloads nothing. This page checks your platform inside your browser only.</p></details>
+  <details><summary>How can I share feedback?</summary><p><a href="https://github.com/OpenIteration/PerfLimiter/issues/new">Open a GitHub issue</a> and paste the report from the This PC page. It contains no names, serial numbers or file paths.</p></details>
+</section>
+</main>
+<footer><div class="wrap pc-foot"><a class="brand" href="#top"><svg><use href="#i-gauge"/></svg>PerfLimiter</a>
+  <nav aria-label="Project"><a href="https://github.com/OpenIteration/PerfLimiter/tree/windows">Windows source</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/windows/LICENSE">MIT license</a><a href="https://openiteration.github.io/PerfLimiter/?platform=mac">Mac edition</a></nav>
+  <p class="motion-row"><button type="button" class="textlink" id="motion" aria-pressed="false" hidden>Use simple view</button><span id="motion-note" role="status"></span></p>
+</div></footer>
+<dialog id="index" aria-labelledby="index-h">
+  <div class="index-in">
+    <div class="index-bar"><h2 id="index-h">Chapters</h2><button type="button" class="round close-index" aria-label="Close"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+    <div class="front" id="plate-front" aria-live="polite">
+      <p class="front-n"><b>01</b> GPU</p>
+      <p class="front-h">See your graphics.</p>
+      <p class="front-s">Activity, memory and temperature.</p>
+      <p class="front-act"><a class="btn btn-primary front-go" href="#gpu"><span>Open GPU</span><svg><use href="#i-next"/></svg></a><button type="button" class="round" data-turn="-1" aria-label="Previous plate"><svg><use href="#i-next"/></svg></button><button type="button" class="round" data-turn="1" aria-label="Next plate"><svg><use href="#i-next"/></svg></button></p>
+    </div>
+    <figure><img id="peek" alt="" width="720" height="810" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></figure>
+
+    <ol><li><a href="#gpu" data-plate="gpu" data-title="See your graphics." data-line="Activity, memory and temperature."><b>01</b><span>GPU</span></a></li>
+<li><a href="#cpu" data-plate="cpu" data-title="Limit the CPU." data-line="For one app or the whole processor."><b>02</b><span>CPU</span></a></li>
+<li><a href="#fans" data-plate="fans" data-title="See what is possible." data-line="Cooling stays with your maker."><b>03</b><span>Fans</span></a></li>
+<li><a href="#local-ai" data-plate="local-ai" data-title="Keep a long run going." data-line="Awake, with a memory alert."><b>04</b><span>Local AI</span></a></li>
+<li><a href="#hand-back" data-plate="hand-back" data-title="Put it all back." data-line="One click, also after a crash."><b>05</b><span>Restore</span></a></li>
+</ol>
+    <p class="index-more"><a href="#top">Overview</a><a href="#demo">First steps</a><a href="#download">Download</a><a href="#faq">FAQ</a></p>
+  </div>
+</dialog>
+</body>
+</html>

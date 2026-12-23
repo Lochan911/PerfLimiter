@@ -1,0 +1,108 @@
+/* Windows edition. Preserve the original instrument, timing and camera path. */
+.panes { width: 18px; height: 18px; color: var(--warm); }
+.hero .kicker { display: flex; align-items: center; gap: 10px; color: var(--text); }
+.hero .facts { color: var(--text); }
+.hero .other, .hero .note { color: var(--soft); font-size: .925rem; margin-top: 7px; }
+.hero .other a, .hero .tour-link { color: var(--warm); }
+.hero .actions { column-gap: 1.15rem; }
+.hero .tour-link { font-size: 1rem; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hero .lead { max-width: 26em; }
+/* In the non-WebGL view the same lid holds the actual Windows dashboard. */
+.stage .poster:not(.late) picture { display:block; position:absolute; inset:auto; top:0; left:68.5%; height:100%; aspect-ratio:2; transform:translateX(-68.5%); }
+.stage .poster:not(.late) picture img { width:100%; height:100%; inset:0; transform:none; object-fit:fill; }
+.stage .poster:not(.late) picture::after {
+  content:""; position:absolute; top:4.1%; left:55.95%; width:20.1%; height:45.3%;
+  transform:skewX(3.45deg) skewY(-1.6deg); border-radius:5.5%;
+  box-shadow:0 0 0 2px #101216; background:#111419 url(./img/lid.png) center / 100% 100% no-repeat;
+}
+.hero h1 { font-size:clamp(2.6rem,5.45vw,6.25rem); }
+.hero .btn-lg { padding-inline:22px; }
+.live .body { display:block; }
+.live .copy .say { min-height:0; }
+.live .copy .body { min-height:0; }
+.faq > details { grid-column:2; }
+.faq summary { cursor:pointer; font-size:1.18rem; padding:0 0 1.15rem; font-weight:550; }
+.faq details { border-bottom:1px solid var(--line); }
+.faq details p { color:var(--soft); max-width:62ch; padding-bottom:1.5rem; }
+.faq > h2 { grid-row:1 / span 7; }
+.how, .download-grid, #faq { padding-block:clamp(66px,8vw,125px); }
+.how, .download-grid { display:grid; grid-template-columns:1fr 1.12fr; gap:8vw; align-items:start; }
+.how h2, .download-grid h2, .faq h2 { font-size:clamp(2.2rem,4.8vw,4.75rem); line-height:1.04; letter-spacing:-.045em; margin-top:.35em; }
+.faq h2 { font-size:clamp(2rem,3.2vw,3.5rem); margin-top:0; }
+.steps { list-style:none; }
+.steps li { padding:1.4rem 0; border-top:1px solid var(--line); }
+.steps li:first-child { padding-top:0; border-top:none; }
+.steps h3, .install h3 { font-size:clamp(1.3rem,2vw,2rem); }
+.steps p, .install p, .how-intro > p:last-child, .platform { color:var(--soft); margin-top:.85rem; font-size:1.1rem; line-height:1.6; }
+.steps strong, .install strong { color:var(--text); }
+.how-intro .kicker { color:var(--warm); }
+.download-links { display:flex; gap:1.25rem; flex-wrap:wrap; margin-top:1.25rem; }
+.install { min-width:0; }
+.install .tested { font-size:.97rem; border-top:1px solid var(--line); padding-top:1.1rem; }
+.checksum { display:flex; align-items:center; gap:1.25rem; padding:1rem; margin-block:1rem; background:var(--quiet); border-radius:.6rem; }
+.checksum code { overflow-wrap:anywhere; font-size:.9rem; line-height:1.5; }
+.copy-hash { font:inherit; white-space:nowrap; border:none; color:inherit; min-height:44px; background:none; cursor:pointer; text-decoration:underline; }
+.pc-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:1.4rem; padding-block:3rem; }
+.pc-foot nav { display:flex; flex-wrap:wrap; gap:.8rem 1.5rem; }
+.pc-foot .motion-row { width:100%; color:var(--soft); font-size:.94rem; }
+#download:target { scroll-margin-top:0; }
+.popover { width:min(420px,100vw - 40px,(100svh - 155px)*.855); }
+.popover img { display:block; height:auto; }
+.desktop .menubar { position:absolute; left:0; right:0; bottom:0; height:48px; }
+.desktop .popover { top:auto; bottom:64px; }
+.desktop .desk-copy { min-height:calc(100svh - 110px); padding-bottom:40px; }
+.live .desktop .menubar { bottom:70px; }
+.live .desktop .popover { bottom:130px; width:min(420px,100vw - 40px,(100svh - 210px)*.855); }
+.live .popover { transform-origin:calc(100% - 78px) 100%; }
+@media(max-width:1150px) { .hero .actions { gap:8px 16px; } .hero .actions .btn-lg { font-size:1rem; padding-inline:18px; } }
+@media(max-width:940px),(max-aspect-ratio:9/10) {
+  .hero h1 { font-size:clamp(2.15rem,10.7vw,4.6rem); }
+  .hero .lead { font-size:1rem; }
+  .hero .btn-lg { min-height:46px; }
+  .hero .actions { gap:6px 14px; }
+  .hero .tour-link { font-size:.92rem; }
+  .hero .actions .btn-lg { padding-inline:14px; }
+  .hero .facts,.hero .note { font-size: .875rem; }
+  .how, .download-grid, .faq { grid-template-columns:minmax(0,1fr); gap:2rem; }
+  .faq > details,.faq > h2 { grid-column:1; grid-row:auto; }
+  .faq { gap:1.4rem; }
+  .stage .poster:not(.late) picture { top:auto; bottom:0; left:50%; height:auto; width:min(220vw,117svh); transform:translateX(-71%); }
+  .hero .note::before { height:104svh; }
+  .hero .other { margin:4px 0; }
+  .desktop .menubar,.live .desktop .menubar { position:static; order:3; margin-top:auto; }
+  .live .desktop .menubar { margin-bottom:72px; }
+  .desktop .desk-copy { min-height:0; order:0; padding:20px 0 0; }
+  .desktop .desk-copy h3 { font-size:1.8rem; }
+  .desktop .desk-copy p { font-size:1rem; margin-top:.5rem; }
+  .desktop .popover,.live .desktop .popover { position:static; order:1; width:min(72vw,calc(38svh * .855)); margin:14px 20px 12px auto; }
+}
+@media(max-width:940px) and (min-aspect-ratio:9/10) {
+  html:not(.live) .stage .poster:not(.late) picture { top:0; bottom:auto; left:100%; height:100%; width:auto; transform:translateX(-84%); }
+  html:not(.live) .hero h1 { font-size:5.5vw; }
+}
+@media(max-width:500px) {
+  .hero .tour-link { display:none; }
+  .checksum { flex-flow:column; align-items:flex-start; gap:0; padding-bottom:.35rem; }
+  .hero h1 { font-size:clamp(2.1rem,11.5vw,3.3rem); }
+  .hero .note { margin-top:4px; }
+  .hero .actions { margin-block:14px 10px; }
+}
+@media(max-height:715px) and (max-width:500px) {
+  .hero-copy { padding-top:12px; }
+  .hero h1 { font-size:2.1rem; }
+  .stage .poster:not(.late) picture { width:98svh; }
+  .live #gpu .body, .live #local-ai .body { display:block; }
+  .live .copy .body { font-size:.94rem; }
+}
+.live .paper .kicker, .live .how .kicker { text-shadow:none; }
+
+.shots { padding-bottom:clamp(66px,8vw,125px); display:grid; grid-template-columns:1fr 1fr; gap:clamp(22px,3vw,44px); }
+.shots h2 { grid-column:1 / -1; font-size:clamp(2rem,3.2vw,3.5rem); line-height:1.06; letter-spacing:-.035em; }
+.shots figure:first-of-type { grid-column:1 / -1; }
+.shots img { display:block; width:100%; height:auto; border-radius:10px; box-shadow:0 0 0 1px var(--line), 0 24px 60px #0007; }
+.shots figure:first-of-type img { max-width:994px; margin-inline:auto; }
+.shots figcaption, .shots-note { color:var(--soft); font-size:1rem; margin-top:.9rem; }
+.shots figure:first-of-type figcaption { text-align:center; }
+.shots-note { grid-column:1 / -1; margin-top:0; }
+.install .which { font-size:1rem; margin-bottom:-.4rem; }
+@media(max-width:940px) { .shots { grid-template-columns:minmax(0,1fr); } }

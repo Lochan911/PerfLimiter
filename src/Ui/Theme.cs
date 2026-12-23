@@ -34,7 +34,7 @@ namespace PerfLimiter.Ui
             Dark = choice == "dark" || choice != "light" && Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0;
             void C(string key, string dark, string light) => Put(key, (Color)ColorConverter.ConvertFromString(Dark ? dark : light));
             void Put(string key, Color c) { var b = new SolidColorBrush(c); b.Freeze(); r[key] = b; }
-            C("Base", "#202020", "#F3F3F3"); C("Card", "#0EFFFFFF", "#B8FFFFFF"); C("Raised", "#3A3A3A", "#FFFFFF"); C("Panel", "#2C2C2C", "#F9F9F9"); C("Line", "#18FFFFFF", "#17000000"); C("Control", "#10FFFFFF", "#CCFFFFFF");
+            C("Base", "#202020", "#F3F3F3"); C("Card", "#0EFFFFFF", "#B8FFFFFF"); C("Raised", "#3A3A3A", "#FFFFFF"); C("Panel", "#2C2C2C", "#F9F9F9"); C("PanelTint", "#D82A2A2A", "#D0F9F9F9"); C("Line", "#18FFFFFF", "#17000000"); C("Control", "#10FFFFFF", "#CCFFFFFF");
             C("Hover", "#12FFFFFF", "#0C000000"); C("Chosen", "#1EFFFFFF", "#14000000"); C("Rail", "#7AFFFFFF", "#72000000"); C("Text", "#FFFFFF", "#1B1B1B"); C("Text2", "#C8C8C8", "#5A5A5A"); C("Off", "#8A8A8A", "#7A7A7A");
             C("Accent", "#EBAE58", "#E9A94B"); C("OnAccent", "#1B1204", "#1B1204"); C("AccentText", "#F0B968", "#8A4F00"); C("Cpu", "#F0B968", "#A86200"); C("Gpu", "#A9B4FF", "#4B55C9"); C("Mem", "#74D9C6", "#0C7A67"); C("Heat", "#FF9D8A", "#B4391F"); C("Good", "#7FD694", "#1A7A34"); C("Bad", "#FF9D8A", "#B4391F");
             if (!SystemParameters.HighContrast) return;
@@ -53,7 +53,7 @@ namespace PerfLimiter.Ui
             bool clear = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) is not 0;
             int kind = panel ? 3 : 2;
             if (Build >= 22621 && clear && !SystemParameters.HighContrast && DwmSetWindowAttribute(s.Handle, 38, ref kind, 4) == 0)
-            { var all = new Margins { L = -1, R = -1, T = -1, B = -1 }; DwmExtendFrameIntoClientArea(s.Handle, ref all); s.CompositionTarget.BackgroundColor = Colors.Transparent; w.Background = Brushes.Transparent; }
+            { var all = new Margins { L = -1, R = -1, T = -1, B = -1 }; DwmExtendFrameIntoClientArea(s.Handle, ref all); s.CompositionTarget.BackgroundColor = Colors.Transparent; if (panel) w.SetResourceReference(Control.BackgroundProperty, "PanelTint"); else w.Background = Brushes.Transparent; }
             else w.SetResourceReference(Control.BackgroundProperty, panel ? "Panel" : "Base");
         }
     }

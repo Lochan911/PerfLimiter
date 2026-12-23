@@ -51,13 +51,13 @@ public static class W {
   [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int id);
   [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
   // What Windows does at a sign-out: it asks every window of the program, also the hidden ones, and then tells them.
-  public static int End(int pid) {
+  public static string SignOut(int pid) {
     var all = new List<IntPtr>(); EnumWindows((h, p) => { int id; GetWindowThreadProcessId(h, out id); if (id == pid) all.Add(h); return true; }, IntPtr.Zero); IntPtr r;
     foreach (var h in all) SendMessageTimeout(h, 0x11, IntPtr.Zero, new IntPtr(1), 2, 8000, out r);
     foreach (var h in all) SendMessageTimeout(h, 0x16, new IntPtr(1), new IntPtr(1), 2, 8000, out r);
-    return all.Count; } }
+    return all.Count + " windows"; } }
 '@
-$null = [W]::End($app.Id)
+Write-Host "  info  asked $([W]::SignOut($app.Id))"
 Is ((Wait-For { (Plan) -eq $before }) -and $app.WaitForExit(6000)) 'end of the Windows session: settings are back and it has ended'
 if (!$app.HasExited) { $app.Kill() }
 $null = (Start-Process $exe "--report out\report-$env:COMPUTERNAME.txt" -PassThru).WaitForExit(20000)
