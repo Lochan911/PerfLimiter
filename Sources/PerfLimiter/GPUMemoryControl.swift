@@ -119,6 +119,11 @@ struct GPUMemoryPanelRow: View {
 final class AIPage: ObservableObject {
     @Published var file: (name: String, gb: Double)?
     @Published var programs: [AIPrograms.Found] = []
+    /// The model’s own numbers, for people who know them.
+    @Published var exact = false
+    @Published var layers = 32
+    @Published var kvHeads = 8
+    @Published var headWidth = 128
 }
 
 /// Settings → AI models: the memory for the GPU, what fits in it, and which AI apps must be reopened.
@@ -192,7 +197,10 @@ struct AITab: View {
 
     private var weights: Double { file?.gb ?? ModelFit.weightsGB(billions: billions, bits: bits) }
     /// For a chosen file the size in parameters is only needed for the conversation memory: assume 4 to 5 bits.
-    private var need: Double { ModelFit.needGB(weightsGB: weights, billions: file.map { $0.gb * 1.8 } ?? billions, tokens: tokens) }
+    private var context: Double {
+        page.exact ? ModelFit.contextGB(layers: page.layers, kvHeads: page.kvHeads, headWidth: page.headWidth, tokens: tokens) : ModelFit.contextGB(billions: file.map { $0.gb * 1.8 } ?? billions, tokens: tokens)
+    }
+    private var need: ClosedRange<Double> { ModelFit.span(weightsGB: weights, measured: file != nil, contextGB: context, exactContext: page.exact) }
 
     @ViewBuilder private var fit: some View {
         Section {
@@ -210,29 +218,51 @@ struct AITab: View {
             Picker("Conversation length", selection: $tokens) {
                 ForEach([4096, 8192, 32768, 65536, 131072], id: \.self) { Text("\($0 / 1024)k").tag($0) }
             }.pickerStyle(.segmented)
+            DisclosureGroup("I know the numbers of my model", isExpanded: $page.exact) {
+                Stepper("Layers: \(page.layers)", value: $page.layers, in: 1...200)
+                Stepper("Key-value heads: \(page.kvHeads)", value: $page.kvHeads, in: 1...128)
+                Stepper("Width of one head: \(page.headWidth)", value: $page.headWidth, in: 16...512, step: 16)
+                Text("From the model’s own description (num_hidden_layers, num_key_value_heads, head_dim). Counted with 16 bits for one conversation. Close this to go back to the estimate.").font(.caption).foregroundStyle(.secondary)
+            }
             answer
+            LabeledContent("Made of") {
+                Text(String(format: "model %.1f · conversation %.1f · working space about 1 GB", weights, context)).monospacedDigit()
+            }.font(.callout)
             HStack {
                 Button(file == nil ? "Use a model file or folder…" : "Choose another…") { choose() }
                 if file != nil { Button("Back to the slider") { page.file = nil } }
             }.controlSize(.small)
-            Text("An estimate: about 10 to 20 % off is normal, and mixture-of-experts models need less for the conversation. A chosen file is only measured, never opened.")
+            Text("An estimate, not a promise. Models with a sliding window or a shared cache need less, those that read pictures need more. Other apps and macOS share the same memory. A chosen file is only measured, never opened.")
                 .font(.caption).foregroundStyle(.secondary)
         } header: { Text("Does my model fit?") }
     }
 
     @ViewBuilder private var answer: some View {
-        if let r = model.gpuMemoryRange {
-            let limit = Double(model.config.gpuMemoryMB ?? r.defaultMB) / 1024, wanted = Int(need.rounded(.up)) * 1024
-            HStack {
-                if need <= limit {
-                    Label(String(format: "Fits. It needs about %.0f GB and the GPU may use %.0f.", need, limit), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                } else if wanted <= r.maxMB {
-                    Label(String(format: "Needs about %.0f GB, more than the %.0f GB allowed now.", need, limit), systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
-                    Spacer()
-                    Button("Allow \(max(wanted, r.minMB) / 1024) GB") { model.setGPUMemory(wanted) }.buttonStyle(.borderedProminent).tint(Palette.gpu).disabled(!model.helperReachable)
-                } else {
-                    Label(String(format: "Too big for this Mac: about %.0f GB.", need) + (file == nil ? " At this precision about \(ModelFit.largestBillions(limitGB: Double(r.maxMB) / 1024, bits: bits, tokens: tokens)) billion would fit." : ""),
-                          systemImage: "xmark.circle.fill").foregroundStyle(.red)
+        if let r = GPUMemory.range {               // only an answer: it needs no helper
+            let limit = Double(model.config.gpuMemoryMB ?? r.defaultMB) / 1024, wanted = Int(need.upperBound.rounded(.up)) * 1024
+            let size = String(format: "about %.0f to %.0f GB", need.lowerBound, need.upperBound), verdict = ModelFit.verdict(need, limitGB: limit)
+            VStack(alignment: .leading, spacing: 6) {
+                switch verdict {
+                case .likely:
+                    Label("Likely fits. It needs \(size), and the GPU may use \(Int(limit)).", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                case .tight:
+                    Label("Tight. It needs \(size), and the GPU may use \(Int(limit)).", systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                case .tooBig:
+                    Label("Likely too big for now. It needs \(size), and the GPU may use \(Int(limit)).", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                }
+                if verdict != .likely {
+                    Text("Try first: a shorter conversation, a lower precision or a smaller model." + (file == nil && !page.exact ? " At this precision about \(ModelFit.largestBillions(limitGB: limit, bits: bits, tokens: tokens)) billion would fit." : ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                    if wanted <= r.maxMB {
+                        HStack {
+                            Text("Or give the GPU more of the memory. macOS and other apps then have less.").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Allow \(max(wanted, r.minMB) / 1024) GB") { model.setGPUMemory(wanted) }.controlSize(.small).disabled(!model.helperReachable)
+                        }
+                    }
+                }
+                if model.sample.memPressure > 1 {
+                    Label("The memory of this Mac is already under pressure, so even a model that fits can be slow.", systemImage: "memorychip").font(.caption).foregroundStyle(.orange)
                 }
             }
         }

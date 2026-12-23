@@ -113,6 +113,19 @@ struct OtherMacsTests {
         #expect(ModelFit.needGB(weightsGB: ModelFit.weightsGB(billions: Double(big), bits: 4), billions: Double(big), tokens: 8192) <= 40)
         #expect(ModelFit.largestBillions(limitGB: 1, bits: 4, tokens: 8192) == 0)
     }
+    @Test("Conversation memory from the model's own numbers: 1 GiB at 8k tokens, 4 at 32k")
+    func exactContext() {
+        #expect(ModelFit.contextGB(layers: 32, kvHeads: 8, headWidth: 128, tokens: 8192) == 1)
+        #expect(ModelFit.contextGB(layers: 32, kvHeads: 8, headWidth: 128, tokens: 32768) == 4)
+        #expect(ModelFit.contextGB(layers: 32, kvHeads: 8, headWidth: 128, tokens: 8192, bytes: 1, chats: 4) == 2)
+    }
+    @Test("On a 48 GB Mac (36 for the GPU): likely, tight and too big, and a guess is never surer than a measurement")
+    func verdicts() {
+        func v(_ w: Double, _ c: Double) -> ModelFit.Verdict { ModelFit.verdict(ModelFit.span(weightsGB: w, measured: true, contextGB: c, exactContext: true), limitGB: 36) }
+        #expect(v(20, 4) == .likely); #expect(v(31, 4) == .tight); #expect(v(40, 1) == .tooBig)
+        let sure = ModelFit.span(weightsGB: 20, measured: true, contextGB: 4, exactContext: true), guess = ModelFit.span(weightsGB: 20, measured: false, contextGB: 4, exactContext: false)
+        #expect(guess.lowerBound < sure.lowerBound && guess.upperBound > sure.upperBound)
+    }
     @Test("AI programs are recognised, look-alikes are not")
     func programs() {
         #expect(AIPrograms.match("ollama") == "Ollama"); #expect(AIPrograms.match("LM Studio Helper (Renderer)") == "LM Studio")

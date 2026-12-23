@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 - A helper update can wait: **Not now** hides the notice until the next helper version.
 - A fixed fan speed ends with sleep. The fans stay with macOS until you choose **Custom** again, as the settings page already said.
   Before, the speed came back after waking. This part is in the helper and needs **Update Helper…**.
+- **AI models:** the estimate is now a range with its parts, and says *Likely fits*, *Tight* or *Likely too big*. If you know the model’s own numbers
+  you can enter them. A smaller model or a shorter conversation is suggested before more memory for the GPU.
 
 ### Fixed
 - Cancelling the helper update no longer hides that there is one.
