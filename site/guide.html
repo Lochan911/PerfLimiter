@@ -11,6 +11,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://openiteration.github.io/PerfLimiter/guide.html">
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<script src="./assets/js/platform.js"></script>
 <link rel="stylesheet" href="./assets/home.css">
 <link rel="stylesheet" href="./assets/guide.css">
 <meta property="og:type" content="article">
@@ -63,9 +64,11 @@
       <a href="./#support">Buy me a beer</a>
     </nav>
     <a class="btn btn-primary btn-sm" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg class="arrow"><use href="#i-down"/></svg>Download</a>
+    <a class="btn btn-primary btn-sm win-primary" href="https://openiteration.github.io/PerfLimiter-Windows/#download" aria-label="Windows PC download">Windows PC</a>
     <details class="menu">
       <summary aria-label="Menu"><span></span><span></span></summary>
       <nav aria-label="Menu">
+        <a href="https://openiteration.github.io/PerfLimiter-Windows/">PerfLimiter for Windows</a>
         <a href="./">Home</a>
         <a href="./#demo">Results</a>
         <a href="./#film">24-second film</a>
@@ -123,6 +126,7 @@
       <h2 id="install-title">Install PerfLimiter</h2>
       <p class="muted">Apple hasn’t notarized this release, so macOS blocks it on first launch. Review the <a href="#security">security notes</a> and verify the download before opening it.</p>
       <p><a class="btn btn-primary" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download the latest DMG</a></p>
+      <p>Using a PC? <a href="https://openiteration.github.io/PerfLimiter-Windows/">Open the Windows site</a>.</p>
       <p class="small muted">Download the matching <code>.sha256</code> file from the <a href="https://github.com/OpenIteration/PerfLimiter/releases/latest">latest release</a>. In that folder, run the command below. Replace &lt;version&gt; with your version and look for <strong>OK</strong>.</p>
       <pre tabindex="0"><code id="sum-cmd">shasum -a 256 -c PerfLimiter-&lt;version&gt;.dmg.sha256</code></pre>
       <p class="small muted">The checksum verifies the file matches the release.</p>
@@ -618,7 +622,7 @@
 <footer>
   <div class="wrap foot">
     <p class="brand"><svg><use href="#i-gauge"/></svg><span>PerfLimiter</span></p>
-    <nav aria-label="Product"><h2>Product</h2><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a><a href="./#demo">Measured results</a><a href="./#film">24-second film</a><a href="https://github.com/OpenIteration/PerfLimiter/releases">Release history</a></nav>
+    <nav aria-label="Product"><h2>Product</h2><a href="https://openiteration.github.io/PerfLimiter-Windows/">Windows preview</a><a href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download>Download</a><a href="./#demo">Measured results</a><a href="./#film">24-second film</a><a href="https://github.com/OpenIteration/PerfLimiter/releases">Release history</a></nav>
     <nav aria-label="Help"><h2>Help</h2><a href="./guide.html">User guide</a><a href="#install">Install steps</a><a href="#restore">Restore and uninstall</a><a href="https://github.com/OpenIteration/PerfLimiter/issues/new/choose">Report a bug or idea</a></nav>
     <nav aria-label="Project"><h2>Project</h2><a href="https://github.com/OpenIteration/PerfLimiter">Source on GitHub</a><a href="https://github.com/OpenIteration/PerfLimiter/blob/main/LICENSE">MIT license</a><a href="https://github.com/OpenIteration/PerfLimiter/security/advisories/new">Report a security problem privately</a><a href="./#support">Buy me a beer</a></nav>
     <div class="fine"><p>An independent project, not affiliated with Apple. Apple, Mac, macOS and Apple Silicon are trademarks of Apple Inc.</p></div>
