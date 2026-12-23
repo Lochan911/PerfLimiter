@@ -59,7 +59,11 @@ namespace PerfLimiter.Ui
             note = new Border { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Padding = new Thickness(14, 8, 8, 8), Margin = new Thickness(24, 0, 24, 14), Visibility = Visibility.Collapsed, Child = U.Cols("Auto,*,Auto", 10, noteIcon, noteText, shut) }; note.SetResourceReference(Border.BackgroundProperty, "Raised"); note.SetResourceReference(Border.BorderBrushProperty, "Line"); AutomationProperties.SetLiveSetting(noteText, AutomationLiveSetting.Polite);
             noteEnd.Tick += (_, _) => { noteEnd.Stop(); note.Visibility = Visibility.Collapsed; };
             var right = new Grid(); right.RowDefinitions.Add(new RowDefinition()); right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Grid.SetRow(note, 1); right.Children.Add(page); right.Children.Add(note); page.Focusable = false;
-            Content = U.Cols("226,*", 0, left, right); SourceInitialized += (_, _) => Theme.Dress(this, false); Closed += (_, _) => { refresh = null; noteEnd.Stop(); }; Go("overview");
+            // In a narrow window the menu shows only its icons, as in the apps of Windows itself.
+            var all = U.Cols("226,*", 0, left, right); Content = all; bool? narrow = null;
+            void Fit() { bool n = (ActualWidth > 0 ? ActualWidth : Width) < 920; if (n == narrow) return; narrow = n; all.ColumnDefinitions[0].Width = new GridLength(n ? 60 : 226); foreach (var p in Pages) { nav[p.Id].Content = n ? null : p.Name; nav[p.Id].ToolTip = n ? p.Name : null; } }
+            Fit(); SizeChanged += (_, _) => Fit();
+            SourceInitialized += (_, _) => Theme.Dress(this, false); Closed += (_, _) => { refresh = null; noteEnd.Stop(); }; Go("overview");
         }
         internal void Note(string text, bool problem) { noteText.Text = text; noteIcon.Text = problem ? "\uE7BA" : "\uE946"; noteIcon.SetResourceReference(TextBlock.ForegroundProperty, problem ? "Bad" : "AccentText"); note.Visibility = Visibility.Visible; noteEnd.Stop(); if (!problem) noteEnd.Start(); }
         internal void Refresh() { if (IsVisible && WindowState != WindowState.Minimized) refresh?.Invoke(); }
