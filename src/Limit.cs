@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Threading;
@@ -130,21 +129,33 @@ namespace PerfLimiter
 
         internal void Apply(DesktopApp app,int value)
         {
+            using (var process = app.Open()) ApplyVerified(app,value,process);
+        }
+#if TESTS
+        // CI runners start elevated. Only tests may supply an already-open handle
+        // to their own disposable worker after testing the production rejection.
+        internal void ApplyWorker(DesktopApp app,int value,Process worker)
+        {
+            if (!app.Matches(worker) || worker.MainModule.FileName != Process.GetCurrentProcess().MainModule.FileName)
+                throw new InvalidOperationException("Expected the test worker.");
+            using(var handle=new SafeFileHandle(worker.Handle,false)) ApplyVerified(app,value,handle);
+        }
+#endif
+        void ApplyVerified(DesktopApp app,int value,SafeFileHandle process)
+        {
             if (value < 5 || value > 95) throw new ArgumentOutOfRangeException("value");
-            using (var process = app.Open()) {
-                if (target != null && (target.Id != app.Id || target.Born != app.Born)) Dispose();
-                bool fresh = job == null;
-                if (fresh) { job = new RateJob(); target = app; }
-                try {
-                    Arm();
-                    if (fresh) job.Attach(process.DangerousGetHandle());
-                    if (!job.Contains(process.DangerousGetHandle()) || guard.HasExited)
-                        throw new InvalidOperationException("Windows could not attach this app safely.");
-                    Percent = value; // even a failed readback must go through the release path
-                    job.Set(value);
-                    if (guard.HasExited) throw new InvalidOperationException("The recovery process stopped.");
-                } catch { Dispose(); throw; }
-            }
+            if (target != null && (target.Id != app.Id || target.Born != app.Born)) Dispose();
+            bool fresh = job == null;
+            if (fresh) { job = new RateJob(); target = app; }
+            try {
+                Arm();
+                if (fresh) job.Attach(process.DangerousGetHandle());
+                if (!job.Contains(process.DangerousGetHandle()) || guard.HasExited)
+                    throw new InvalidOperationException("Windows could not attach this app safely.");
+                Percent = value; // even a failed readback must go through the release path
+                job.Set(value);
+                if (guard.HasExited) throw new InvalidOperationException("The recovery process stopped.");
+            } catch { Dispose(); throw; }
         }
         internal void Release()
         {

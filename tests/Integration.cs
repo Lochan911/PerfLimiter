@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
-using System.IO;
+using System.Security.Principal;
 using System.Collections.Generic;
 
 namespace PerfLimiter
@@ -37,7 +37,7 @@ namespace PerfLimiter
         {
             using (var child = Process.GetProcessById(Int32.Parse(id))) {
                 var limit=new Limit();
-                limit.Apply(new DesktopApp(child),20);
+                limit.ApplyWorker(new DesktopApp(child),20,child);
                 Console.WriteLine(limit.JobName); Console.Out.Flush();
                 Thread.Sleep(30000);
                 limit.Dispose();
@@ -60,15 +60,20 @@ namespace PerfLimiter
             using(var child=Process.Start(new ProcessStartInfo(me.MainModule.FileName,"--busy") {UseShellExecute=false,CreateNoWindow=true}))
             try {
                 var app=new DesktopApp(child);
+                bool elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+                bool denied = false;
+                try { using (var h = app.Open()) { Assert(!h.IsInvalid,"valid test worker handle"); } }
+                catch (InvalidOperationException) { denied=true; }
+                Assert(elevated==denied,"production elevation check");
                 double baseline=Measure(child);
                 using (var leased=new Limit()) {
-                    leased.Apply(app,20);
+                    leased.ApplyWorker(app,20,child);
                     double limited=Measure(child);
                     leased.Release();
                     double restored=Measure(child);
                     Console.WriteLine("CPU percent baseline / limited / released: {0:F1} / {1:F1} / {2:F1}",baseline,limited,restored);
                     Assert(limited <= 32 && baseline > limited+10 && restored > limited+10,"CPU use falls and recovers under load");
-                    leased.Apply(app,35);
+                    leased.ApplyWorker(app,35,child);
                     using (var check=new RateJob(leased.JobName)) {
                         Assert(check.Read()==35 && leased.Healthy,"new rate uses live recovery process");
                         using (var guard=Process.GetProcessById(leased.GuardId)) {guard.Kill();guard.WaitForExit();}
