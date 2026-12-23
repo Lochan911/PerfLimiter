@@ -362,3 +362,24 @@ dialog::backdrop { background: #0d0e0ef2; }
 .needle { width: 150px; stroke: var(--text); stroke-width: 9; } .needle circle { fill: var(--text); } .needle .arc { stroke: var(--warm); }
 .lost { min-height: 100svh; display: grid; align-content: center; justify-items: start; }
 .lost h1 { margin-top: 20px; font-size: clamp(2.4rem, 6vw, 5.4rem); letter-spacing: -.045em; line-height: 1; }
+
+/* Windows has its own site. The Mac release script only owns [data-download]. */
+.win-primary { display: none; }
+.windows-pc .site-head .bar > [data-download],
+.windows-pc .hero-copy .result-link .win-link,
+.windows-pc .hero-copy .actions [data-play] { display: none; }
+.windows-pc .win-primary { display: inline-flex; }
+.windows-pc .hero-copy .actions [data-download] {
+  font-size: 16px; font-weight: 500; color: var(--text); min-height: 44px;
+  padding: 4px 0; text-decoration: underline; text-underline-offset: 4px;
+}
+.windows-pc .hero-copy .actions [data-download]::before,
+.windows-pc .hero-copy .actions [data-download] svg { display: none; }
+.windows-pc .hero-copy .result-link .win-film { display: inline; }
+html:not(.windows-pc) .win-film { display: none; }
+.win-link { color: var(--warm); }
+@media (max-width: 420px) {
+  .windows-pc .bar > .win-primary { padding-inline: 12px; font-size: 14px; }
+  .windows-pc .hero-copy .actions { gap: 4px 14px; }
+  .windows-pc .hero-copy .win-primary { padding-inline: 18px; }
+}
