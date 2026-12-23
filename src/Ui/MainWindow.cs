@@ -74,7 +74,7 @@ namespace PerfLimiter.Ui
         }
         static UIElement Scroll(string title, UIElement head, params UIElement[] all)
         {
-            var top = U.Cols("*,Auto", 12, U.T(title, 26, "Text", true), head ?? new Grid()); top.Margin = new Thickness(0, 0, 0, 16); AutomationProperties.SetHeadingLevel(top.Children[0], AutomationHeadingLevel.Level1);
+            var top = U.Cols("*,Auto", 12, U.T(title, 26, "Text", true), head ?? new Grid()); top.Margin = new Thickness(0, 0, 0, 16);
             var v = U.V(12, all); v.Children.Insert(0, top); if (all.Length > 0 && all[0] is FrameworkElement f) f.Margin = new Thickness(0); v.Margin = new Thickness(24, 14, 24, 24); v.MaxWidth = 980;
             return new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = v, Focusable = false };
         }
@@ -156,7 +156,8 @@ namespace PerfLimiter.Ui
         }
         (UIElement, Action<App>) Detail(App a)
         {
-            string path = a.Path; var rule = e.RuleFor(path); var use = U.T("", 13.5, "Text2"); if (a.Blocked != null) return (U.Card(U.V(8, U.T(a.Name, 16, "Text", true), use, U.T(a.Blocked, 13.5, "Text2"))), Live);
+            string path = a.Path; var rule = e.RuleFor(path); var use = U.T("", 13.5, "Text2"); void Use(App now) => use.Text = now == null ? "Not running." : $"CPU {U.N(now.Cpu, "%", "0.0")}   Memory {U.Gb(now.Memory)}" + (now.GpuMemory > 0 ? $"   Video memory {U.Gb(now.GpuMemory)}" : "");
+            if (a.Blocked != null) return (U.Card(U.V(8, U.T(a.Name, 16, "Text", true), use, U.T(a.Blocked, 13.5, "Text2"))), Use);
             var state = U.T("", 13, "Text2"); var share = U.T("", 20, "AccentText", true); int cores = Environment.ProcessorCount; double value = rule is { Percent: > 0 } ? rule.Percent : 50; void Share() => share.Text = $"{value:0}%";
             var slide = U.Slide("CPU limit in percent", 5, 95, value, 1, v => { value = v; Share(); }); Share(); var apply = U.Btn("Limit CPU", null, "BtnAccent"); var free = U.Btn("Release", () => Do(() => e.Limit(path, 0), null)); apply.Click += (_, _) => { int v = (int)value; Do(() => e.Limit(path, v), null, apply); };
             var keep = U.Toggle("Every time this app runs", "Otherwise it ends with the app.", rule?.Keep == true, on => Do(() => { e.KeepRule(path, on); return null; }, null));
@@ -164,8 +165,8 @@ namespace PerfLimiter.Ui
             CheckBox alert = null; void Alert() { bool on = alert.IsChecked == true; if (!double.TryParse(gb.Text, out double x) || x < .1 || x > 4096) { if (on) { alert.IsChecked = false; Note("Type a size in GB, for example 4.", true); } return; } Do(() => { e.Alert(path, on ? (long)(x * 1024) : 0); return null; }, null); } alert = U.Toggle("Memory alert", null, rule is { AlertMb: > 0 }, _ => Alert()); gb.LostKeyboardFocus += (_, _) => { if (alert.IsChecked == true) Alert(); };
             void Live(App now)
             {
-                if (now == null) { use.Text = "Not running."; apply.IsEnabled = false; return; }
-                use.Text = $"CPU {U.N(now.Cpu, "%", "0.0")}   Memory {U.Gb(now.Memory)}" + (now.GpuMemory > 0 ? $"   Video memory {U.Gb(now.GpuMemory)}" : ""); if (now.Blocked != null) return; var r = e.RuleFor(path); bool on = r is { Percent: > 0, Covered: > 0 }; free.IsEnabled = on; apply.IsEnabled = !on || r.Percent != (int)value; apply.Content = on ? "Change" : "Limit CPU";
+                Use(now); if (now == null) { apply.IsEnabled = false; return; }
+                var r = e.RuleFor(path); bool on = r is { Percent: > 0, Covered: > 0 }; free.IsEnabled = on; apply.IsEnabled = !on || r.Percent != (int)value; apply.Content = on ? "Change" : "Limit CPU";
                 state.Text = !on ? r?.Problem ?? $"A share of all {cores} logical processors together. The app gets slower while it needs more." : r.Covered == r.Total ? $"On. At most {r.Percent}% for all {r.Total} processes." : $"On for {r.Covered} of {r.Total} processes. {r.Problem} Close and reopen the app with “Every time this app runs” on, and new processes join from the start.";
             }
             return (U.V(12, U.Card(U.V(10, U.T(a.Name, 16, "Text", true), use, U.Cols("*,Auto", 8, U.T("CPU limit", 14, "Text", true), share), slide, U.H(8, apply, free), state, keep)), U.Card(U.V(8, alert, U.H(8, gb, U.T("GB, all processes together", 13, "Text2")), U.T("A message, nothing else. The app keeps its memory.", 12.5, "Text2")))), Live);
