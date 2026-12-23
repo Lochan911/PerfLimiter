@@ -278,13 +278,13 @@ struct FanSafetyTests {
         r.group.prepareForSleep()
         #expect(r.bus.pauses == pauses)                                                 // no waiting before sleep
         #expect(r.bus.writes.last == "Ftst=0")
-        #expect(r.group.afterWake() == true)                                            // a speed was held: the caller may set it again
+        #expect(r.group.afterWake() == true)                                            // a speed was held: the caller drops the request
         #expect(r.withMacOS)
         #expect(r.fanRecords == 0)
         #expect(r.group.afterWake() == false)
     }
 
-    @Test("After wake the speed returns only if the temperature rules pass")
+    @Test("Chosen again after wake: the temperature rules still have to pass")
     func wakeThenHot() {
         let r = Rig()
         _ = r.group.apply(rpm: 3000, token: r.token)

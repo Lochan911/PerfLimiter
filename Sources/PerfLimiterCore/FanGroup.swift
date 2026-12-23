@@ -171,8 +171,8 @@ public final class FanGroup {
         if ownsAny { driver.requestAutomaticAll() }
     }
 
-    /// After wake: confirm the hand-back. True when a speed was held before sleep, so the
-    /// caller can set it again once a live client has checked in.
+    /// After wake: confirm the hand-back. True when a speed was held before sleep: the
+    /// caller drops the request, so the fans stay with macOS until a person chooses a speed again.
     public func afterWake() -> Bool {
         let held = heldBeforeSleep || isHolding
         heldBeforeSleep = false
