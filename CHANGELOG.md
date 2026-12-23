@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Website
-- The Mac home page and guide now offer a separate Windows preview site. Windows visitors get a prominent PC link. macOS downloads and the 3D tour stay unchanged.
+- The Mac home page and guide now link to PerfLimiter for Windows, which has its own repository and website. Windows visitors see that download first. macOS downloads and the 3D tour stay unchanged.
 
 ## [2.4.1] — 2026-12-22
 

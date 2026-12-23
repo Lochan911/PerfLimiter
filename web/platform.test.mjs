@@ -22,8 +22,9 @@ for (const [platform,userAgent,client,search,expected] of [
 }
 for (const file of ['index.html','guide.html']) {
   const html=readFileSync(new URL('../site/'+file,import.meta.url),'utf8');
-  assert.match(html,/class="[^"]*win-primary" href="https:\/\/perflimiter-windows\.[^"]+chatgpt\.site\/#download"/);
+  assert.match(html,/class="[^"]*win-primary" href="https:\/\/openiteration\.github\.io\/PerfLimiter-Windows\/#download"/);
   for (const [a] of html.matchAll(/<a [^>]*data-download[^>]*>/g)) assert.match(a,/PerfLimiter\/releases\/latest"/);
-  assert.ok(!/<a [^>]*perflimiter-windows[^>]*data-download/.test(html));
+  assert.ok(!/chatgpt\.site/.test(html));
+  assert.ok(!/<a [^>]*PerfLimiter-Windows[^>]*data-download/.test(html));
 }
 console.log(passed+' platform checks and two Mac download pages passed');

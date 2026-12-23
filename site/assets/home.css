@@ -377,6 +377,9 @@ dialog::backdrop { background: #0d0e0ef2; }
 .windows-pc .hero-copy .actions [data-download] svg { display: none; }
 .windows-pc .hero-copy .result-link .win-film { display: inline; }
 html:not(.windows-pc) .win-film { display: none; }
+html:not(.windows-pc) .win-facts,
+.windows-pc .hero-copy :is(.facts, .note):not(.win-facts) { display: none; }
+.win-facts:not(.note) { font-size: 15px; color: var(--soft); }
 .win-link { color: var(--warm); }
 @media (max-width: 420px) {
   .windows-pc .bar > .win-primary { padding-inline: 12px; font-size: 14px; }
