@@ -47,6 +47,9 @@ namespace PerfLimiter.Tests
                     Shoot(w, d, look + "-" + p.Id); d.Invoke(() => Names(w, p.Id));
                 }
             }
+            (double W, double H) size = d.Invoke(() => (w.Width, w.Height)); d.Invoke(() => { w.Width = w.MinWidth; w.Height = w.MinHeight; });
+            foreach (var p in MainWindow.Pages) { d.Invoke(() => w.Go(p.Id)); Thread.Sleep(900); Shoot(w, d, "small-" + p.Id); d.Invoke(() => { Names(w, "small " + p.Id); Inside(w, "small " + p.Id); }); }
+            d.Invoke(() => { w.Width = size.W; w.Height = size.H; });
             // What the buttons do
             d.Invoke(() => { s.SetTheme("dark"); w.Go("apps"); }); Thread.Sleep(1300); d.Invoke(() => { var l = Find<ListBox>(w).First(); l.SelectedItem = l.Items.OfType<AppRow>().First(r => r.Path.Equals(app, StringComparison.OrdinalIgnoreCase)); }); Thread.Sleep(300);
             d.Invoke(() => { Find<Slider>(w).First().Value = 10; Click(w, "Limit CPU"); }); Checks.Is(Checks.Until(() => s.Engine.RuleFor(app) is { Percent: 10, Covered: > 0 }), "Limit CPU limits the chosen app"); Thread.Sleep(5000); Shoot(w, d, "dark-apps-limited");
@@ -91,6 +94,12 @@ namespace PerfLimiter.Tests
         }
         static IEnumerable<T> Find<T>(DependencyObject o) where T : DependencyObject { for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); if (c is T t) yield return t; foreach (var x in Find<T>(c)) yield return x; } }
         static void Click(Window w, string text) { var b = Find<Button>(w).First(x => x.Content as string == text); if (!b.IsEnabled) throw new InvalidOperationException(text + " is off"); ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke(); }
+        // Buttons, switches and fields must not be cut off at the right edge.
+        static void Inside(Window w, string page)
+        {
+            var root = (FrameworkElement)w.Content; var cut = Find<Control>(w).Where(c => c.IsVisible && c.IsTabStop && c.ActualWidth > 0 && c is ButtonBase or Slider or TextBox).Where(c => { var r = c.TransformToAncestor(root).TransformBounds(new Rect(c.RenderSize)); return r.Left < 0 || r.Right > root.ActualWidth + 1; }).Select(c => c.GetType().Name + " " + System.Windows.Automation.AutomationProperties.GetName(c)).ToList();
+            Checks.Is(cut.Count == 0, page + ": nothing is cut off at the edge", cut.Count == 0 ? null : string.Join(", ", cut));
+        }
         static void Names(Window w, string page)
         {
             var silent = new List<string>(); foreach (var c in Find<Control>(w).Where(c => c.IsVisible && c.Focusable && c.IsTabStop && c is ButtonBase or Slider or TextBox && c is not RepeatButton && c is not Thumb)) if (string.IsNullOrWhiteSpace(UIElementAutomationPeer.CreatePeerForElement(c)?.GetName())) silent.Add(c.GetType().Name);
