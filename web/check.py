@@ -53,10 +53,27 @@ for n, p in pages.items():
         if frag and path in pages: need(frag in pages[path].ids, f"{n}: missing target {r}")
 
 # Addresses people already use.
-for i in "apps demo measurements controls monitoring compatibility install security faq releases support tip-start donate no-crypto film".split():
+for i in "apps demo measurements controls monitoring compatibility install security faq releases support tip-start donate no-crypto film overclock".split():
     need(i in pages["index.html"].ids, f"index.html: old link #{i} is gone")
 for i in "apps apps-units apps-protected install compatibility overclock controls gpu-control cpu-control fan-control ai-memory core-20 restore monitoring demo measurements bench-table llm-table security faq releases support".split():
     need(i in pages["guide.html"].ids, f"guide.html: old link #{i} is gone")
+
+# The Overclock film: a wide and a tall version, each with its captions and poster, on both pages. The first film keeps its address.
+def size(path):  # width and height of the picture track of an mp4, or of a WebP
+    b = open(path, "rb").read()
+    if path.endswith(".webp"):
+        if b[12:16] == b"VP8X": return int.from_bytes(b[24:27], "little") + 1, int.from_bytes(b[27:30], "little") + 1
+        if b[12:16] == b"VP8L": n = int.from_bytes(b[21:25], "little"); return (n & 0x3FFF) + 1, (n >> 14 & 0x3FFF) + 1
+        return int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+    return max(((int.from_bytes(b[m.end() + n:m.end() + n + 4], "big") >> 16, int.from_bytes(b[m.end() + n + 4:m.end() + n + 8], "big") >> 16) for m in re.finditer(b"tkhd", b) for n in [88 if b[m.end()] else 76]), default=(0, 0))
+need(os.path.isfile(os.path.join(root, "assets/overclock.mp4")), "the first Overclock film is gone")
+for shape, want in (("16x9", (1920, 1080)), ("9x16", (1080, 1920))):
+    for end in (".mp4", "-poster.webp", ".vtt"):
+        name = f"assets/overclock-mac-{shape}{end}"; path = os.path.join(root, name)
+        if not os.path.isfile(path): need(False, f"film: {name} is missing"); continue
+        if end == ".vtt": need(open(path, encoding="utf-8").read().startswith("WEBVTT"), f"film: {name} has no captions")
+        else: need(size(path) == want, f"film: {name} is {size(path)}, not {want}")
+        for n in ("index.html", "guide.html"): need(end == ".vtt" or "./" + name in open(os.path.join(root, n), encoding="utf-8").read(), f"{n}: doesn't use {name}")
 
 # App budgets came with 2.4.0: both places that explain them say from which version on, because older downloads don't have them.
 for n in ("index.html", "guide.html"):
@@ -97,6 +114,7 @@ total = 0
 for dp, _, fs in os.walk(root):
     for n in fs:
         path = os.path.join(dp, n); total += os.path.getsize(path); rel = os.path.relpath(path, root)
+        need(b"PLACEHOLDER" not in open(path, "rb").read(), f"placeholder: {rel}")
         need(not n.startswith(".") and not n.endswith((".swift", ".patch", ".sh", ".py", ".md", ".mjs")), f"should not be published: {rel}")
         if rel.startswith("donate") or not n.endswith((".html", ".js", ".css", ".json", ".xml", ".txt", ".svg", ".vtt")): continue
         text = open(path, encoding="utf-8").read()

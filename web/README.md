@@ -12,7 +12,9 @@
 | `site/data/benchmarks.json` | The measured results. The tables in both pages must match it; `check.py` compares them |
 | `Resources/donate/wallets.json`, `qr/` | The only source of addresses. The site never contains one itself |
 | `web/film/` | Source of the 24-second film, its poster and the social image |
-| `site/assets/overclock.mp4` | The older 20-second Overclock film with music. Its source isn't in this repository |
+| `site/assets/overclock-mac-*` | The Overclock film, wide (16:9) and tall (9:16), each with poster and captions. `site/assets/js/reel.js` picks the version and loads it on the visitor's click |
+| `site/assets/overclock.mp4` | The first Overclock film, 20 seconds with music. Its source isn't in this repository |
+| `site/assets/img/panel-*.webp` | Parts of the owner's own panel (version 2.4.2, one M4 Max). `panel-overclock` is the main picture and the sheet of glass in the 3D scene: `SHEET` in `timeline.js` |
 
 ## Preview and check
 
@@ -50,7 +52,7 @@ blender --background --factory-startup --python-exit-code 1 --python web/scene/b
 node web/scene/pack.mjs          # quantizes and gzips the model, bundles three.js; --code for the code alone
 web/stage.sh
 node web/scene/look.mjs build/look 1440x900 0 .137 .26 .428 .553 .757 .876 1   # contact sheet of the camera path
-node web/scene/shots.mjs         # still pictures for the first paint, the simple view and failures
+node web/scene/shots.mjs         # still pictures for the first paint, the simple view and failures; `shots.mjs top` draws only that one
 node web/scene/cards.mjs         # path-traced close-ups for the chapter plates, from the same model and cameras
 ```
 

@@ -1,7 +1,10 @@
 import { $, $$, el, day, inline, latestRelease, megabytes, readNotes, recentReleases } from './lib.js';
+import { reel } from './reel.js';
 
 // The tip box lives on the home page. Old links to it are sent there.
 if (['#donate', '#tip-start', '#no-crypto'].includes(location.hash)) location.replace(`./${location.hash}`);
+
+reel($('#oc-film'));
 
 const menu = $('.menu');
 menu.addEventListener('click', (e) => { if (e.target.closest('a')) menu.open = false; });

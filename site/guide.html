@@ -22,12 +22,12 @@
 <meta property="og:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The PerfLimiter menu standing in the open lid of a metal gauge, next to the question: How much speed can you keep?">
+<meta property="og:image:alt" content="The PerfLimiter panel with its red Overclock switch on, standing in front of an open metal gauge, next to the question: How much speed can you keep?">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PerfLimiter user guide for Mac">
 <meta name="twitter:description" content="Setup, controls, test results and troubleshooting for PerfLimiter.">
 <meta name="twitter:image" content="https://openiteration.github.io/PerfLimiter/assets/social.png">
-<meta name="twitter:image:alt" content="The PerfLimiter menu standing in the open lid of a metal gauge, next to the question: How much speed can you keep?">
+<meta name="twitter:image:alt" content="The PerfLimiter panel with its red Overclock switch on, standing in front of an open metal gauge, next to the question: How much speed can you keep?">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -174,7 +174,7 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="oc-title">What Sustained performance changes</h2>
-      <p>It can help your Mac hold its speed during a long job. Up to version 2.4.2 the switch is called Overclock. Clocks and voltage stay under Apple’s control, and short tasks don’t get faster. The app shows the choices available on your Mac before you confirm.</p>
+      <p>It puts your Mac in the fastest state macOS allows and can help it hold its speed during a long job. Up to version 2.4.2 the switch is called Overclock. Clocks and voltage stay under Apple’s control, and short tasks don’t get faster. The app shows the choices available on your Mac before you confirm.</p>
     </div>
     <div class="split">
       <div>
@@ -203,11 +203,27 @@
         <a href="https://github.com/OpenIteration/PerfLimiter/blob/main/docs/overclock.md">Read the test method and limits</a>
       </div>
     </div>
-    <figure class="oc-film">
-      <p class="small muted">This older film says “Overclock”, the switch’s name up to version 2.4.2. It never raised a clock or a voltage.</p>
-      <video controls playsinline preload="none" poster="./assets/film-cover.jpg" width="720" height="1280" aria-label="Overclock film, 20 seconds, with music"><source src="./assets/overclock.mp4" type="video/mp4"></video>
-      <figcaption>A 20-second film about this test, with music. <a href="./assets/overclock.mp4">Open the video file</a>.</figcaption>
+    <div class="oc-film">
+    <figure class="reel" id="oc-film">
+      <picture><source media="(max-width: 700px) and (orientation: portrait)" srcset="./assets/overclock-mac-9x16-poster.webp" width="1080" height="1920"><img src="./assets/overclock-mac-16x9-poster.webp" width="1920" height="1080" loading="lazy" decoding="async" alt=""></picture>
+      <video id="oc-player" controls playsinline preload="none" width="1920" height="1080" aria-label="Overclock, the film" aria-describedby="oc-film-note">
+        <source media="(max-width: 700px) and (orientation: portrait)" src="./assets/overclock-mac-9x16.mp4" type="video/mp4"><source src="./assets/overclock-mac-16x9.mp4" type="video/mp4">
+        <track kind="captions" src="./assets/overclock-mac-16x9.vtt" srclang="en" label="English">
+        <a href="./assets/overclock-mac-16x9.mp4">Open the video file</a>
+      </video>
+      <button class="reel-play" type="button" hidden><i><svg><use href="#i-play"/></svg></i><span>Watch Overclock<small>With sound</small></span></button>
     </figure>
+    <p class="film-error" role="status" hidden>The video couldn’t play here. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a> or read the transcript below.</p>
+    <div class="reel-foot">
+      <p class="hint" id="oc-film-note">An illustrated film with the app’s real panel. Its figures are readings from one Mac, not live ones. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a></p>
+      <details class="transcript"><summary>Read the transcript</summary>
+        <ol>
+          <!-- transcript --><li>PLACEHOLDER</li><!-- /transcript -->
+        </ol>
+      </details>
+    </div>
+    <p class="small muted">The <a href="./assets/overclock.mp4">first film</a>, 20 seconds with music, shows the same test. The switch never raised a clock or a voltage.</p>
+    </div>
   </div>
 </section>
 

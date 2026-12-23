@@ -2,6 +2,7 @@ import { $, $$, el, day, inline, latestRelease, megabytes, readNotes, share } fr
 import { initDemo } from './demo.js';
 import { initApps } from './apps.js';
 import { initSupport } from './support.js';
+import { reel, watch } from './reel.js';
 
 /* Old links: the first version of this site was one long page. Its extra sections live in the guide. */
 const IN_GUIDE = ['gpu-control', 'cpu-control', 'fan-control', 'restore', 'sleep', 'bench-table', 'llm-table', 'core-20', 'ai-h'];
@@ -54,12 +55,9 @@ player.addEventListener('play', () => { big.hidden = true; player.controls = tru
 const broken = () => { player.controls = true; big.hidden = true; $('#film-error').hidden = false; };
 player.addEventListener('error', broken);
 $('source', player).addEventListener('error', broken);
-const films = [player, $('#oc-player')];
-const away = new IntersectionObserver((list) => { for (const { target: v, isIntersecting } of list) if (!isIntersecting && !v.paused && document.pictureInPictureElement !== v) v.pause(); });
-for (const v of films) {
-  away.observe(v);
-  v.addEventListener('play', () => films.forEach((o) => { if (o !== v) o.pause(); }));
-}
+watch(player);
+const playOverclock = reel($('#oc-film'));
+$$('[data-watch]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('#oc-film').scrollIntoView({ block: 'center' }); playOverclock(); }));
 
 /* ---- menu, enlarged screenshots, sharing ---- */
 const menu = $('.menu');
