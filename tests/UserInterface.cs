@@ -16,7 +16,7 @@ namespace PerfLimiter
             using(var form = new Dashboard(signal))
             try {
                 form.Show();
-                for(int i=0;i<5;i++) { Application.DoEvents();Thread.Sleep(220);form.Sample(); }
+                for(int i=0;i<60;i++) { Application.DoEvents();Thread.Sleep(130);form.Sample(); }
                 if (!form.Visible || form.Text!="PerfLimiter for Windows") throw new Exception("Dashboard did not open.");
                 Control panel=form.Controls[0];
                 using(var shot=new Bitmap(panel.Width,panel.Height)) {

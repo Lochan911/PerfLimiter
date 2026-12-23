@@ -53,7 +53,7 @@ namespace PerfLimiter
                 long time, end, k, u;
                 bool critical;
                 SafeFileHandle token;
-                if (!GetProcessTimes(h,out time,out end,out k,out u) || time != Born || end != 0)
+                if (!GetProcessTimes(h,out time,out end,out k,out u) || time != Born)
                     throw new InvalidOperationException("The app changed. Refresh the list and select it again.");
                 if (!IsProcessCritical(h,out critical) || critical || !OpenProcessToken(h,8,out token))
                     throw new InvalidOperationException("This app is protected.");

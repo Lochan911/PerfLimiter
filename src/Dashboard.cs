@@ -51,6 +51,17 @@ namespace PerfLimiter
         }
     }
 
+    internal sealed class ActionControl : Button
+    {
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled) { base.OnPaint(e); return; }
+            e.Graphics.Clear(Dashboard.Sheet);
+            TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Dashboard.Muted,
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+        }
+    }
+
     internal sealed class Dashboard : Form
     {
         internal static readonly Color Sheet=Color.FromArgb(35,40,48), Muted=Color.FromArgb(185,195,204);
@@ -113,17 +124,19 @@ namespace PerfLimiter
             budget.AccessibleName="Percentage of available CPU";budget.BackColor=BackColor;
             budget.ValueChanged+=delegate { rate.Text=budget.Value+"%"; Buttons(); };
             Add(budget,14,355,492,28,canvas);
-            LabelAt("The cap covers this process and new children that join its group.\nA lower limit can slow work. Existing sibling processes are unaffected.",22,384,476,47,9.6f,false,Muted);
+            LabelAt("The cap covers the selected process and new children that join it.\nLower limits can slow work. Other existing processes stay unchanged.",22,384,476,47,9.6f,false,Muted);
             apply=ActionButton("Apply CPU limit",22,440,232,41,true,delegate { ApplyLimit(); });
             release=ActionButton("Release limit",266,440,232,41,false,delegate { Free(); });
-            alert.Text="Alert when this process uses";alert.AutoSize=false;alert.ForeColor=Paper;
-            Add(alert,22,495,255,32,canvas);
+            alert.AccessibleName="Memory alert";alert.AutoSize=false;alert.ForeColor=Paper;
+            Add(alert,22,495,21,32,canvas);
+            var alertName=LabelAt("Memory alert at",46,495,232,32,10,false,Muted);
+            alertName.Click+=delegate { if(alert.Enabled) alert.Checked=!alert.Checked; };
             threshold.Minimum=64; threshold.Maximum=1048576; threshold.Increment=256; threshold.Value=4096;
             threshold.AccessibleName="Working set alert in megabytes"; threshold.BackColor=Sheet;threshold.ForeColor=Paper;
             threshold.BorderStyle=BorderStyle.FixedSingle;threshold.ThousandsSeparator=true;threshold.TextAlign=HorizontalAlignment.Right;
             Add(threshold,299,499,125,30,canvas);
             LabelAt("MB",436,495,62,32,10,false,Muted);
-            alert.CheckedChanged+=delegate { above=false; threshold.Enabled=alert.Checked; };
+            alert.CheckedChanged+=delegate { above=false; };
             threshold.ValueChanged+=delegate { above=false; };
             Rule(540);
             status=LabelAt("Minimize to tray. Close to release and quit.",22,548,476,48,9.75f,false,Muted);
@@ -166,7 +179,7 @@ namespace PerfLimiter
         void Rule(int y) { Add(new Panel {BackColor=Color.FromArgb(50,57,65)},22,y,476,1,canvas); }
         Button ActionButton(string name,int x,int y,int w,int h,bool bright,EventHandler handler)
         {
-            var b=new Button {Text=name,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,BackColor=bright ? Amber : Sheet,
+            var b=new ActionControl {Text=name,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,BackColor=bright ? Amber : Sheet,
                 ForeColor=bright ? BackColor : Paper,Font=new Font("Segoe UI Semibold",10f)};
             b.FlatAppearance.BorderSize=0;
             Add(b,x,y,w,h,canvas); b.Click+=handler;return b;
@@ -185,10 +198,10 @@ namespace PerfLimiter
             release.Enabled=trayRelease.Enabled=active;
             apps.Enabled=refresh.Enabled=!active;
             budget.Enabled=alert.Enabled=current!=null;
-            threshold.Enabled=alert.Checked && current!=null;
+            threshold.Enabled=true;
             apply.Enabled=current!=null && budget.Value!=limit.Percent;
             apply.Text=active ? "Update CPU limit" : "Apply CPU limit";
-            apply.BackColor=apply.Enabled ? Amber : Color.FromArgb(119,105,78);
+            apply.BackColor=Amber;
             state.Text=active ? "CPU capped at "+limit.Percent+"%" : "Monitoring";
             state.ForeColor=active ? Amber : Aqua;
         }
@@ -198,7 +211,7 @@ namespace PerfLimiter
             var list=new List<DesktopApp>();
             foreach (Process p in Process.GetProcesses()) using(p) {
                 try {
-                    if (p.MainWindowHandle!=IntPtr.Zero && p.MainWindowTitle.Length!=0) list.Add(new DesktopApp(p));
+                    if (p.MainWindowHandle!=IntPtr.Zero) list.Add(new DesktopApp(p));
                 } catch (Exception) { /* The process may have exited or be protected. */ }
             }
             list.Sort((a,b)=>String.Compare(a.ToString(),b.ToString(),StringComparison.OrdinalIgnoreCase));
