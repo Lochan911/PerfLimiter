@@ -19,3 +19,13 @@ jobs:
       - name: Compile and test
         shell: powershell
         run: ./check.ps1
+      - name: Save portable package and Windows screenshot
+        uses: actions/upload-artifact@v6
+        with:
+          name: PerfLimiter-Windows-x64
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            out/*.zip
+            out/*.sha256
+            out/dashboard.png

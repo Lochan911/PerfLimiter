@@ -19,6 +19,7 @@ namespace PerfLimiter
             if (args.Length == 1 && args[0]=="--busy") return Integration.Work();
             if (args.Length == 2 && args[0]=="--owner") return Integration.Own(args[1]);
             Integration.Run();
+            UserInterface.Run();
             Console.WriteLine(Environment.OSVersion + " / " + Environment.ProcessorCount + " logical CPUs");
             using (Process self = Process.GetCurrentProcess())
             using (Process child = Process.Start(new ProcessStartInfo(self.MainModule.FileName, "--worker") { UseShellExecute=false }))
