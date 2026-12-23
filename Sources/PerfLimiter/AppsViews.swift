@@ -453,7 +453,7 @@ struct AppInspector: View {
                 if m?.before != nil, !apps.isDirty { Button("Undo") { apps.undo(item.id) } }
                 Spacer()
                 if apps.isDirty { Button("Cancel") { apps.cancelEdit() } }
-                Button("Apply to \(item.name)", action: applyIfPossible).keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!canApply)
+                Button("Apply to \(item.name)", action: applyIfPossible).keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Palette.accent).disabled(!canApply)
             }
         }.padding(12)
     }

@@ -244,7 +244,7 @@ struct CheckTab: View {
                     }
                     Spacer()
                     if check.running { ProgressView().controlSize(.small); Button("Stop") { check.stop() } }
-                    else { Button(check.finishedAt == nil ? "Check now" : "Check again") { check.copied = false; Task { await check.run(model) } }.buttonStyle(.borderedProminent) }
+                    else { Button(check.finishedAt == nil ? "Check now" : "Check again") { check.copied = false; Task { await check.run(model) } }.buttonStyle(.borderedProminent).tint(Palette.accent) }
                 }
                 Text("About one minute. Every control is switched on for a moment and its effect is measured: the GPU and CPU work hard, the fans get louder and the screen gets brighter. Then everything goes back to how it was. Save your work and stop heavy jobs first; busy apps are slowed for a few seconds.")
                     .font(.caption).foregroundStyle(.secondary)

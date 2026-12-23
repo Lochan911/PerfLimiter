@@ -5,7 +5,7 @@ let img = NSImage(size: NSSize(width: size, height: size))
 img.lockFocus()
 let rect = NSRect(x: 100, y: 100, width: 824, height: 824)
 let path = NSBezierPath(roundedRect: rect, xRadius: 185, yRadius: 185)
-NSGradient(colors: [NSColor(red: 0.16, green: 0.42, blue: 0.98, alpha: 1), NSColor(red: 0.62, green: 0.28, blue: 0.95, alpha: 1)])!
+NSGradient(colors: [NSColor(red: 0.09, green: 0.50, blue: 0.53, alpha: 1), NSColor(red: 0.04, green: 0.24, blue: 0.26, alpha: 1)])!
     .draw(in: path, angle: -45)
 // gauge arc
 let c = NSPoint(x: 512, y: 470)
@@ -14,7 +14,7 @@ track.lineWidth = 64; track.lineCapStyle = .round
 NSColor.white.withAlphaComponent(0.25).setStroke(); track.stroke()
 let fill = NSBezierPath(); fill.appendArc(withCenter: c, radius: 270, startAngle: 200, endAngle: 95, clockwise: true)
 fill.lineWidth = 64; fill.lineCapStyle = .round
-NSColor(red: 1, green: 0.7, blue: 0.2, alpha: 1).setStroke(); fill.stroke()
+NSColor(red: 0.91, green: 0.56, blue: 0.33, alpha: 1).setStroke(); fill.stroke()
 // needle
 let needle = NSBezierPath(); needle.move(to: c)
 let a = 125.0 * Double.pi / 180

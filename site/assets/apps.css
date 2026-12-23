@@ -1,5 +1,5 @@
 /* "Manage one app". Warm paper on graphite: a list, one narrow track per app, and a steel stop that only the chosen app moves. */
-.apps { --bg: #252624; --dim: #b1b0aa; background: var(--bg); padding-block: clamp(64px, 7vw, 112px); }
+.apps { --bg: #12343a; --dim: #abc0bc; background: var(--bg); padding-block: clamp(64px, 7vw, 112px); }
 .apps-head { display: grid; grid-template-columns: 7fr 5fr; gap: 20px 5vw; align-items: end; margin-bottom: clamp(26px, 3vw, 44px); }
 .apps-head h2 { font-size: clamp(2rem, 3.7vw, 3.5rem); max-width: 13em; }
 .since { display: inline-block; margin-bottom: 16px; padding: 5px 12px; border: 1px solid var(--warm); border-radius: 999px; color: var(--warm); font: 500 14px/1.4 var(--mono); letter-spacing: -.01em; }
@@ -39,9 +39,9 @@
 .lane.thin .use { top: 1.5px; height: 2px; width: min(100%, var(--mem, 0%)); }
 .stop { position: absolute; top: -5px; left: var(--stop, 100%); width: 10px; height: 24px; margin-left: -5px; border-radius: 2px; background: linear-gradient(90deg, #6d6c66, #d9d7cf 28%, #f7f5ef 46%, #a9a79f 72%, #64635d); box-shadow: 0 2px 4px #16171666; transition: left .32s var(--ease); }
 .stop::after { content: ""; position: absolute; left: 4px; top: 3px; bottom: 3px; width: 2px; background: #8f8d86; }
-.has-budget .stop::after { background: #a86c20; }
+.has-budget .stop::after { background: #b5602b; }
 .parked .stop { margin-left: 9px; opacity: .8; }
-.flag { position: absolute; top: -5px; left: var(--flag, 100%); width: 12px; height: 15px; margin-left: -6px; border-radius: 2px; background: #a86c2059; box-shadow: inset 0 0 0 1px #a86c20; opacity: 0; transition: left .32s var(--ease), opacity .2s; }
+.flag { position: absolute; top: -5px; left: var(--flag, 100%); width: 12px; height: 15px; margin-left: -6px; border-radius: 2px; background: #b5602b59; box-shadow: inset 0 0 0 1px #b5602b; opacity: 0; transition: left .32s var(--ease), opacity .2s; }
 .flagged .flag { opacity: 1; }
 .above .lane.thin .use { background: #a4281a; }
 
@@ -60,7 +60,7 @@
 .ex-charts svg * { vector-effect: non-scaling-stroke; }
 .ex-charts polyline { stroke: #43443f; stroke-width: 1.8; }
 .target { stroke: var(--mark); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.glass { stroke: #a86c2059; stroke-width: 7; stroke-linecap: butt; }
+.glass { stroke: #b5602b59; stroke-width: 7; stroke-linecap: butt; }
 .when { stroke: var(--edge); stroke-width: 1; }
 .ex-axis { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 13px; color: var(--dim); }
 .ex-note { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -14px #000a; font-size: 14.5px; line-height: 1.4; }
@@ -70,7 +70,7 @@
 #ex-form { margin-top: 14px; }
 .ex-set { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .ex-check { display: flex; align-items: center; gap: 9px; min-height: 44px; min-width: 134px; font-weight: 600; font-size: 16px; cursor: pointer; }
-.ex-check input { width: 20px; height: 20px; accent-color: #161716; }
+.ex-check input { width: 20px; height: 20px; accent-color: #0f5c63; }
 .ex-set input[type=text] { width: 84px; min-height: 44px; padding: 6px 12px; text-align: right; font-variant-numeric: tabular-nums; border: 1px solid var(--edge); border-radius: 9px; background: var(--raise); }
 .ex-set input[aria-invalid=true] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
 .ex-set :disabled { opacity: .5; } .ex-units:has(:disabled) { opacity: .5; }
