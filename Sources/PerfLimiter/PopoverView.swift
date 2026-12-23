@@ -18,11 +18,11 @@ struct PopoverView: View {
             }
         }
         .background(GeometryReader { g in Color.clear.onAppear { model.panelDrawn = g.size }.onChange(of: g.size) { _, s in model.panelDrawn = s } })
-        .background(PanelFit())
+        .background(PanelFit { r in if abs(model.panelRoom - r) > 0.5 { model.panelRoom = r } })
         .background(WindowVisibilityReader { v in if model.panelVisible != v { model.panelVisible = v } })
     }
 
-    private var room: CGFloat { (NSScreen.main?.visibleFrame.height ?? 900) - 12 }
+    private var room: CGFloat { model.panelRoom }
 
     /// The height isn't published, because it changes with every step of an animation. Only when the
     /// panel must start or stop scrolling is it drawn again at once, not with the next reading.
@@ -45,7 +45,7 @@ struct PopoverView: View {
             header
             AppsSection(apps: model.apps)
             Divider()
-            if !model.helperInstalled || model.helperOutdated {
+            if !model.helperInstalled || model.helperOutdated && !(model.helperUpdateLater && model.helperAccess.canWait) {
                 installCard.transition(.move(edge: .top).combined(with: .opacity))
             }
             if let t = model.reminderText { ReminderBanner(text: t) }
@@ -129,6 +129,7 @@ struct PopoverView: View {
                 HStack {
                     Button(model.helperOutdated ? "Update Helper…" : "Install Helper…") { model.installHelper() }
                         .controlSize(.small).buttonStyle(.borderedProminent).disabled(model.installing)
+                    if model.helperAccess.canWait { Button("Not now") { model.helperUpdateLater = true }.controlSize(.small).disabled(model.installing) }
                     if model.installing { ProgressView().controlSize(.small) }
                     Text(model.installMessage).font(.system(size: 10)).foregroundStyle(.secondary)
                 }
