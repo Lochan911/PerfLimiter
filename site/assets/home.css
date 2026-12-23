@@ -191,11 +191,12 @@ pre { overflow-x: auto; margin-block: 12px !important; padding: 14px 16px; backg
 .transcript b { color: var(--text); margin-right: 6px; font: 500 15px/1.5 var(--mono); letter-spacing: -.03em; }
 
 /* a film with its own poster: reel.js */
-.reel { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px; background: #000; aspect-ratio: 16 / 9; max-width: calc((100svh - 84px) * 16 / 9); margin-inline: auto; }   /* never taller than the window */
+.reel { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px; background: #000; aspect-ratio: 16 / 9; max-width: calc((100svh - 140px) * 16 / 9); margin-inline: auto; }   /* never taller than the window */
 .reel picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .reel video { position: absolute; inset: 0; width: 100%; height: 100%; }   /* clear until it plays, so the picture shows through */
 .reel.on video { background: #000; }
 .reel-play { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 18px; padding: clamp(18px, 3vw, 44px); border: 0; background: linear-gradient(#0000 50%, #0d0e0e 86%); color: #f4f2ec; text-align: left; font-weight: 600; font-size: clamp(20px, 1.9vw, 27px); line-height: 1.2; letter-spacing: -.02em; }
+.reel-warn { scroll-margin-top: 6px; margin-bottom: 12px; font-size: 16px; line-height: 1.45; color: var(--text); }
 .reel-play[hidden] { display: none; }
 .reel-play i { flex: none; display: grid; place-items: center; width: clamp(64px, 7vw, 100px); height: clamp(64px, 7vw, 100px); border-radius: 50%; background: var(--go, #f4f2ec); color: var(--on-go, #0d0e0e); transition: transform .2s var(--ease); }
 .reel-play:hover i { transform: scale(1.06); }
@@ -206,7 +207,7 @@ pre { overflow-x: auto; margin-block: 12px !important; padding: 14px 16px; backg
 .reel-foot { display: grid; grid-template-columns: 5fr 7fr; gap: 8px 5vw; align-items: start; margin-top: 16px; }
 .reel-foot .hint { color: var(--soft); font-size: 15.5px; }
 .reel-foot .transcript { margin-top: 0; border-top: 0; } .reel-foot .transcript summary { padding-top: 0; font-size: 16px; }
-@media (max-width: 700px) and (orientation: portrait) { .reel { aspect-ratio: 9 / 16; max-width: calc((100svh - 84px) * 9 / 16); } }
+@media (max-width: 700px) and (orientation: portrait) { .reel { aspect-ratio: 9 / 16; max-width: calc((100svh - 140px) * 9 / 16); } }
 @media (max-width: 940px) { .reel-foot { grid-template-columns: minmax(0, 1fr); } }
 
 /* Overclock, called Sustained performance since 2.5.0 */

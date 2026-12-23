@@ -1,0 +1,17 @@
+PerfLimiter for Mac: Overclock
+Film without speech, 21.6 seconds. This is what you see and read.
+
+A dark room. A tall sheet of glass stands between two still metal fans. Words: "One switch."
+The camera flies to the glass. Only the word "Overclock" and its switch are lit. The switch clicks to the right and turns red. The whole panel lights up and reads: "High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz."
+Red light runs along copper lines in the floor to the fans. They spin up. Words: "Fans at max. Held at 5,814 RPM."
+A drawn chip lights up, first 16 blue fields for its CPU cores, then 40 violet fields for its GPU cores. Words: "CPU 4.51 of 4.51 GHz", "GPU 97% at 1.58 GHz". Small: "As shown in the panel. PerfLimiter 2.4.2, MacBook Pro, M4 Max."
+The panel stands lit between two spinning fans, dust streams past. Words: "The fastest state macOS allows. Fans at max. High Power Mode on." Small: "PerfLimiter asks first."
+Then: "60 °C instead of 71 to 72. One M4 Max, one four-minute test, fans at full speed. Apple sets the top clock."
+End: "PerfLimiter. Free and open source. openiteration.github.io/PerfLimiter. The switch is called Sustained performance since version 2.5.0."
+
+Good to know
+- The panel comes from a real screenshot of PerfLimiter 2.4.2. For the close-ups its words were set again more sharply, with the same wording and numbers. The rows with the owner's apps were left out. The lighting is staged, and the switch on the glass is a model.
+- The film goes straight from the click to "on". In the app a warning opens first, and nothing changes before you confirm it.
+- The numbers are one reading at one moment, not live values. The room, the fans and the chip are drawn. They show no real Mac, and the speed of the fans in the picture is not to scale.
+- PerfLimiter does not raise Apple's top clocks and does not lock them. macOS and the chip decide the clock. The switch asks macOS for High Power Mode where the Mac has it and can hold the fans at full speed.
+- Measured on one MacBook Pro with M4 Max, on the power adapter, synthetic full load, four minutes: 60 °C with the switch on and fans at full speed, 71 and 72 °C without. The GPU did about 2 percent more work, the CPU was no faster. Another Mac or other work can give another result.

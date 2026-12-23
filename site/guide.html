@@ -204,14 +204,15 @@
       </div>
     </div>
     <div class="oc-film">
+    <p class="reel-warn" id="oc-film-warn"><strong>Before you watch:</strong> the film has fast moving red light. It never starts by itself.</p>
     <figure class="reel" id="oc-film">
       <picture><source media="(max-width: 700px) and (orientation: portrait)" srcset="./assets/overclock-mac-9x16-poster.webp" width="720" height="1280"><img src="./assets/overclock-mac-16x9-poster.webp" width="1280" height="720" loading="lazy" decoding="async" alt=""></picture>
-      <video id="oc-player" controls playsinline preload="none" width="1920" height="1080" aria-label="Overclock, the film" aria-describedby="oc-film-note">
+      <video id="oc-player" controls playsinline preload="none" width="1920" height="1080" aria-label="Overclock, the film" aria-describedby="oc-film-warn oc-film-note">
         <source media="(max-width: 700px) and (orientation: portrait)" src="./assets/overclock-mac-9x16.mp4" type="video/mp4"><source src="./assets/overclock-mac-16x9.mp4" type="video/mp4">
         <track kind="captions" src="./assets/overclock-mac-16x9.vtt" srclang="en" label="English">
         <a href="./assets/overclock-mac-16x9.mp4">Open the video file</a>
       </video>
-      <button class="reel-play" type="button" hidden><i><svg><use href="#i-play"/></svg></i><span>Watch Overclock<small>22 seconds, with sound</small></span></button>
+      <button class="reel-play" type="button" aria-describedby="oc-film-warn" hidden><i><svg><use href="#i-play"/></svg></i><span>Watch Overclock<small>22 seconds, with sound</small></span></button>
     </figure>
     <p class="film-error" role="status" hidden>The video couldn’t play here. <a href="./assets/overclock-mac-16x9.mp4" data-file>Open the video file</a> or read the transcript below.</p>
     <div class="reel-foot">

@@ -11,7 +11,7 @@
 | `site/guide.html`, `assets/guide.css`, `assets/js/guide.js` | User guide |
 | `site/data/benchmarks.json` | The measured results. The tables in both pages must match it; `check.py` compares them |
 | `Resources/donate/wallets.json`, `qr/` | The only source of addresses. The site never contains one itself |
-| `web/film/` | Source of the 24-second film, its poster and the social image |
+| `web/film/` | Source of the 24-second film, its poster and the social image, and of the Overclock film (`overclock/`) |
 | `site/assets/overclock-mac-*` | The Overclock film, wide (16:9) and tall (9:16), each with poster and captions. `site/assets/js/reel.js` picks the version and loads it on the visitor's click |
 | `site/assets/overclock.mp4` | The first Overclock film, 20 seconds with music. Its source isn't in this repository |
 | `site/assets/img/panel-*.webp` | Parts of the owner's own panel (version 2.4.2, one M4 Max). `panel-overclock` is the main picture and the sheet of glass in the 3D scene: `SHEET` in `timeline.js` |
@@ -78,6 +78,19 @@ node web/film/render.mjs --animatic  # quick half-size version in build/film35
 node web/film/render.mjs --stills    # 15 checking frames in build/film35/stills
 node web/film/render.mjs --social    # social.png; draws the website's 3D model
 ```
+
+### The Overclock film
+
+`web/film/overclock/` holds the source of the Overclock film (21.6 s, 16:9 and 9:16) and of the film about the Gaming profile on the site of PerfLimiter for Windows, which has its own repository. Only the scripts are shared; no code of either app is in them.
+
+- `textures.py` takes a real screenshot of the panel (version 2.4.2, one M4 Max) and sets its own words again more sharply. It stops if a word doesn't match the screenshot. The screenshot isn't in this repository. `enlarge.py` enlarges the Windows app's own test picture.
+- `scene.py` is the Blender scene, rendered in pieces by `render.sh`. `gpu.sh` lets only one render run at a time.
+- `sound.py` computes the sound. `edit.py` adds the words and writes MP4, poster, captions and transcript; their text is in `text/`.
+- `check.py film.mp4` measures flashes (WCAG 2.3.1). Run it after every change of the film.
+
+Copy the results to `site/assets/overclock-mac-*`. After a change, also update the transcript and the note about the film in `index.html` and `guide.html`. The page says before the film that it has fast moving red light, and every link to it ends at the play button.
+
+### The 24-second film
 
 The film lives in `web/film/the-35w-test/` and uses nothing from the tour. `scene.py` is its own Blender scene, `edit.html` draws the frame for any time `t`, `sound.py` computes the sound and `make.mjs` joins them. It needs Blender 5.3.1, FFmpeg with libx264, Python 3 and Chrome. A graphics chip only makes it faster. Strip lengths and figures come from `benchmarks.json`. After a change, also update `perflimiter-demo.vtt` and the transcript in `index.html`.
 

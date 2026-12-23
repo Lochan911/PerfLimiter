@@ -56,8 +56,9 @@ const broken = () => { player.controls = true; big.hidden = true; $('#film-error
 player.addEventListener('error', broken);
 $('source', player).addEventListener('error', broken);
 watch(player);
-const playOverclock = reel($('#oc-film'));
-$$('[data-watch]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('#oc-film').scrollIntoView({ block: 'center' }); playOverclock(); }));
+reel($('#oc-film'));
+// The way to the Overclock film ends at its play button, so that the note about its light is read first.
+$$('[data-watch]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('#oc-film-warn').scrollIntoView({ block: 'start' }); const b = $('#oc-film .reel-play'); (b.hidden ? $('#oc-player') : b).focus({ preventScroll: true }); }));
 
 /* ---- menu, enlarged screenshots, sharing ---- */
 const menu = $('.menu');
