@@ -307,16 +307,36 @@ namespace PerfLimiter
         }
 
         // ---- does it work here? A short load on every core, with the setting and without it.
-        internal sealed class Effect { internal double SpeedWith, SpeedWithout, MhzWith = double.NaN, MhzWithout = double.NaN; internal double Change => 100 * (1 - SpeedWith / SpeedWithout); internal bool Clear => Math.Abs(Change) >= 5; }
-        internal Effect TryOut(int ms = 1500)
+        internal sealed class Effect
+        {
+            internal readonly List<(double Speed, double Mhz)> With = new(), Without = new();
+            internal double MhzWith => With.Average(x => x.Mhz); internal double MhzWithout => Without.Average(x => x.Mhz);
+            internal double Change => 100 * (1 - With.Average(x => x.Speed) / Without.Average(x => x.Speed));
+            /// Only a difference well above the difference between equal runs counts, and only if the processor really ran at another speed.
+            internal bool Clear
+            {
+                get
+                {
+                    double Spread(List<(double Speed, double Mhz)> l) => 100 * (l.Max(x => x.Speed) / l.Min(x => x.Speed) - 1);
+                    return Math.Abs(Change) >= 5 && Math.Abs(Change) > 2 * Math.Max(Spread(With), Spread(Without)) && !(Math.Abs(MhzWith / MhzWithout - 1) < .02);
+                }
+            }
+        }
+        internal Effect TryOut(int ms = 1200)
         {
             lock (gate)
             {
                 var wants = Profile.Wants(); if (wants.Count == 0) return null;
-                var a = Load(ms); PowerPlan.Restore(); Effect e;
-                try { Thread.Sleep(300); var b = Load(ms); e = new Effect { SpeedWith = a.Speed, MhzWith = a.Mhz, SpeedWithout = b.Speed, MhzWithout = b.Mhz }; }
+                var e = new Effect();
+                try
+                {
+                    for (int i = 0; i < 2; i++)
+                    {
+                        if (i > 0) { PowerPlan.Set(wants); Thread.Sleep(300); }
+                        e.With.Add(Load(ms)); PowerPlan.Restore(); Thread.Sleep(300); e.Without.Add(Load(ms));
+                    }
+                }
                 finally { Guard.Protect(); PowerPlan.Set(wants); }
-                Thread.Sleep(300); var c = Load(ms); e.SpeedWith = (a.Speed + c.Speed) / 2; e.MhzWith = (a.Mhz + c.Mhz) / 2;
                 return e;
             }
         }

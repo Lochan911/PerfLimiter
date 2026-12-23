@@ -49,7 +49,7 @@ namespace PerfLimiter.Tests
             }
             // What the buttons do
             d.Invoke(() => { s.SetTheme("dark"); w.Go("apps"); }); Thread.Sleep(1300); d.Invoke(() => { var l = Find<ListBox>(w).First(); l.SelectedItem = l.Items.OfType<AppRow>().First(r => r.Path.Equals(app, StringComparison.OrdinalIgnoreCase)); }); Thread.Sleep(300);
-            d.Invoke(() => { Find<Slider>(w).First().Value = 10; Click(w, "Limit CPU"); }); Checks.Is(Checks.Until(() => s.Engine.RuleFor(app) is { Percent: 10, Covered: > 0 }), "Limit CPU limits the chosen app"); Thread.Sleep(1500); Shoot(w, d, "dark-apps-limited");
+            d.Invoke(() => { Find<Slider>(w).First().Value = 10; Click(w, "Limit CPU"); }); Checks.Is(Checks.Until(() => s.Engine.RuleFor(app) is { Percent: 10, Covered: > 0 }), "Limit CPU limits the chosen app"); Thread.Sleep(5000); Shoot(w, d, "dark-apps-limited");
             d.Invoke(() => w.Go("performance")); Thread.Sleep(500); d.Invoke(() => Find<RadioButton>(w).First(r => r.GroupName == "profile" && System.Windows.Automation.AutomationProperties.GetName(r).StartsWith("Quiet")).IsChecked = true); bool plan = PowerPlan.Read(PowerPlan.Active(), PowerPlan.Boost, true) != null; if (plan) Checks.Is(Checks.Until(() => PowerPlan.Changed && s.Engine.Profile.Id == "quiet"), "choosing Quiet changes the Windows plan"); Thread.Sleep(1500); Shoot(w, d, "dark-performance-quiet");
             d.Invoke(() => w.Go("overview")); Thread.Sleep(1800); Shoot(w, d, "dark-overview-changed"); var area = System.Windows.Forms.Screen.PrimaryScreen.Bounds; Ui.Panel panel = null; d.Invoke(() => { w.Topmost = false; w.WindowState = WindowState.Minimized; panel = s.ShowPanel(new System.Drawing.Point(area.Right - 60, area.Bottom - 10)); }); Thread.Sleep(2500);
             if (d.Invoke(() => panel.IsVisible)) { Shoot(panel, d, "dark-panel"); d.Invoke(() => { var wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea; var b = Bounds(panel); Checks.Is(b.L >= wa.Left && b.R <= wa.Right && b.T >= wa.Top && b.B <= wa.Bottom, "tray panel is fully on the screen", $"{b.L},{b.T},{b.R},{b.B}"); panel.Close(); }); } else Checks.Info("tray panel lost the focus before the picture");
@@ -63,12 +63,21 @@ namespace PerfLimiter.Tests
             d.Invoke(() => w.Close()); Checks.Is(Checks.Until(() => d.Invoke(() => !s.App.Windows.OfType<MainWindow>().Any())) && !s.Engine.Visible, "closing the window leaves it in the tray"); wake.Set(); Checks.Is(Checks.Until(() => d.Invoke(() => s.App.Windows.OfType<MainWindow>().Any(x => x.IsVisible))), "a second start brings the window back"); Thread.Sleep(400);
         }
         static Box Bounds(Window w) { DwmGetWindowAttribute(new WindowInteropHelper(w).Handle, 9, out var b, 16); return b; }
+        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(System.Drawing.Point p);
+        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint what);
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        static bool OnTop(Window w, System.Windows.Threading.Dispatcher d, IntPtr h)
+        {
+            var b = d.Invoke(() => Bounds(w)); int x = b.R - b.L, y = b.B - b.T; if (w is MainWindow && GetForegroundWindow() != h) return false;
+            for (int i = 1; i < 10; i++) for (int j = 1; j < 10; j++) if (GetAncestor(WindowFromPoint(new System.Drawing.Point(b.L + x * i / 10, b.T + y * j / 10)), 2) != h) return false;
+            return true;
+        }
         // Something of Windows may lie over the app, such as an open Start menu. Such a picture would prove nothing.
         static void InFront(Window w, System.Windows.Threading.Dispatcher d, string name)
         {
             IntPtr h = d.Invoke(() => new WindowInteropHelper(w).Handle); for (int i = 0; i < 6; i++)
             {
-                if (GetForegroundWindow() == h) { if (i > 0) Thread.Sleep(500); return; }
+                if (OnTop(w, d, h)) { if (i > 0) Thread.Sleep(500); return; }
                 if (i % 2 == 0 && w is MainWindow) { keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); Thread.Sleep(500); }
                 d.Invoke(() => { w.Activate(); SetForegroundWindow(h); }); Thread.Sleep(300);
             }
@@ -76,7 +85,7 @@ namespace PerfLimiter.Tests
         }
         static void Shoot(Window w, System.Windows.Threading.Dispatcher d, string name)
         {
-            var b = d.Invoke(() => { w.UpdateLayout(); return Bounds(w); }); InFront(w, d, name); Thread.Sleep(150); int x = b.R - b.L, y = b.B - b.T; if (x < 50 || y < 50) { Checks.Is(false, "picture " + name); return; }
+            var b = d.Invoke(() => { w.UpdateLayout(); return Bounds(w); }); SetCursorPos(b.L + 3, b.B - 3); InFront(w, d, name); Thread.Sleep(150); int x = b.R - b.L, y = b.B - b.T; if (x < 50 || y < 50) { Checks.Is(false, "picture " + name); return; }
             using var p = new Bitmap(x, y); using (var g = Graphics.FromImage(p)) try { g.CopyFromScreen(b.L, b.T, 0, 0, p.Size); } catch (System.ComponentModel.Win32Exception) { Checks.Info("no desktop to photograph"); return; }
             p.Save(Path.Combine(Out, name + ".png"), ImageFormat.Png); var colors = new HashSet<int>(); for (int i = 0; i < x; i += 9) for (int j = 0; j < y; j += 9) colors.Add(p.GetPixel(i, j).ToArgb()); if (colors.Count < 12) Checks.Is(false, "picture " + name + " is empty", colors.Count);
         }

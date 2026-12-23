@@ -22,7 +22,7 @@ namespace PerfLimiter
             if (!Regex.IsMatch(pipe, "^PerfLimiter-[0-9a-f]{32}$")) return 2;
             using var nv = Nvml.Open();
             using var p = new NamedPipeClientStream(".", pipe, PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification);
-            try { p.Connect(8000); } catch (TimeoutException) { return 1; } catch (IOException) { return 1; }
+            try { p.Connect(8000); } catch (Exception e) when (e is TimeoutException or IOException or UnauthorizedAccessException) { return 1; }
             using var r = new StreamReader(p); using var w = new StreamWriter(p) { AutoFlush = true };
             return Serve(r, w, nv);
         }

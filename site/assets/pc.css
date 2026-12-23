@@ -46,13 +46,13 @@
 .pc-foot nav { display:flex; flex-wrap:wrap; gap:.8rem 1.5rem; }
 .pc-foot .motion-row { width:100%; color:var(--soft); font-size:.94rem; }
 #download:target { scroll-margin-top:0; }
-.popover { width:min(420px,100vw - 40px,(100svh - 155px)*.855); }
+.popover { width:min(336px,100vw - 40px,(100svh - 155px)*.555); }
 .popover img { display:block; height:auto; }
 .desktop .menubar { position:absolute; left:0; right:0; bottom:0; height:48px; }
 .desktop .popover { top:auto; bottom:64px; }
 .desktop .desk-copy { min-height:calc(100svh - 110px); padding-bottom:40px; }
 .live .desktop .menubar { bottom:70px; }
-.live .desktop .popover { bottom:130px; width:min(420px,100vw - 40px,(100svh - 210px)*.855); }
+.live .desktop .popover { bottom:130px; width:min(336px,100vw - 40px,(100svh - 210px)*.555); }
 .live .popover { transform-origin:calc(100% - 78px) 100%; }
 @media(max-width:1150px) { .hero .actions { gap:8px 16px; } .hero .actions .btn-lg { font-size:1rem; padding-inline:18px; } }
 @media(max-width:940px),(max-aspect-ratio:9/10) {
@@ -74,7 +74,7 @@
   .desktop .desk-copy { min-height:0; order:0; padding:20px 0 0; }
   .desktop .desk-copy h3 { font-size:1.8rem; }
   .desktop .desk-copy p { font-size:1rem; margin-top:.5rem; }
-  .desktop .popover,.live .desktop .popover { position:static; order:1; width:min(72vw,calc(38svh * .855)); margin:14px 20px 12px auto; }
+  .desktop .popover,.live .desktop .popover { position:static; order:1; width:min(72vw,calc(46svh * .555)); margin:14px 20px 12px auto; }
 }
 @media(max-width:940px) and (min-aspect-ratio:9/10) {
   html:not(.live) .stage .poster:not(.late) picture { top:0; bottom:auto; left:100%; height:100%; width:auto; transform:translateX(-84%); }
@@ -106,3 +106,6 @@
 .shots-note { grid-column:1 / -1; margin-top:0; }
 .install .which { font-size:1rem; margin-bottom:-.4rem; }
 @media(max-width:940px) { .shots { grid-template-columns:minmax(0,1fr); } }
+.how .steps { display:block; margin-bottom:0; }
+.how .steps li { display:block; }
+.how .steps h3 { margin:0 0 8px; }

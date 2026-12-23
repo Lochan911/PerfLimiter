@@ -58,8 +58,8 @@
 <div class="stage" id="stage">
   <div class="poster"><picture><img src="./assets/shots/top.webp" alt="A mechanical gauge opens to reveal the PerfLimiter dashboard for Windows." width="2400" height="1200" fetchpriority="high"></picture></div>
   <canvas id="scene" aria-hidden="true"></canvas>
-  <p class="tag tag-power" aria-hidden="true" hidden>GPU activity</p><p class="tag tag-work" aria-hidden="true" hidden>Second sample</p>
-  <p class="tag tag-read" aria-hidden="true" hidden>Working set</p><p class="tag tag-write" aria-hidden="true" hidden>Memory alert</p>
+  <p class="tag tag-power" aria-hidden="true" hidden>GPU activity</p><p class="tag tag-work" aria-hidden="true" hidden>Video memory</p>
+  <p class="tag tag-read" aria-hidden="true" hidden>Memory in use</p><p class="tag tag-write" aria-hidden="true" hidden>Memory alert</p>
 </div>
 <div class="hud-track"><div class="hud" id="hud">
   <nav class="rail" aria-label="Tour" id="rail">
@@ -119,7 +119,7 @@
       <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/gpu-50-tall.avif" width="780" height="1688">
       <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/gpu-50-tall.webp" width="780" height="1688">
       <source type="image/avif" srcset="./assets/shots/gpu-50-1400.avif 1400w, ./assets/shots/gpu-50.avif 2400w" sizes="200vh">
-      <img src="./assets/shots/gpu-50.webp" width="2400" height="1200" alt="Two bars showing sample GPU activity on a brass dial." loading="lazy" decoding="async">
+      <img src="./assets/shots/gpu-50.webp" width="2400" height="1200" alt="Two bars showing a sample of GPU activity and video memory." loading="lazy" decoding="async">
     </picture>
   </figure>
   </section>
@@ -222,7 +222,7 @@
         <p>Close the window and PerfLimiter stays next to the clock. A click on the icon opens this small panel. An amber dot shows that something is changed.</p>
         <p class="actions"><a class="btn btn-primary" href="#download">Get the Windows preview</a></p>
       </div>
-      <figure class="popover" id="popover"><img src="./assets/img/panel.png" alt="The PerfLimiter tray panel on Windows 11: live CPU, graphics and memory graphs, five profiles and a button that releases everything." width="PW" height="PH" loading="lazy"></figure>
+      <figure class="popover" id="popover"><img src="./assets/img/panel.png" alt="The PerfLimiter tray panel on Windows 11: live CPU, graphics and memory graphs, five profiles and a button that releases everything." width="336" height="605" loading="lazy"></figure>
     </div>
   </div>
 </section>
@@ -237,9 +237,9 @@
 </section>
 <section class="shots wrap" aria-labelledby="shots-h">
   <h2 id="shots-h">The real thing on Windows 11.</h2>
-  <figure><img src="./assets/img/apps.png" alt="The Apps page. An example task is limited to 10 percent of the processor." width="SW" height="SH" loading="lazy"><figcaption>One app at 10%. “Example task” is a test program.</figcaption></figure>
-  <figure><img src="./assets/img/performance.png" alt="The Performance page with the profiles Balanced, Gaming, Local AI, Quiet and Power saving, and a limit for the whole processor." width="SW" height="SH" loading="lazy"><figcaption>Five profiles, or your own limit.</figcaption></figure>
-  <figure><img src="./assets/img/pc.png" alt="The This PC page lists what can be read and controlled on this computer, and why something is not available." width="SW" height="SH" loading="lazy"><figcaption>What works on your PC, and why something doesn’t.</figcaption></figure>
+  <figure><img src="./assets/img/apps.png" alt="The Apps page. An example task is limited to 10 percent of the processor." width="994" height="697" loading="lazy"><figcaption>One app at 10%. “Example task” is a test program.</figcaption></figure>
+  <figure><img src="./assets/img/performance.png" alt="The Performance page with the profiles Balanced, Gaming, Local AI, Quiet and Power saving, and a limit for the whole processor." width="994" height="697" loading="lazy"><figcaption>Five profiles, or your own limit.</figcaption></figure>
+  <figure><img src="./assets/img/pc.png" alt="The This PC page lists what can be read and controlled on this computer, and why something is not available." width="994" height="697" loading="lazy"><figcaption>What works on your PC, and why something doesn’t.</figcaption></figure>
   <p class="shots-note">Pictures from the automated tests on a virtual Windows 11 machine. It has no graphics card and no battery, so those readings are empty.</p>
 </section>
 <section class="download-pc paper" id="download" aria-labelledby="download-title">

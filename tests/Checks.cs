@@ -69,6 +69,10 @@ namespace PerfLimiter.Tests
 
             var h = new History(); for (int i = 0; i < 4000; i++) h.Add(i, i % 100 == 0 ? double.NaN : 50); Checks.Is(h.Get(false).Length is > 120 and < 130 && h.Get(true).Length is > 355 and < 365, "history: two minutes in detail, one hour in steps", h.Get(false).Length + "/" + h.Get(true).Length);
 
+            Engine.Effect E(params double[] v) { var x = new Engine.Effect(); x.With.Add((v[0], v[1])); x.Without.Add((v[2], v[3])); x.With.Add((v[4], v[5])); x.Without.Add((v[6], v[7])); return x; }
+            Checks.Is(E(60, 1800, 100, 3000, 61, 1800, 101, 3000).Clear && E(60, double.NaN, 100, double.NaN, 61, double.NaN, 101, double.NaN).Clear, "effect check: a real difference is reported");
+            Checks.Is(!E(80, 3476, 100, 3473, 84, 3476, 101, 3473).Clear && !E(80, 3000, 100, 3500, 99, 3000, 90, 3500).Clear && !E(97, 3000, 100, 3500, 97, 3000, 100, 3500).Clear, "effect check: noise, an unchanged processor speed and tiny differences are not");
+
             // The NVIDIA part against a simulated card. No real card is involved.
             var c = new Card(); Checks.Is(Talk(c, "set GPU-1 200000") == "ok" && c.Limit == 300000 && c.Writes.SequenceEqual(new[] { 200000, 300000 }), "simulated card: limit set, and back when the app is gone");
             c = new Card(); Checks.Is(Talk(c, "set GPU-1 310000", "set GPU-1 99999", "set GPU-1 -5", "set GPU-2 200000", "set GPU-laptop 90000", "rm x", "").Split('/').All(x => x.Trim().StartsWith("no ")) && c.Writes.Count == 0, "simulated card: nothing above normal, below the range or unknown is ever written");

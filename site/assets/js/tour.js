@@ -19,7 +19,6 @@ let world = null, loading = null, tall = false, W = 1, H = 1, tops = [], knots =
 /* Windows tour. The gauges use illustration values, never hardware readings.
    The graphic still uses the original model, shutter, dial, blades and camera. */
 const shown = {};
-const loadSteps = { 30: [0.30,0.62], 50: [0.50,0.79], 80: [0.80,0.94], 100: [1,1] };
 function tell(kind, value) {
   if (shown[kind] === value) return;
   shown[kind] = value;
@@ -85,7 +84,7 @@ const setting = (kind, p) => hold[kind] ?? line.stepAt(kind, p);
 /* A place in the tour once everything has settled there. The picture behind a plate and the first frame after it both come from here. */
 function settled(p, own = false) {
   const at = (kind) => (own ? setting(kind, p) : line.stepAt(kind, p)), gpu = at('gpu'), cpu = at('cpu'), llm = at('llm'), m = line.mechanics(p);
-  const [power, work] = loadSteps[gpu];
+  const power = gpu / 100, work = power;
   if (own && hold.gpu != null) m.dial = line.dialAngle(gpu); if (own && hold.cpu != null) m.shutter = cpu === 100 ? 0 : line.SHUT;
   const c = own ? versus.k : 0; let cam = line.cameraAt(p, tall, W / H); if (c) cam = line.blend(cam, line.faceOn(tall, W / H), line.smooth(0, 1, c));
   return { cam, ...m, power, work, level: gpu, chosen: gpu === 100 ? 0 : 1, fan: turn.a, read: llm === 100 ? 1 : 0.718, write: llm === 100 ? 1 : 0.958, aiOwn: llm === 100 ? 0 : 1, readAt: flow.r, writeAt: flow.w, compare: c, divider: versus.at, px: 0, py: 0 };

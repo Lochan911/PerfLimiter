@@ -167,7 +167,7 @@ namespace PerfLimiter.Ui
             {
                 Use(now); if (now == null) { apply.IsEnabled = false; return; }
                 var r = e.RuleFor(path); bool on = r is { Percent: > 0, Covered: > 0 }; free.IsEnabled = on; apply.IsEnabled = !on || r.Percent != (int)value; apply.Content = on ? "Change" : "Limit CPU";
-                state.Text = !on ? r?.Problem ?? $"A share of all {cores} logical processors together. The app gets slower while it needs more." : r.Covered == r.Total ? $"On. At most {r.Percent}% for all {r.Total} processes." : $"On for {r.Covered} of {r.Total} processes. {r.Problem} Close and reopen the app with “Every time this app runs” on, and new processes join from the start.";
+                state.Text = !on ? r?.Problem ?? $"A share of all {cores} logical processors together. The app gets slower while it needs more." : r.Covered == r.Total ? $"On. At most {r.Percent}%" + (r.Total == 1 ? "." : $" for all {r.Total} processes.") : $"On for {r.Covered} of {r.Total} processes. {r.Problem} Close and reopen the app with “Every time this app runs” on, and new processes join from the start.";
             }
             return (U.V(12, U.Card(U.V(10, U.T(a.Name, 16, "Text", true), use, U.Cols("*,Auto", 8, U.T("CPU limit", 14, "Text", true), share), slide, U.H(8, apply, free), state, keep)), U.Card(U.V(8, alert, U.H(8, gb, U.T("GB, all processes together", 13, "Text2")), U.T("A message, nothing else. The app keeps its memory.", 12.5, "Text2")))), Live);
         }
@@ -184,7 +184,7 @@ namespace PerfLimiter.Ui
             var cards = U.Cols("*,*,*,*,*", 0, radios.Values.ToArray<UIElement>());
             double max = e.Custom ? e.Profile.CpuMax : 100; var number = U.T($"{max:0}%", 20, "AccentText", true); var slide = U.Slide("Maximum processor speed in percent", 20, 100, max, 1, v => { max = v; number.Text = $"{v:0}%"; }); bool off = e.Custom && e.Profile.Boost == 0; var boost = U.Toggle("Processor boost off", "No speeds above the base speed. Usually the biggest step to a cooler, quieter PC.", off, on => off = on);
             var apply = U.Btn("Apply", null, "BtnAccent"); apply.Click += (_, _) => { int m = (int)max; bool o = off; Do(() => e.SetCpu(m, o), null, apply); };
-            var result = U.T("Runs all cores for about five seconds, with the setting and without it, and compares the work done.", 13, "Text2"); var test = U.Btn("Check the effect", null); test.Click += async (_, _) =>
+            var result = U.T("Runs all cores for about seven seconds, twice with the setting and twice without it, and compares the work done.", 13, "Text2"); var test = U.Btn("Check the effect", null); test.Click += async (_, _) =>
             {
                 test.IsEnabled = false; result.Text = "Measuring. Please don’t start anything heavy."; var x = await Task.Run(() => { try { return e.TryOut(); } catch (Exception q) when (q is InvalidOperationException or Win32Exception or TimeoutException) { return null; } }); test.IsEnabled = true; if (x == null) { result.Text = "There is nothing to compare right now."; return; }
                 string mhz = double.IsNaN(x.MhzWith) || double.IsNaN(x.MhzWithout) ? "" : $" Processor speed {x.MhzWith / 1000:0.0} GHz instead of {x.MhzWithout / 1000:0.0} GHz."; result.Text = x.Clear ? $"Measured here: {Math.Abs(x.Change):0}% {(x.Change > 0 ? "less" : "more")} work per second with this setting.{mhz}" : $"No clear effect on this PC ({x.Change:0}% difference).{mhz} The maker’s firmware, the Windows power mode or a virtual machine can overrule it.";
