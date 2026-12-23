@@ -117,7 +117,7 @@
       <source media="(max-aspect-ratio: 9/10)" type="image/avif" srcset="./assets/shots/top-tall.avif" width="780" height="1688">
       <source media="(max-aspect-ratio: 9/10)" type="image/webp" srcset="./assets/shots/top-tall.webp" width="780" height="1688">
       <source type="image/avif" srcset="./assets/shots/top-1400.avif 1400w, ./assets/shots/top.avif 2400w" sizes="200vh">
-      <img src="./assets/shots/top.webp" width="2400" height="1200" alt="The PerfLimiter menu standing in the open lid of a round metal gauge. Limit performance is on and the GPU is at 50%, capped at 35 W. In front of it are a dial, a timing wheel, two fans, a stack of glass and a switch." fetchpriority="high">
+      <img src="./assets/shots/top.webp" width="2400" height="1200" alt="PerfLimiter’s menu on a sheet of glass in front of an open metal gauge. The red Overclock switch is on: High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz. Below it, graphs show the CPU at 59% and 27 W and the GPU at 97% and 33 W." fetchpriority="high">
     </picture></div>
   <canvas id="scene" aria-hidden="true"></canvas>
   <p class="tag tag-power" aria-hidden="true" hidden>GPU power</p><p class="tag tag-work" aria-hidden="true" hidden>Throughput</p>
@@ -142,13 +142,16 @@
     <div class="actions">
       <a class="btn btn-warm btn-lg win-primary" href="https://openiteration.github.io/PerfLimiter-Windows/#download">Download for Windows</a>
       <a class="btn btn-primary btn-lg" href="https://github.com/OpenIteration/PerfLimiter/releases/latest" data-download><svg class="arrow"><use href="#i-down"/></svg>Download for macOS</a>
-      <a class="watch" href="#film" data-play><i><svg><use href="#i-play"/></svg></i>Watch the 24-second film</a>
+      <a class="watch" href="#overclock" data-watch><i><svg><use href="#i-play"/></svg></i>Watch Overclock</a>
     </div>
     <p class="facts">Free and open source · Apple Silicon · macOS&nbsp;14+<span id="release-meta"></span></p>
     <p class="note">Control requires an admin helper. This release isn’t notarized by Apple. <a href="#install">Install steps</a></p>
+    <p class="note panel-note">Panel: version 2.4.2 on one M4 Max. Since 2.5.0 the switch is called Sustained performance.</p>
     <p class="win-facts">Free and open source · Windows 10/11 · x64</p>
     <p class="note win-facts">Unsigned preview with its own site. The tour below shows the Mac app.</p>
-    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">See the 35 W test</a> <a href="#apps">Manage one app</a> <a class="win-link" href="https://openiteration.github.io/PerfLimiter-Windows/">Windows preview</a> <a class="win-film" href="#film">Watch the film</a></p>
+    <p class="result-link"><a href="?workload=gpu&amp;level=50#demo" data-example="gpu:50">35 W test</a> <a href="#apps">Manage one app</a> <a href="#film" data-play>24-second film</a> <a class="win-link" href="https://openiteration.github.io/PerfLimiter-Windows/">Windows preview</a> <a class="win-film" href="#film">Watch the film</a></p>
+    <figure class="sheet"><picture><source type="image/avif" srcset="./assets/img/panel-overclock.avif"><img src="./assets/img/panel-overclock.webp" width="717" height="769" alt="The PerfLimiter menu with the red Overclock switch on: High Power Mode on, fans held at 5,814 RPM, GPU may use 40 GB, CPU at 4.51 of 4.51 GHz. Below it, graphs show the CPU at 59% and 27 W and the GPU at 97% and 33 W."></picture>
+      <figcaption>Version 2.4.2 on one M4 Max. Since 2.5.0 the switch is called Sustained performance.</figcaption></figure>
   </div>
   <p class="cue" aria-hidden="true"><i></i>Scroll to explore</p>
   <nav class="pick" id="chapters" aria-labelledby="pick-h">

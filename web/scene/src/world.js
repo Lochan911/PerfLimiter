@@ -86,12 +86,12 @@ async function loadModel(url) {
   return new GLTFLoader().parseAsync(buffer, '');
 }
 
-export async function createWorld(canvas, { base, menu, lost }) {
+export async function createWorld(canvas, { base, menu, lost, words = (level) => (level === 100 ? 'LIMITS OFF' : `GPU ${level}%`) }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default', stencil: false });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost?.(); });
   renderer.toneMapping = NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const [gltf, plateShade, tableShade, menuMap] = await Promise.all([
-    loadModel(`${base}instrument.bin`), loadTexture(`${base}shade-plate.webp`), loadTexture(`${base}shade-table.webp`), loadTexture(menu, true)]);
+    loadModel(`${base}instrument.bin`), loadTexture(`${base}shade-plate.webp`), loadTexture(`${base}shade-table.webp`), loadTexture(menu.src, true)]);
   const scene = new Scene(); scene.background = new Color(INK); scene.environment = studio(renderer); scene.environmentIntensity = 0.86; scene.fog = new FogExp2(PALE, 0);
   const ink = new Color(INK), pale = new Color(PALE);
   const lines = brushed(512, false), rings = brushed(1024, true); lines.repeat.set(1, 1);
@@ -131,17 +131,21 @@ export async function createWorld(canvas, { base, menu, lost }) {
   // The lid turns as one piece and carries the app's own picture of its menu.
   const lid = new Group(); lid.position.set(0, 8, 2.8); scene.add(lid);
   for (const n of ['LidShell', 'LidGlass', 'LidIcon']) { part[n].position.set(0, 0, 0); lid.add(part[n]); }
-  const w = 9.9, h = (w * 772) / 720, panel = new Mesh(new PlaneGeometry(w, h), new ShaderMaterial({ transparent: true, uniforms: { map: { value: menuMap }, on: { value: 1 } },
+  // A sheet of glass with a real picture of the app. It rests in the lid; on the first screen it stands in front of it, larger and turned to the visitor.
+  // menu: src and the SHEET of timeline.js. turn: degrees round x, y and z while it stands in front.
+  const { size: [mw, mh], rest, out, turn } = menu, panel = new Mesh(new PlaneGeometry(1, mh / mw), new ShaderMaterial({ transparent: true, uniforms: { map: { value: menuMap }, on: { value: 1 }, s: { value: new Vector2(mw, mh) } },
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 v; uniform sampler2D map; uniform float on; void main(){ vec2 s = vec2(720., 772.), q = abs((v - .5) * s) - s * .5 + 26.; float d = length(max(q, 0.)) - 26.;
-      vec4 c = texture2D(map, v); gl_FragColor = vec4(mix(vec3(.02), c.rgb, on), 1. - smoothstep(-fwidth(d), 0., d));\n#include <colorspace_fragment>\n}` }));
+    fragmentShader: `varying vec2 v; uniform sampler2D map; uniform float on; uniform vec2 s; void main(){ float k = s.x / 720.; vec2 q = abs((v - .5) * s) - s * .5 + 26. * k; float d = length(max(q, 0.)) - 26. * k, px = fwidth(d);
+      vec3 c = texture2D(map, v).rgb; c += (.1 + .3 * smoothstep(.2, 1., v.y)) * (1. - smoothstep(0., 1.2 * px, abs(d + 1.2 * px)));
+      gl_FragColor = vec4(mix(vec3(.02), c, on), 1. - smoothstep(-px, 0., d));\n#include <colorspace_fragment>\n}` }));
   // Inside of the lid faces down when it is closed; the picture's top edge is away from the hinge.
-  panel.position.set(0, -7.75, 0.375); panel.rotation.set(Math.PI, 0, 0); lid.add(panel);
+  lid.add(panel); const deg = Math.PI / 180;
+  function sheet(t) { const [x, y, z, w] = rest.map((a, i) => lerp(a, out[i], t)); panel.position.set(x, y, 0.375 - z); panel.scale.set(w, w, 1); panel.rotation.set(Math.PI + turn[0] * deg * t, turn[1] * deg * t, turn[2] * deg * t); panel.renderOrder = t > 0 ? 9 : 0; }
 
   // The measuring wall. Silver is the recorded result with limits off, amber the setting being shown. Same zero, same scale.
   const outline = new MeshBasicMaterial({ color: SILVER }), G0 = new Group(); G0.position.set(GAUGE.x0, GAUGE.y, 0); scene.add(G0);
   const unit = new BoxGeometry(1, 0.05, 0.1); unit.translate(0.5, 0, 0);
-  const cuts = {}, said = (level, right = false) => (cuts[`${level}${right}`] ??= etched(level === 100 ? 'LIMITS OFF' : `GPU ${level}%`, right));
+  const cuts = {}, said = (level, right = false) => (cuts[`${level}${right}`] ??= etched(words(level), right));
   const gauge = Object.fromEntries(['power', 'work'].map((k) => {
     const mine = new Mesh(unit, bar(WARM, said(100))), off = new Mesh(unit, bar(SILVER, said(100, true), true)), z = GAUGE[k], w = 0.011, h = 0.128, line = (sx, sz, x, zz) => { const m = new Mesh(new BoxGeometry(sx, 0.012, sz), outline); m.position.set(x, -0.012, z + zz); G0.add(m); };
     mine.scale.x = off.scale.x = GAUGE.len; mine.position.z = off.position.z = z; mine.renderOrder = 3; off.renderOrder = 2; G0.add(mine, off);
@@ -232,7 +236,7 @@ export async function createWorld(canvas, { base, menu, lost }) {
   const blades = (a) => { part.RotorA.rotation.z = part.HubMarkA.rotation.z = a; part.RotorB.rotation.z = part.HubMarkB.rotation.z = a + 0.4; };
   /* Puts every part where this view says. Nothing here depends on the view before it. */
   function set(s) {
-    lid.rotation.x = -s.lid; panel.material.uniforms.on.value = s.menu * (1 - 0.72 * (s.cards?.open ?? 0));   // the menu steps back while the plates stand in front of it
+    lid.rotation.x = -s.lid; sheet((s.sheet ?? 0) * (1 - (s.cards?.open ?? 0))); panel.material.uniforms.on.value = s.menu * (1 - 0.72 * (s.cards?.open ?? 0));   // the menu steps back while the plates stand in front of it
     for (const [id, names] of Object.entries(LIFT)) for (const n of names) part[n].position.z = home[n].p.z + 0.22 * (s.hover?.[id] ?? 0);
     const st = s.stack ?? 0; for (const [k, names] of Object.entries(layer)) for (const n of names) { const l = LAYERS[k] * smooth(k === 'Bezel' ? 0 : k === 'Dial' ? 0.08 : 0.2, k === 'Bezel' ? 0.8 : k === 'Dial' ? 0.9 : 1, st); part[n].position.z = home[n].p.z + l + (k === 'Dial' ? 0.22 * (s.hover?.gpu ?? 0) * (LIFT.gpu.includes(n) ? 1 : 0) : 0); }
     const apart = 0.62 * smooth(0.35, 1, st); for (const [n, d] of [['BezelA', 1], ['BezelB', -1]]) { const a = SPLIT - Math.PI / 2; part[n].position.x = home[n].p.x + d * apart * Math.cos(a) ; part[n].position.y = home[n].p.y + d * apart * Math.sin(a); }

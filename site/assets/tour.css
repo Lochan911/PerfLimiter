@@ -14,9 +14,10 @@ h1 { white-space: nowrap; font-size: clamp(2.65rem, 5.25vw, 6.2rem); letter-spac
 .hero .lead { color: var(--soft); font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; margin-top: clamp(16px, 2.4svh, 26px); max-width: 30em; }
 .hero .actions { margin: clamp(18px, 3svh, 32px) 0 clamp(14px, 2svh, 22px); gap: 10px 24px; align-items: center; }
 .facts { font-size: 15px; color: var(--soft); }
-.result-link { display: flex; flex-wrap: wrap; gap: 2px 26px; margin-top: clamp(12px, 2.2svh, 24px); font-size: 17px; }
+.result-link { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: clamp(12px, 2.2svh, 24px); font-size: 16px; }
 .poster { position: absolute; inset: 0; overflow: hidden; }
 .poster img { position: absolute; left: 68.5%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-68.5%); }
+@media (min-width: 941px) and (min-aspect-ratio: 9/10) { .poster:not(.late) img { left: 71.5%; transform: translateX(-71.5%); } }   /* the lens of the first place in timeline.js: half the width and its shift, so the scene takes over without a step */
 .stage { position: absolute; inset: 0 0 auto; height: 100svh; overflow: hidden; z-index: 1; background: var(--bg); }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .cue { position: absolute; z-index: 2; right: 5vw; top: calc(100svh - 58px); display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--soft); }
@@ -28,6 +29,15 @@ h1 { white-space: nowrap; font-size: clamp(2.65rem, 5.25vw, 6.2rem); letter-spac
 .pick b { font: 500 14px/1.4 var(--mono); color: var(--warm); }
 .pick em { display: block; font-style: normal; font-weight: 400; font-size: 14.5px; line-height: 1.35; color: var(--soft); }
 .pick a:hover { border-color: var(--warm); }
+
+/* the app's own panel. A wide window has it in the picture, a tall one under the words. */
+.sheet { display: none; }
+@media (max-aspect-ratio: 9/10) {
+  .sheet { display: block; align-self: center; width: min(100%, 560px); margin-top: 12px; }
+  .sheet img { width: 100%; border-radius: 18px; box-shadow: 0 0 0 1px #f4f2ec3d, 0 34px 70px -12px #000, 0 0 44px #0d0e0ecc; }
+  .sheet figcaption { text-shadow: 0 0 4px #0d0e0e, 0 0 12px #0d0e0e; color: var(--soft); }
+  .hero .panel-note { display: none; }
+}
 
 /* chapter text */
 .copy h2 { font-size: clamp(2rem, 3.5vw, 3.7rem); letter-spacing: -.038em; line-height: 1.02; margin-top: 12px; }
@@ -218,7 +228,7 @@ html:not(.live) .versus { margin-top: 18px; }
   h1 { font-size: clamp(2rem, 11.4vw, 5.4rem); margin-top: 8px; }
   .hero .lead { margin-top: 12px; font-size: 17px; line-height: 1.38; }
   .hero .actions { margin: 16px 0 12px; }
-  .result-link { margin-top: 4px; font-size: 16px; } .result-link a { padding-block: 4px; } .result-link a:first-child { display: none; }
+  .result-link { margin-top: 4px; font-size: 16px; } .result-link a { padding-block: 4px; } .result-link :is(a:first-child, [data-play]) { display: none; }
   .hero .note { margin-top: 4px; }
   .cue { display: none; }
   .hero { min-height: 0; }
@@ -233,6 +243,7 @@ html:not(.live) .versus { margin-top: 18px; }
   .live .panel { align-items: flex-end; padding-bottom: 76px; }
   .live .copy { width: 100%; max-width: 620px; }
   .live .hud::before { display: none; } .live .hud::after { width: 100vw; height: 90px; -webkit-mask-image: none; mask-image: none; }
+  .live .hud:not(:has(.rail.on))::after { opacity: 0; }   /* the panel on the first screen stays clear */
   .live .copy::before { left: -20px; inset-block: auto -76px; height: calc(100% + 180px); -webkit-mask-image: none; mask-image: none; width: 100vw; background: linear-gradient(0deg, #0d0e0e00, #0d0e0ef5 120px, #0d0e0ef5 56%, #0d0e0e00 76%); }
   .live .copy h2 { font-size: clamp(26px, 7.6vw, 44px); margin-top: 6px; }
   .live .say { font-size: 19px; margin-top: 8px; min-height: 2.5em; }
@@ -291,7 +302,7 @@ html:not(.live) .versus { margin-top: 18px; }
   html:not(.live) .hero-copy { width: 50%; }
   html:not(.live) h1 { font-size: clamp(28px, 5.4vw, 48px); }
   html:not(.live) .poster { -webkit-mask-image: linear-gradient(#000 78%, #0000); mask-image: linear-gradient(#000 78%, #0000); }
-  html:not(.live) .poster img { left: 100%; transform: translateX(-84%); }
+  html:not(.live) .poster img { left: 100%; top: 46px; height: calc(100% - 46px); transform: translateX(-84%); }
   html:not(.live) .hero .note::before { content: none; }
 }
 @media (max-width: 349px) { .poster img { top: 64px; } }
