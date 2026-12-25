@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Install Helper** works with a downloaded copy of the app. The installed files kept macOS's quarantine mark, and launchd then refused to load the helper ("Bootstrap failed: 5").
+
 ## [2.5.0] — 2026-12-22
 
 ### Changed
